@@ -7,24 +7,47 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore';
-import appletFirebaseConfig from '../../firebase-applet-config.json';
+
+interface FirebaseAppletConfig {
+  projectId?: string;
+  appId?: string;
+  apiKey?: string;
+  authDomain?: string;
+  firestoreDatabaseId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+}
 
 /**
- * Allows overriding Firebase web config via Vercel / Vite environment variables
- * while defaulting cleanly to firebase-applet-config.json inside AI Studio.
+ * Optionally load local firebase-applet-config.json when present (AI Studio preview).
+ * Using import.meta.glob keeps Vercel/GitHub builds green when firebase-applet-config.json
+ * is excluded via .gitignore and configuration is supplied through VITE_FIREBASE_* env vars.
  */
+const localConfigModules = import.meta.glob<FirebaseAppletConfig>(
+  '../../firebase-applet-config.json',
+  { eager: true, import: 'default' }
+);
+const localConfig: FirebaseAppletConfig =
+  localConfigModules['../../firebase-applet-config.json'] ?? {};
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || appletFirebaseConfig.apiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || appletFirebaseConfig.authDomain,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || appletFirebaseConfig.projectId,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || appletFirebaseConfig.storageBucket,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || localConfig.apiKey || '',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || localConfig.authDomain || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || localConfig.projectId || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || localConfig.storageBucket || '',
   messagingSenderId:
-    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || appletFirebaseConfig.messagingSenderId,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || appletFirebaseConfig.appId,
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || localConfig.messagingSenderId || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || localConfig.appId || '',
 };
 
 const firestoreDatabaseId =
-  import.meta.env.VITE_FIREBASE_DATABASE_ID || appletFirebaseConfig.firestoreDatabaseId;
+  import.meta.env.VITE_FIREBASE_DATABASE_ID || localConfig.firestoreDatabaseId || '(default)';
+
+if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.authDomain) {
+  console.error(
+    'Firebase configuration is missing. Set VITE_FIREBASE_* environment variables in your host (e.g., Vercel) or provide a local firebase-applet-config.json.'
+  );
+}
 
 const app = initializeApp(firebaseConfig);
 
