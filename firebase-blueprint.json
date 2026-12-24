@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's private profile metadata and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID matching the document path ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "User's editable display name (no HTML angle brackets)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Private verified email address (restricted strictly to the owner)."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 512,
+          "pattern": "^https://[^\\s<>\"]+$",
+          "description": "Optional HTTPS avatar URL from Google profile."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR", "GBP"],
+          "description": "Preferred display currency code."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^\\+?[0-9\\s\\-().]{7,20}$",
+          "description": "Optional contact phone number."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Optional country or region name."
+        },
+        "occupation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional occupation or role."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional short personal note or financial goal."
+        },
+        "monthlyIncomeGoal": {
+          "type": "number",
+          "description": "Optional monthly income target (0 to 100000000)."
+        },
+        "seededSampleData": {
+          "type": "boolean",
+          "description": "Flag tracking whether the user opted in to starter sample records."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set when the profile is created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on profile changes."
+        }
+      },
+      "required": ["uid", "displayName", "email", "currency", "seededSampleData", "createdAt", "updatedAt"]
+    },
+    "BudgetCategory": {
+      "title": "BudgetCategory",
+      "description": "Monthly spending budget category configured by the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable category slug matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable owner UID matching the parent user document."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Human-readable category name."
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "home",
+            "shopping_cart",
+            "restaurant",
+            "directions_car",
+            "bolt",
+            "subscriptions",
+            "flight",
+            "favorite",
+            "school",
+            "local_cafe",
+            "fitness_center",
+            "category"
+          ],
+          "description": "Allowed icon identifier."
+        },
+        "limit": {
+          "type": "number",
+          "description": "Monthly budget cap (0 to 100000000)."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index (0 to 1000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest modification."
+        }
+      },
+      "required": ["id", "ownerId", "name", "icon", "limit", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Individual expense or income entry scoped to a user and calendar month.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Transaction ID matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable owner UID matching the parent user document."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"],
+          "description": "Transaction direction."
+        },
+        "merchant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Merchant name or income source note."
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Category ID (for expense) or income source ID (for income)."
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Denormalized display label for fast list rendering without extra reads."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive monetary amount (> 0 and <= 100000000)."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Transaction date formatted as YYYY-MM-DD."
+        },
+        "month": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$",
+          "description": "Calendar month partition key formatted as YYYY-MM."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional memo or receipt note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest modification."
+        }
+      },
+      "required": ["id", "ownerId", "type", "merchant", "categoryId", "categoryLabel", "amount", "date", "month", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and workspace preferences strictly accessible only by the owning user."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/BudgetCategory" },
+      "description": "Budget categories and monthly spending limits owned by the user."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Expense and income transactions owned by the user, partitioned by month field for bounded queries."
+    }
+  }
+}

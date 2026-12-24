@@ -1,0 +1,1 @@
+Make this Real Only UI , for the Database and Backend i will let you know once the Design is done. keep it all screen responsive and keep the code moduler and clean , component and page wise.  You can hotlink images from the html

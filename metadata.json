@@ -1,0 +1,6 @@
+{
+  "name": "Clearflow",
+  "description": "Personal expense tracker to log daily transactions, manage category budgets, and monitor monthly net savings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

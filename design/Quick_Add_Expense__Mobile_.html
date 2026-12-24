@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Add Expense (Mobile) — Clearflow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="22e64646f5b5aaae===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0037B0',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#1D4ED8',
+        'on-primary-container': '#CAD3FF',
+        'primary-95': '#EFEFFF',
+        'primary-90': '#DCE1FF',
+        'primary-40': '#2151DA',
+        'primary-10': '#001551',
+        'secondary': '#4D5B94',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#B0BEFE',
+        'on-secondary-container': '#3D4C83',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'success': '#006C4E',
+        'on-success': '#FFFFFF',
+        'success-container': '#87F8C9',
+        'on-success-container': '#002115',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDBCA',
+        'on-warning-container': '#331200',
+        'background': '#FAF8FF',
+        'on-background': '#1A1B23',
+        'surface': '#FAF8FF',
+        'surface-dim': '#D9D9E5',
+        'surface-bright': '#FAF8FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F3F2FE',
+        'surface-container': '#EDEDF9',
+        'surface-container-high': '#E8E7F3',
+        'surface-container-highest': '#E2E1ED',
+        'on-surface': '#1A1B23',
+        'surface-variant': '#E0E1F4',
+        'on-surface-variant': '#434655',
+        'outline': '#747686',
+        'outline-variant': '#C4C5D7',
+        'inverse-surface': '#2E3039',
+        'inverse-on-surface': '#F0F0FB',
+        'inverse-primary': '#B7C4FF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Focused Task Header -->
+    <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+      <a href="../spending-overview-mobile/SpendingOverviewMobile.html" class="inline-flex items-center gap-1.5 text-on-surface-variant hover:text-primary font-body text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Back</span>
+      </a>
+
+      <div class="flex items-center gap-2 text-primary">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-primary text-on-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">account_balance_wallet</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Clearflow</span>
+      </div>
+    </header>
+
+    <!-- Entry Form -->
+    <main class="flex-1 p-gutter-md">
+      <form id="entry-form-mobile" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md" onsubmit="handleSaveMobile(event)">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Add transaction</h1>
+
+          <!-- Expense / Income Segmented Toggle -->
+          <div class="inline-flex p-1 rounded bg-surface-container-low border border-outline-variant" role="group" aria-label="Transaction type">
+            <button type="button" id="type-expense-mobile" onclick="setTypeMobile(&#39;expense&#39;)" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-body text-label-sm transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Expense</span>
+            </button>
+            <button type="button" id="type-income-mobile" onclick="setTypeMobile(&#39;income&#39;)" class="px-2.5 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-label-sm transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Income</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Amount Field -->
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Amount (INR)</span>
+          <div class="relative flex items-center">
+            <span data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface-variant absolute left-3.5 pointer-events-none">₹</span>
+            <input id="amount-input-mobile" type="number" step="0.01" min="0.01" placeholder="0.00" value="42.50" required class="w-full pl-9 pr-3 py-2.5 rounded bg-surface-container-low border border-outline-variant font-headline text-display-lg-mobile text-on-surface tabular-nums placeholder:text-outline focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none">
+          </div>
+        </label>
+
+        <!-- Category Selector -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span id="category-section-label-mobile" data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Category</span>
+          <div id="category-grid-mobile" class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Category">
+            <button type="button" onclick="selectCategoryMobile(this)" data-selected="true" class="cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-primary bg-primary-95 text-primary font-body text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_cart</span>
+              <span data-design-text-token="label-lg">Groceries</span>
+            </button>
+            <button type="button" onclick="selectCategoryMobile(this)" data-selected="false" class="cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">restaurant</span>
+              <span data-design-text-token="label-lg">Dining</span>
+            </button>
+            <button type="button" onclick="selectCategoryMobile(this)" data-selected="false" class="cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions_car</span>
+              <span data-design-text-token="label-lg">Transport</span>
+            </button>
+            <button type="button" onclick="selectCategoryMobile(this)" data-selected="false" class="cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+              <span data-design-text-token="label-lg">Housing</span>
+            </button>
+            <button type="button" onclick="selectCategoryMobile(this)" data-selected="false" class="cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+              <span data-design-text-token="label-lg">Utilities</span>
+            </button>
+            <button type="button" onclick="selectCategoryMobile(this)" data-selected="false" class="cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">subscriptions</span>
+              <span data-design-text-token="label-lg">Subscriptions</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Merchant / Note -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+          <span id="note-label-mobile" data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Merchant or note</span>
+          <input id="note-input-mobile" type="text" placeholder="Trader Joe&#39;s" value="Trader Joe&#39;s" required class="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none">
+        </label>
+
+        <!-- Date -->
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Date</span>
+          <input type="date" value="2026-12-24" class="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none">
+        </label>
+
+        <!-- Confirmation Banner -->
+        <div id="save-banner-mobile" hidden class="flex items-center gap-2 px-3 py-2.5 rounded bg-success-container text-on-success-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Transaction saved to December 2026.</span>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button id="submit-btn-mobile" type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-container">
+            <span id="submit-label-mobile" data-design-text-token="label-lg">Save expense</span>
+          </button>
+          <a href="../spending-overview-mobile/SpendingOverviewMobile.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-95">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </a>
+        </div>
+
+      </form>
+    </main>
+
+  </div>
+
+  <script>
+    var currentTypeMobile = 'expense';
+    var EXPENSE_CATEGORIES_MOBILE = [
+      { icon: 'shopping_cart', label: 'Groceries' },
+      { icon: 'restaurant', label: 'Dining' },
+      { icon: 'directions_car', label: 'Transport' },
+      { icon: 'home', label: 'Housing' },
+      { icon: 'bolt', label: 'Utilities' },
+      { icon: 'subscriptions', label: 'Subscriptions' }
+    ];
+    var INCOME_CATEGORIES_MOBILE = [
+      { icon: 'work', label: 'Salary' },
+      { icon: 'laptop_mac', label: 'Freelance' },
+      { icon: 'assignment_return', label: 'Refund' },
+      { icon: 'trending_up', label: 'Investments' },
+      { icon: 'redeem', label: 'Gift' },
+      { icon: 'category', label: 'Other' }
+    ];
+
+    function renderCategoriesMobile(type) {
+      var list = type === 'income' ? INCOME_CATEGORIES_MOBILE : EXPENSE_CATEGORIES_MOBILE;
+      var grid = document.getElementById('category-grid-mobile');
+      var activeCls = type === 'income'
+        ? 'cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-success bg-success-container text-on-success-container font-body text-label-lg transition-colors duration-state-change'
+        : 'cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-primary bg-primary-95 text-primary font-body text-label-lg transition-colors duration-state-change';
+      var inactiveCls = 'cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change';
+      grid.innerHTML = list.map(function (c, i) {
+        return '<button type="button" onclick="selectCategoryMobile(this)" data-selected="' + (i === 0 ? 'true' : 'false') + '" class="' + (i === 0 ? activeCls : inactiveCls) + '">' +
+          '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">' + c.icon + '</span>' +
+          '<span data-design-text-token="label-lg">' + c.label + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function setTypeMobile(type) {
+      currentTypeMobile = type;
+      const exp = document.getElementById('type-expense-mobile');
+      const inc = document.getElementById('type-income-mobile');
+      const submitBtn = document.getElementById('submit-btn-mobile');
+      const submitLabel = document.getElementById('submit-label-mobile');
+      const catLabel = document.getElementById('category-section-label-mobile');
+      const noteLabel = document.getElementById('note-label-mobile');
+      const noteInput = document.getElementById('note-input-mobile');
+      if (type === 'expense') {
+        exp.className = 'px-2.5 py-1 rounded-sm bg-primary text-on-primary font-body text-label-sm transition-colors duration-state-change';
+        inc.className = 'px-2.5 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-label-sm transition-colors duration-state-change';
+        submitBtn.className = 'w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-container';
+        submitLabel.textContent = 'Save expense';
+        catLabel.textContent = 'Category';
+        noteLabel.textContent = 'Merchant or note';
+        noteInput.placeholder = "Trader Joe's";
+        if (noteInput.value === 'Acme Corp Payroll') noteInput.value = "Trader Joe's";
+      } else {
+        inc.className = 'px-2.5 py-1 rounded-sm bg-success text-on-primary font-body text-label-sm transition-colors duration-state-change';
+        exp.className = 'px-2.5 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-label-sm transition-colors duration-state-change';
+        submitBtn.className = 'w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-success text-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90';
+        submitLabel.textContent = 'Save income';
+        catLabel.textContent = 'Income source';
+        noteLabel.textContent = 'Source or note';
+        noteInput.placeholder = 'Acme Corp Payroll';
+        if (noteInput.value === "Trader Joe's") noteInput.value = 'Acme Corp Payroll';
+      }
+      renderCategoriesMobile(type);
+    }
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('type') === 'income') {
+        setTypeMobile('income');
+      }
+    })();
+
+    function selectCategoryMobile(btn) {
+      var activeCls = currentTypeMobile === 'income'
+        ? 'cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-success bg-success-container text-on-success-container font-body text-label-lg transition-colors duration-state-change'
+        : 'cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-primary bg-primary-95 text-primary font-body text-label-lg transition-colors duration-state-change';
+      document.querySelectorAll('.cat-btn-mobile').forEach(function (el) {
+        el.setAttribute('data-selected', 'false');
+        el.className = 'cat-btn-mobile flex items-center gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low font-body text-label-lg transition-colors duration-state-change';
+      });
+      btn.setAttribute('data-selected', 'true');
+      btn.className = activeCls;
+    }
+
+    function handleSaveMobile(e) {
+      e.preventDefault();
+      document.getElementById('save-banner-mobile').hidden = false;
+    }
+  </script>
+
+
+</body></html>

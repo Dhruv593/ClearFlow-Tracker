@@ -1,0 +1,116 @@
+export type TransactionType = 'expense' | 'income';
+
+export type MonthKey = string; // YYYY-MM format
+
+export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
+
+export type RoutePath = 'home' | 'login' | 'overview' | 'budgets' | 'add' | 'profile';
+
+export type BudgetIconName =
+  | 'home'
+  | 'shopping_cart'
+  | 'restaurant'
+  | 'directions_car'
+  | 'bolt'
+  | 'subscriptions'
+  | 'flight'
+  | 'favorite'
+  | 'school'
+  | 'local_cafe'
+  | 'fitness_center'
+  | 'category';
+
+export type CategoryIconName =
+  | BudgetIconName
+  | 'work'
+  | 'laptop_mac'
+  | 'assignment_return'
+  | 'trending_up'
+  | 'redeem';
+
+export interface AuthUser {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  emailVerified: boolean;
+}
+
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL?: string;
+  currency: CurrencyCode;
+  phone?: string;
+  country?: string;
+  occupation?: string;
+  bio?: string;
+  monthlyIncomeGoal?: number;
+  seededSampleData: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UpdateUserProfileInput {
+  displayName: string;
+  currency: CurrencyCode;
+  phone?: string;
+  country?: string;
+  occupation?: string;
+  bio?: string;
+  monthlyIncomeGoal?: number | null;
+}
+
+export interface Transaction {
+  id: string;
+  ownerId?: string;
+  type: TransactionType;
+  merchant: string;
+  categoryId: string;
+  categoryLabel: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  month: MonthKey; // YYYY-MM
+  note?: string;
+  createdAtMs?: number;
+}
+
+export interface NewTransactionInput {
+  type: TransactionType;
+  merchant: string;
+  categoryId: string;
+  categoryLabel: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  note?: string;
+}
+
+export interface BudgetCategory {
+  id: string;
+  ownerId?: string;
+  name: string;
+  icon: BudgetIconName;
+  limit: number;
+  sortOrder?: number;
+}
+
+export interface NewCategoryInput {
+  name: string;
+  icon: BudgetIconName;
+  limit: number;
+}
+
+export interface IncomeSourceOption {
+  id: string;
+  label: string;
+  icon: CategoryIconName;
+}
+
+export interface DailyBarPoint {
+  date: string; // YYYY-MM-DD
+  shortLabel: string;
+  mobileLabel: string;
+  amount: number;
+  isToday?: boolean;
+}

@@ -1,0 +1,544 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spending Overview — Clearflow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="22e64646f5b5aaae===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0037B0',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#1D4ED8',
+        'on-primary-container': '#CAD3FF',
+        'primary-95': '#EFEFFF',
+        'primary-90': '#DCE1FF',
+        'primary-40': '#2151DA',
+        'primary-10': '#001551',
+        'secondary': '#4D5B94',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#B0BEFE',
+        'on-secondary-container': '#3D4C83',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'success': '#006C4E',
+        'on-success': '#FFFFFF',
+        'success-container': '#87F8C9',
+        'on-success-container': '#002115',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDBCA',
+        'on-warning-container': '#331200',
+        'background': '#FAF8FF',
+        'on-background': '#1A1B23',
+        'surface': '#FAF8FF',
+        'surface-dim': '#D9D9E5',
+        'surface-bright': '#FAF8FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F3F2FE',
+        'surface-container': '#EDEDF9',
+        'surface-container-high': '#E8E7F3',
+        'surface-container-highest': '#E2E1ED',
+        'on-surface': '#1A1B23',
+        'surface-variant': '#E0E1F4',
+        'on-surface-variant': '#434655',
+        'outline': '#747686',
+        'outline-variant': '#C4C5D7',
+        'inverse-surface': '#2E3039',
+        'inverse-on-surface': '#F0F0FB',
+        'inverse-primary': '#B7C4FF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-full lg:w-60 shrink-0 bg-surface-container-lowest border-b lg:border-b-0 lg:border-r border-outline-variant lg:min-h-screen flex flex-col justify-between p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../spending-overview/SpendingOverview.html" class="flex items-center gap-2.5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+          </span>
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Clearflow</span>
+        </a>
+
+        <nav aria-label="Main navigation" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../spending-overview/SpendingOverview.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-primary-95 text-primary font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">space_dashboard</span>
+            <span data-design-text-token="label-lg">Overview</span>
+          </a>
+          <a href="../category-budgets/CategoryBudgets.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pie_chart</span>
+            <span data-design-text-token="label-lg">Budgets</span>
+          </a>
+          <a href="../quick-add-expense/QuickAddExpense.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg">Add expense</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-3 pt-gutter-lg border-t border-outline-variant">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-95 text-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
+        </span>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface">Personal account</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">INR</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-page-margin">
+      <div class="max-w-[1200px] mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Page Header -->
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Spending overview</h1>
+            <div class="inline-flex items-center gap-1 bg-surface-container-lowest border border-outline-variant rounded px-1.5 py-1">
+              <button type="button" onclick="stepMonth(-1)" aria-label="Previous month" class="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <span id="month-label" data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface tabular-nums px-1.5">December 2026</span>
+              <button type="button" onclick="stepMonth(1)" aria-label="Next month" class="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <a href="../quick-add-expense/QuickAddExpense.html?type=expense" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+              <span data-design-text-token="label-lg">Expense</span>
+            </a>
+            <a href="../quick-add-income/QuickAddIncome.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-success text-on-primary font-body text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">trending_up</span>
+              <span data-design-text-token="label-lg">Income</span>
+            </a>
+          </div>
+        </header>
+
+        <!-- Summary Metrics -->
+        <section aria-label="Monthly summary" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <!-- Income Card -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Monthly income</span>
+              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">trending_up</span>
+            </header>
+            <p data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface tabular-nums">₹5,420.00</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Salary + freelance deposits</p>
+          </article>
+
+          <!-- Expenses Card -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Monthly expenses</span>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">payments</span>
+            </header>
+            <p data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface tabular-nums">₹2,480.50</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">68% of ₹3,650.00 budget</p>
+          </article>
+
+          <!-- Net Savings Card -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Net savings</span>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">savings</span>
+            </header>
+            <p data-design-text-token="display-lg" class="font-headline text-display-lg text-primary tabular-nums">₹2,939.50</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-success tabular-nums">54.2% saved this month</p>
+          </article>
+        </section>
+
+        <!-- Daily Spending Chart -->
+        <section aria-label="Daily spending chart">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-baseline gap-gutter-md">
+                <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-on-surface">Daily spending</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 18 – Dec 24</span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">7-day total</span>
+                <span data-design-text-token="title-md" class="font-mono text-title-md text-primary tabular-nums">₹394.70</span>
+              </div>
+            </header>
+
+            <div class="grid grid-cols-7 gap-gutter-md items-end h-40 pt-gutter-sm border-b border-outline-variant pb-2">
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant tabular-nums">₹118</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary" style="height: 82%;"></div>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant tabular-nums">₹24</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary-90" style="height: 18%;"></div>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant tabular-nums">₹52</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary-90" style="height: 36%;"></div>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant tabular-nums">₹86</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary-40" style="height: 60%;"></div>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant tabular-nums">₹38</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary-90" style="height: 27%;"></div>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-on-surface-variant tabular-nums">₹11</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary-90" style="height: 10%;"></div>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-primary tabular-nums">₹65</span>
+                <div class="w-full max-w-[40px] rounded-t bg-primary" style="height: 45%;"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-gutter-md text-center -mt-3">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant tabular-nums">Dec 18</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant tabular-nums">Dec 19</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant tabular-nums">Dec 20</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant tabular-nums">Dec 21</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant tabular-nums">Dec 22</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant tabular-nums">Dec 23</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-primary tabular-nums">Today</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Main Workspace Grid: Recent Transactions + Category Limits -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Recent Transactions (8 cols) -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-on-surface">Recent transactions</h2>
+              <div class="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
+                <div class="inline-flex p-0.5 rounded bg-surface-container-low border border-outline-variant" role="group" aria-label="Filter transactions">
+                  <button type="button" data-filter="all" onclick="setTxFilter(&#39;all&#39;, this)" class="tx-filter-btn px-2.5 py-1 rounded-sm bg-primary text-on-primary font-body text-label-sm">All</button>
+                  <button type="button" data-filter="expense" onclick="setTxFilter(&#39;expense&#39;, this)" class="tx-filter-btn px-2.5 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-label-sm">Expenses</button>
+                  <button type="button" data-filter="income" onclick="setTxFilter(&#39;income&#39;, this)" class="tx-filter-btn px-2.5 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-label-sm">Income</button>
+                </div>
+                <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1 sm:w-56">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                  <input id="tx-search" type="search" placeholder="Search merchant or category" aria-label="Search merchant or category" class="w-full pl-9 pr-3 py-1.5 rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none">
+                </label>
+              </div>
+            </div>
+
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-outline-variant">
+                    <th scope="col" class="px-gutter-lg py-3">
+                      <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Merchant</span>
+                    </th>
+                    <th scope="col" class="px-gutter-lg py-3">
+                      <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Category</span>
+                    </th>
+                    <th scope="col" class="px-gutter-lg py-3">
+                      <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Date</span>
+                    </th>
+                    <th scope="col" class="px-gutter-lg py-3 text-right">
+                      <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Amount</span>
+                    </th>
+                    <th scope="col" class="w-10 pr-gutter-md py-3"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="tx-body" class="divide-y divide-outline-variant">
+                  <tr class="hover:bg-primary-95 transition-colors duration-state-change" data-tx-type="expense" data-search="trader joe&#39;s groceries">
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Trader Joe&#39;s</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="label-sm" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-95 text-primary font-body text-label-sm">Groceries</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 24</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">-₹64.80</span>
+                    </td>
+                    <td class="pr-gutter-md py-3.5 text-right">
+                      <button type="button" onclick="this.closest(&#39;tr&#39;).remove()" aria-label="Delete transaction" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-primary-95 transition-colors duration-state-change" data-tx-type="expense" data-search="blue bottle coffee dining">
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Blue Bottle Coffee</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="label-sm" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-95 text-primary font-body text-label-sm">Dining</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 23</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">-₹11.40</span>
+                    </td>
+                    <td class="pr-gutter-md py-3.5 text-right">
+                      <button type="button" onclick="this.closest(&#39;tr&#39;).remove()" aria-label="Delete transaction" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-primary-95 transition-colors duration-state-change" data-tx-type="expense" data-search="metro transit pass transport">
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Metro Transit Pass</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="label-sm" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-95 text-primary font-body text-label-sm">Transport</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 22</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">-₹38.00</span>
+                    </td>
+                    <td class="pr-gutter-md py-3.5 text-right">
+                      <button type="button" onclick="this.closest(&#39;tr&#39;).remove()" aria-label="Delete transaction" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-primary-95 transition-colors duration-state-change" data-tx-type="income" data-search="northstar consulting client invoice deposit income">
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Northstar Consulting</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="label-sm" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-body text-label-sm">Income</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 20</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-success tabular-nums">+₹920.00</span>
+                    </td>
+                    <td class="pr-gutter-md py-3.5 text-right">
+                      <button type="button" onclick="this.closest(&#39;tr&#39;).remove()" aria-label="Delete transaction" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-primary-95 transition-colors duration-state-change" data-tx-type="expense" data-search="city electric gas utilities">
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">City Electric &amp; Gas</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="label-sm" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-95 text-primary font-body text-label-sm">Utilities</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 18</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">-₹118.30</span>
+                    </td>
+                    <td class="pr-gutter-md py-3.5 text-right">
+                      <button type="button" onclick="this.closest(&#39;tr&#39;).remove()" aria-label="Delete transaction" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-primary-95 transition-colors duration-state-change" data-tx-type="expense" data-search="whole foods market groceries">
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Whole Foods Market</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="label-sm" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-95 text-primary font-body text-label-sm">Groceries</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Dec 16</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">-₹94.20</span>
+                    </td>
+                    <td class="pr-gutter-md py-3.5 text-right">
+                      <button type="button" onclick="this.closest(&#39;tr&#39;).remove()" aria-label="Delete transaction" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Top Budget Categories (4 cols) -->
+          <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-on-surface">Budget limits</h2>
+              <a href="../category-budgets/CategoryBudgets.html" class="text-primary font-body text-label-lg hover:underline">
+                <span data-design-text-token="label-lg">View all</span>
+              </a>
+            </div>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+              <!-- Category 1 -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-on-surface">Housing</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">₹1,450 / ₹1,450</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-primary" style="width: 100%;"></div>
+                </div>
+              </div>
+
+              <!-- Category 2 -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-on-surface">Groceries</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">₹412 / ₹600</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-primary" style="width: 69%;"></div>
+                </div>
+              </div>
+
+              <!-- Category 3 -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-on-surface">Dining</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-warning tabular-nums">₹268 / ₹300</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-warning" style="width: 89%;"></div>
+                </div>
+              </div>
+
+              <!-- Category 4 -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-on-surface">Transport</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">₹142 / ₹250</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-primary" style="width: 57%;"></div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    var MONTHS = ['October 2026', 'November 2026', 'December 2026'];
+    var monthIdx = 2;
+    var activeTxFilter = 'all';
+
+    function stepMonth(delta) {
+      monthIdx = (monthIdx + delta + MONTHS.length) % MONTHS.length;
+      var el = document.getElementById('month-label');
+      if (el) el.textContent = MONTHS[monthIdx];
+    }
+
+    function applyTxFilters() {
+      var searchInput = document.getElementById('tx-search');
+      var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+      document.querySelectorAll('#tx-body tr').forEach(function (row) {
+        var hay = (row.getAttribute('data-search') || '').toLowerCase();
+        var type = row.getAttribute('data-tx-type') || 'expense';
+        var matchSearch = q.length === 0 || hay.includes(q);
+        var matchType = activeTxFilter === 'all' || type === activeTxFilter;
+        row.hidden = !(matchSearch && matchType);
+      });
+    }
+
+    function setTxFilter(filter, btn) {
+      activeTxFilter = filter;
+      document.querySelectorAll('.tx-filter-btn').forEach(function (el) {
+        el.className = 'tx-filter-btn px-2.5 py-1 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-label-sm';
+      });
+      btn.className = 'tx-filter-btn px-2.5 py-1 rounded-sm bg-primary text-on-primary font-body text-label-sm';
+      applyTxFilters();
+    }
+
+    (function () {
+      var searchInput = document.getElementById('tx-search');
+      if (searchInput) {
+        searchInput.addEventListener('input', applyTxFilters);
+      }
+    })();
+  </script>
+
+
+</body></html>
