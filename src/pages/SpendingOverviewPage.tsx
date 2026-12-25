@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  FileText,
   PiggyBank,
   Search,
+  Sparkles,
   TrendingUp,
   WalletCards,
 } from 'lucide-react';
@@ -34,6 +36,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
     transactions,
     profile,
     currency,
+    dateFormat,
     loadingCategories,
     loadingTransactions,
     dataError,
@@ -48,7 +51,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
   const [searchQuery, setSearchQuery] = useState('');
   const [showAllRows, setShowAllRows] = useState(false);
 
-  const monthMeta = getMonthMeta(selectedMonth);
+  const monthMeta = getMonthMeta(selectedMonth, dateFormat);
 
   const totalIncome = useMemo(
     () =>
@@ -66,18 +69,11 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
     [transactions]
   );
 
-  const totalBudget = useMemo(
-    () => categories.reduce((acc, cat) => acc + cat.limit, 0),
-    [categories]
-  );
-
   const netSavings = totalIncome - totalExpenses;
-  const savingsRate = totalIncome > 0 ? ((netSavings / totalIncome) * 100).toFixed(1) : '0.0';
-  const budgetUsedPct = totalBudget > 0 ? Math.round((totalExpenses / totalBudget) * 100) : 0;
 
   const dailySeries = useMemo(
-    () => getDailySpendingSeries(transactions, selectedMonth),
-    [transactions, selectedMonth]
+    () => getDailySpendingSeries(transactions, selectedMonth, dateFormat),
+    [transactions, selectedMonth, dateFormat]
   );
 
   const hasActiveFilter = txFilter !== 'all' || searchQuery.trim().length > 0;
@@ -139,6 +135,22 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <button
             type="button"
+            onClick={() => onNavigate('assistant')}
+            className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-lg transition-colors duration-150 hover:bg-primary-90 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <span>Ask AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('statement')}
+            className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg transition-colors duration-150 hover:bg-primary-95 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <FileText className="w-4 h-4" aria-hidden="true" />
+            <span>Statement</span>
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('add', 'expense')}
             className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
@@ -158,7 +170,28 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
 
       {/* Mobile Heading & Quick Actions */}
       <div className="lg:hidden flex flex-col gap-gutter-sm">
-        <h1 className="font-headline text-headline-md text-on-surface">Spending overview</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-headline text-headline-md text-on-surface truncate">Spending overview</h1>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('assistant')}
+              aria-label="Ask AI"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-sm hover:bg-primary-90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Ask AI</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('statement')}
+              aria-label="Statement"
+              className="inline-flex items-center justify-center p-1.5 rounded bg-surface-container-lowest text-primary border border-outline-variant hover:bg-primary-95 transition-colors shrink-0 cursor-pointer"
+            >
+              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-gutter-sm">
           <button
             type="button"
@@ -241,11 +274,6 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           <p className="font-headline text-headline-md md:text-display-lg text-on-surface tabular-nums">
             {loadingTransactions ? '—' : formatCurrency(totalIncome, true, currency)}
           </p>
-          <p className="hidden md:block font-body text-body-sm text-on-surface-variant tabular-nums">
-            {profile?.monthlyIncomeGoal && profile.monthlyIncomeGoal > 0
-              ? `Goal: ${formatCurrency(profile.monthlyIncomeGoal, false, currency)}`
-              : `All deposits in ${monthMeta.shortLabel}`}
-          </p>
         </article>
 
         {/* Expenses Card */}
@@ -259,11 +287,6 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           </header>
           <p className="font-headline text-headline-md md:text-display-lg text-on-surface tabular-nums">
             {loadingTransactions ? '—' : formatCurrency(totalExpenses, true, currency)}
-          </p>
-          <p className="hidden md:block font-body text-body-sm text-on-surface-variant tabular-nums">
-            {totalBudget > 0
-              ? `${budgetUsedPct}% of ${formatCurrency(totalBudget, true, currency)} budget`
-              : 'Set category limits in Budgets'}
           </p>
         </article>
 
@@ -283,13 +306,6 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
               : netSavings < 0
               ? `-${formatCurrency(Math.abs(netSavings), true, currency)}`
               : formatCurrency(netSavings, true, currency)}
-          </p>
-          <p
-            className={`font-body text-body-sm tabular-nums ${
-              netSavings < 0 ? 'text-error' : 'text-success'
-            }`}
-          >
-            {savingsRate}% saved this month
           </p>
         </article>
       </section>
@@ -412,6 +428,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
             <TransactionTable
               transactions={visibleTransactions}
               currency={currency}
+              dateFormat={dateFormat}
               onDelete={(id) => {
                 void deleteTransaction(id);
               }}

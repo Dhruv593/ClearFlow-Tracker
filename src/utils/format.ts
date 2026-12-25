@@ -1,5 +1,46 @@
-import { CurrencyCode, DailyBarPoint, MonthKey, Transaction } from '../types/finance';
+import {
+  CurrencyCode,
+  DailyBarPoint,
+  DateFormatOption,
+  MonthKey,
+  Transaction,
+} from '../types/finance';
 import { CURRENCY_META } from '../domain/validation';
+
+export const DATE_FORMAT_STORAGE_KEY = 'clearflow_date_format';
+
+export const DATE_FORMAT_OPTIONS: ReadonlyArray<{
+  value: DateFormatOption;
+  label: string;
+  example: string;
+}> = [
+  { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY', example: '24/12/2026' },
+  { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY', example: '12/24/2026' },
+  { value: 'DD MMM YYYY', label: 'DD MMM YYYY', example: '24 Dec 2026' },
+];
+
+export function normalizeDateFormat(value: unknown): DateFormatOption {
+  if (value === 'DD/MM/YYYY' || value === 'MM/DD/YYYY' || value === 'DD MMM YYYY') {
+    return value;
+  }
+  return 'DD/MM/YYYY';
+}
+
+export function getStoredDateFormat(): DateFormatOption {
+  try {
+    return normalizeDateFormat(window.localStorage.getItem(DATE_FORMAT_STORAGE_KEY));
+  } catch {
+    return 'DD/MM/YYYY';
+  }
+}
+
+export function storeDateFormat(format: DateFormatOption): void {
+  try {
+    window.localStorage.setItem(DATE_FORMAT_STORAGE_KEY, format);
+  } catch {
+    // Ignore storage errors (private mode / quota)
+  }
+}
 
 export interface MonthMeta {
   key: MonthKey;
@@ -23,7 +64,10 @@ export function shiftMonthKey(monthKey: MonthKey, delta: number): MonthKey {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-export function getMonthMeta(monthKey: MonthKey): MonthMeta {
+export function getMonthMeta(
+  monthKey: MonthKey,
+  dateFormat: DateFormatOption = 'DD/MM/YYYY'
+): MonthMeta {
   const [yStr, mStr] = monthKey.split('-');
   const now = new Date();
   const year = Number(yStr) || now.getFullYear();
@@ -36,13 +80,19 @@ export function getMonthMeta(monthKey: MonthKey): MonthMeta {
 
   const startDateObj = new Date(year, monthIdx, endDay - 6);
   const endDateObj = new Date(year, monthIdx, endDay);
-  const fmt = (dt: Date) => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const fmtIso = (dt: Date) =>
+    `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
+      dt.getDate()
+    ).padStart(2, '0')}`;
 
   return {
     key: monthKey,
     label: firstOfMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
     shortLabel: firstOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-    rangeLabel: `${fmt(startDateObj)} – ${fmt(endDateObj)}`,
+    rangeLabel: `${formatShortDate(fmtIso(startDateObj), dateFormat)} – ${formatShortDate(
+      fmtIso(endDateObj),
+      dateFormat
+    )}`,
     endDate,
   };
 }
@@ -74,21 +124,70 @@ export function formatSignedCurrency(
   return `${sign}${formatCurrency(value, true, currency)}`;
 }
 
-export function formatShortDate(isoDate: string): string {
+/**
+ * Format an ISO date string (YYYY-MM-DD) using the user's selected date format.
+ */
+export function formatDateByPreference(
+  isoDate: string,
+  dateFormat: DateFormatOption = 'DD/MM/YYYY'
+): string {
   const parts = isoDate.split('-');
   if (parts.length !== 3) return isoDate;
   const year = Number(parts[0]);
-  const monthIdx = Number(parts[1]) - 1;
+  const monthNum = Number(parts[1]);
   const day = Number(parts[2]);
-  const date = new Date(year, monthIdx, day);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (!Number.isFinite(year) || !Number.isFinite(monthNum) || !Number.isFinite(day)) {
+    return isoDate;
+  }
+  const dd = String(day).padStart(2, '0');
+  const mm = String(monthNum).padStart(2, '0');
+
+  if (dateFormat === 'MM/DD/YYYY') {
+    return `${mm}/${dd}/${year}`;
+  }
+  if (dateFormat === 'DD MMM YYYY') {
+    const date = new Date(year, monthNum - 1, day);
+    const mon = date.toLocaleDateString('en-US', { month: 'short' });
+    return `${dd} ${mon} ${year}`;
+  }
+  return `${dd}/${mm}/${year}`;
+}
+
+/**
+ * Compact date label for table rows & chart axes matching the selected preference.
+ */
+export function formatShortDate(
+  isoDate: string,
+  dateFormat: DateFormatOption = 'DD/MM/YYYY'
+): string {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  const year = Number(parts[0]);
+  const monthNum = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (!Number.isFinite(year) || !Number.isFinite(monthNum) || !Number.isFinite(day)) {
+    return isoDate;
+  }
+  const dd = String(day).padStart(2, '0');
+  const mm = String(monthNum).padStart(2, '0');
+
+  if (dateFormat === 'MM/DD/YYYY') {
+    return `${mm}/${dd}`;
+  }
+  if (dateFormat === 'DD MMM YYYY') {
+    const date = new Date(year, monthNum - 1, day);
+    const mon = date.toLocaleDateString('en-US', { month: 'short' });
+    return `${dd} ${mon}`;
+  }
+  return `${dd}/${mm}`;
 }
 
 export function getDailySpendingSeries(
   transactions: Transaction[],
-  monthKey: MonthKey
+  monthKey: MonthKey,
+  dateFormat: DateFormatOption = 'DD/MM/YYYY'
 ): DailyBarPoint[] {
-  const meta = getMonthMeta(monthKey);
+  const meta = getMonthMeta(monthKey, dateFormat);
   const endParts = meta.endDate.split('-').map(Number);
   const endDate = new Date(endParts[0], endParts[1] - 1, endParts[2]);
 
@@ -107,7 +206,7 @@ export function getDailySpendingSeries(
 
     points.push({
       date: iso,
-      shortLabel: isToday ? 'Today' : formatShortDate(iso),
+      shortLabel: isToday ? 'Today' : formatShortDate(iso, dateFormat),
       mobileLabel: String(d.getDate()),
       amount: Math.round(daySum * 100) / 100,
       isToday,

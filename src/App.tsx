@@ -5,12 +5,14 @@ import { NotchAlert } from './components/NotchAlert';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { AssistantPage } from './pages/AssistantPage';
 import { CategoryBudgetsPage } from './pages/CategoryBudgetsPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { QuickAddPage } from './pages/QuickAddPage';
 import { SpendingOverviewPage } from './pages/SpendingOverviewPage';
+import { StatementPage } from './pages/StatementPage';
 import { RoutePath, TransactionType } from './types/finance';
 
 interface RouteState {
@@ -24,6 +26,10 @@ function parseHash(): RouteState {
   if (hash === 'overview') return { route: 'overview', txType: 'expense' };
   if (hash === 'budgets') return { route: 'budgets', txType: 'expense' };
   if (hash === 'profile') return { route: 'profile', txType: 'expense' };
+  if (hash === 'statement' || hash === 'report') return { route: 'statement', txType: 'expense' };
+  if (hash === 'assistant' || hash === 'chat' || hash === 'ask') {
+    return { route: 'assistant', txType: 'expense' };
+  }
   if (hash === 'add' || hash === 'add-expense') return { route: 'add', txType: 'expense' };
   if (hash === 'add-income') return { route: 'add', txType: 'income' };
   return { route: 'home', txType: 'expense' };
@@ -35,6 +41,8 @@ function toHash(route: RoutePath, txType: TransactionType): string {
   if (route === 'overview') return '#/overview';
   if (route === 'budgets') return '#/budgets';
   if (route === 'profile') return '#/profile';
+  if (route === 'statement') return '#/statement';
+  if (route === 'assistant') return '#/assistant';
   return txType === 'income' ? '#/add-income' : '#/add-expense';
 }
 
@@ -61,6 +69,8 @@ function AppRouter() {
     routeState.route === 'overview' ||
     routeState.route === 'budgets' ||
     routeState.route === 'profile' ||
+    routeState.route === 'statement' ||
+    routeState.route === 'assistant' ||
     routeState.route === 'add';
 
   // Wait for auth initialization before rendering protected routes
@@ -96,6 +106,10 @@ function AppRouter() {
       return <CategoryBudgetsPage onNavigate={navigate} />;
     case 'profile':
       return <ProfilePage onNavigate={navigate} />;
+    case 'statement':
+      return <StatementPage onNavigate={navigate} />;
+    case 'assistant':
+      return <AssistantPage onNavigate={navigate} />;
     case 'add':
       return <QuickAddPage initialType={routeState.txType} onNavigate={navigate} />;
     case 'home':

@@ -4,7 +4,17 @@ export type MonthKey = string; // YYYY-MM format
 
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 
-export type RoutePath = 'home' | 'login' | 'overview' | 'budgets' | 'add' | 'profile';
+export type DateFormatOption = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'DD MMM YYYY';
+
+export type RoutePath =
+  | 'home'
+  | 'login'
+  | 'overview'
+  | 'budgets'
+  | 'add'
+  | 'profile'
+  | 'statement'
+  | 'assistant';
 
 export type BudgetIconName =
   | 'home'

@@ -1,10 +1,11 @@
 import { Trash2 } from 'lucide-react';
-import { CurrencyCode, Transaction } from '../types/finance';
+import { CurrencyCode, DateFormatOption, Transaction } from '../types/finance';
 import { formatShortDate, formatSignedCurrency } from '../utils/format';
 
 interface TransactionTableProps {
   transactions: Transaction[];
   currency?: CurrencyCode;
+  dateFormat?: DateFormatOption;
   onDelete: (id: string) => void;
   onAddFirst?: () => void;
   hasActiveFilter: boolean;
@@ -14,6 +15,7 @@ interface TransactionTableProps {
 export function TransactionTable({
   transactions,
   currency = 'INR',
+  dateFormat = 'DD/MM/YYYY',
   onDelete,
   onAddFirst,
   hasActiveFilter,
@@ -98,7 +100,7 @@ export function TransactionTable({
                   </td>
                   <td className="px-gutter-lg py-3.5">
                     <span className="font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">
-                      {formatShortDate(tx.date)}
+                      {formatShortDate(tx.date, dateFormat)}
                     </span>
                   </td>
                   <td className="px-gutter-lg py-3.5 text-right">
@@ -159,7 +161,7 @@ export function TransactionTable({
                   {formatSignedCurrency(tx.amount, tx.type, currency)}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                  {formatShortDate(tx.date)}
+                  {formatShortDate(tx.date, dateFormat)}
                 </span>
               </div>
               <button

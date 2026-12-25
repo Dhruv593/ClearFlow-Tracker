@@ -2,11 +2,13 @@ import { ReactNode } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  FileText,
   LayoutDashboard,
   LogOut,
   PieChart,
   Plus,
   PlusCircle,
+  Sparkles,
   User,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
@@ -16,7 +18,7 @@ import { BrandMark } from './BrandMark';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AppShellProps {
-  activeRoute: 'overview' | 'budgets' | 'profile';
+  activeRoute: 'overview' | 'budgets' | 'profile' | 'statement' | 'assistant';
   onNavigate: (route: RoutePath, txType?: TransactionType) => void;
   children: ReactNode;
 }
@@ -74,6 +76,34 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
             >
               <PlusCircle className="w-5 h-5 shrink-0" aria-hidden="true" strokeWidth={1.8} />
               <span>Add expense</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('statement')}
+              aria-current={activeRoute === 'statement' ? 'page' : undefined}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded font-body text-label-lg whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                activeRoute === 'statement'
+                  ? 'bg-primary-95 text-primary'
+                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+              }`}
+            >
+              <FileText className="w-5 h-5 shrink-0" aria-hidden="true" strokeWidth={1.8} />
+              <span>Statement</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('assistant')}
+              aria-current={activeRoute === 'assistant' ? 'page' : undefined}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded font-body text-label-lg whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                activeRoute === 'assistant'
+                  ? 'bg-primary-95 text-primary'
+                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+              }`}
+            >
+              <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" strokeWidth={1.8} />
+              <span>Ask AI</span>
             </button>
 
             <button
@@ -138,7 +168,7 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
       </aside>
 
       {/* Mobile Top App Bar */}
-      <header className="lg:hidden sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
+      <header className="print-hide lg:hidden sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
         <BrandMark onClick={() => onNavigate('overview')} compact />
 
         <div className="flex items-center gap-2 shrink-0">

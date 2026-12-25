@@ -13,13 +13,20 @@ import {
   BudgetCategory,
   BudgetIconName,
   CurrencyCode,
+  DateFormatOption,
   MonthKey,
   NewTransactionInput,
   Transaction,
   UpdateUserProfileInput,
   UserProfile,
 } from '../types/finance';
-import { formatCurrency, getCurrentMonthKey, shiftMonthKey } from '../utils/format';
+import {
+  formatCurrency,
+  getCurrentMonthKey,
+  getStoredDateFormat,
+  shiftMonthKey,
+  storeDateFormat,
+} from '../utils/format';
 import { useNotchAlert } from './NotificationContext';
 
 interface FinanceContextValue {
@@ -27,6 +34,7 @@ interface FinanceContextValue {
   user: AuthUser | null;
   profile: UserProfile | null;
   currency: CurrencyCode;
+  dateFormat: DateFormatOption;
   transactions: Transaction[];
   categories: BudgetCategory[];
   selectedMonth: MonthKey;
@@ -35,6 +43,7 @@ interface FinanceContextValue {
   dataError: string | null;
   seeding: boolean;
   setSelectedMonth: (month: MonthKey) => void;
+  setDateFormat: (format: DateFormatOption) => void;
   stepMonth: (delta: number) => void;
   signInWithGoogle: () => Promise<AuthUser>;
   signOut: () => Promise<void>;
@@ -52,13 +61,17 @@ const FinanceContext = createContext<FinanceContextValue | null>(null);
 
 function extractErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
+  let msg = raw;
   try {
     const parsed = JSON.parse(raw) as { error?: string };
-    if (parsed && typeof parsed.error === 'string') return parsed.error;
+    if (parsed && typeof parsed.error === 'string') msg = parsed.error;
   } catch {
     // Plain error message
   }
-  return raw;
+  if (msg.toLowerCase().includes('the client is offline')) {
+    return 'You appear to be offline. Please check your internet connection and try again.';
+  }
+  return msg;
 }
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
@@ -73,6 +86,12 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [loadingTransactions, setLoadingTransactions] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
+  const [dateFormat, setDateFormatState] = useState<DateFormatOption>(() => getStoredDateFormat());
+
+  const setDateFormat = useCallback((next: DateFormatOption) => {
+    setDateFormatState(next);
+    storeDateFormat(next);
+  }, []);
 
   const currency: CurrencyCode = profile?.currency ?? 'INR';
 
@@ -93,21 +112,36 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, []);
 
-  // Ensure user profile exists once signed in
+  // Ensure user profile exists once signed in, and retry automatically if connection returns
   const uid = user?.uid;
   useEffect(() => {
     if (!authReady || !user) return;
     let active = true;
-    financeBackend.profiles
-      .ensureProfile(user)
-      .then((ensured) => {
-        if (active) setProfile(ensured);
-      })
-      .catch((error) => {
-        if (active) setDataError(extractErrorMessage(error));
-      });
+
+    const runEnsure = () => {
+      financeBackend.profiles
+        .ensureProfile(user)
+        .then((ensured) => {
+          if (active) {
+            setProfile(ensured);
+            setDataError(null);
+          }
+        })
+        .catch((error) => {
+          if (active) setDataError(extractErrorMessage(error));
+        });
+    };
+
+    runEnsure();
+
+    const onOnline = () => {
+      if (active) runEnsure();
+    };
+    window.addEventListener('online', onOnline);
+
     return () => {
       active = false;
+      window.removeEventListener('online', onOnline);
     };
   }, [authReady, user]);
 
@@ -191,8 +225,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
   const addTransaction = useCallback(
     async (input: NewTransactionInput) => {
-      if (!uid) throw new Error('You must be signed in to add a transaction.');
+      if (!uid || !user) throw new Error('You must be signed in to add a transaction.');
       setDataError(null);
+      if (!profile) {
+        try {
+          const ensured = await financeBackend.profiles.ensureProfile(user);
+          setProfile(ensured);
+        } catch (err) {
+          throw new Error(extractErrorMessage(err));
+        }
+      }
       const saved = await financeBackend.transactions.create(uid, input);
       setSelectedMonth(saved.month);
       showAlert({
@@ -202,7 +244,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       });
       return saved;
     },
-    [uid, currency, showAlert]
+    [uid, user, profile, currency, showAlert]
   );
 
   const deleteTransaction = useCallback(
@@ -307,6 +349,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       currency,
+      dateFormat,
       transactions,
       categories,
       selectedMonth,
@@ -315,6 +358,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       dataError,
       seeding,
       setSelectedMonth,
+      setDateFormat,
       stepMonth,
       signInWithGoogle,
       signOut,
@@ -332,6 +376,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       currency,
+      dateFormat,
       transactions,
       categories,
       selectedMonth,
@@ -339,6 +384,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       loadingTransactions,
       dataError,
       seeding,
+      setDateFormat,
       stepMonth,
       signInWithGoogle,
       signOut,

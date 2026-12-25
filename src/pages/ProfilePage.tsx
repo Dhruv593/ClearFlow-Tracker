@@ -22,8 +22,8 @@ import {
   validatePhone,
   VALIDATION_LIMITS,
 } from '../domain/validation';
-import { CurrencyCode, RoutePath, TransactionType } from '../types/finance';
-import { getCurrencySymbol } from '../utils/format';
+import { CurrencyCode, DateFormatOption, RoutePath, TransactionType } from '../types/finance';
+import { DATE_FORMAT_OPTIONS, getCurrencySymbol } from '../utils/format';
 
 interface ProfilePageProps {
   onNavigate: (route: RoutePath, txType?: TransactionType) => void;
@@ -34,7 +34,8 @@ type ProfileFieldErrors = Partial<
 >;
 
 export function ProfilePage({ onNavigate }: ProfilePageProps) {
-  const { user, profile, currency, updateProfile, signOut } = useFinance();
+  const { user, profile, currency, dateFormat, setDateFormat, updateProfile, signOut } =
+    useFinance();
   const { showAlert } = useNotchAlert();
 
   const [displayName, setDisplayName] = useState('');
@@ -219,7 +220,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
         <div className="flex flex-col gap-0.5">
           <h1 className="font-headline text-headline-lg text-on-surface">Profile & account</h1>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Manage your basic details, currency preference, and session security.
+            Update your name, currency, and date format.
           </p>
         </div>
       </header>
@@ -259,7 +260,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               {user?.emailVerified && (
                 <span className="inline-flex self-start items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-body text-label-sm">
                   <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Verified Google account</span>
+                  <span>Verified account</span>
                 </span>
               )}
             </div>
@@ -276,7 +277,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
             </div>
             <div className="flex items-center gap-2.5 text-on-surface-variant font-body text-body-sm">
               <ShieldCheck className="w-4 h-4 shrink-0 text-success" aria-hidden="true" />
-              <span>Data isolated strictly to your account</span>
+              <span>Your data stays private to your account</span>
             </div>
           </div>
 
@@ -306,7 +307,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
           <div className="flex flex-col gap-0.5">
             <h2 className="font-headline text-title-lg text-on-surface">Basic details</h2>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Saved securely to your personal Firestore profile.
+              Used across your dashboard, budgets, and statements.
             </p>
           </div>
 
@@ -354,6 +355,32 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                 {ALLOWED_CURRENCIES.map((code) => (
                   <option key={code} value={code}>
                     {CURRENCY_META[code].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {/* Date Format Preference */}
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-label-sm text-on-surface-variant">
+                Date format
+              </span>
+              <select
+                value={dateFormat}
+                onChange={(e) => {
+                  const next = e.target.value as DateFormatOption;
+                  setDateFormat(next);
+                  showAlert({
+                    tone: 'success',
+                    title: 'Date format updated',
+                    description: `Dates now display as ${next}`,
+                  });
+                }}
+                className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none"
+              >
+                {DATE_FORMAT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label} ({opt.example})
                   </option>
                 ))}
               </select>
@@ -523,7 +550,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
 
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
             <p className="font-body text-body-sm text-on-surface-variant">
-              Email address is managed by Google Sign-In and cannot be edited here.
+              Your email address cannot be changed here.
             </p>
             <button
               type="submit"

@@ -180,3 +180,268 @@ html {
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes home-line-draw {
+  from {
+    stroke-dashoffset: 420;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes home-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.motion-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.motion-reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.motion-hero-in {
+  animation: home-rise 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes home-bar-grow {
+  from {
+    transform: scaleY(0.08);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.motion-bar {
+  transform-origin: bottom center;
+  animation: home-bar-grow 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-fill {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 720ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.motion-fill-in {
+  transform: scaleX(1);
+}
+
+.motion-line-draw {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+  animation: home-line-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-float {
+  animation: home-float 6s ease-in-out infinite;
+}
+
+@keyframes home-bar-wave {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.76);
+  }
+}
+
+@keyframes home-dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes home-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes home-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes home-row-sweep {
+  0%,
+  100% {
+    transform: translateY(0%);
+    opacity: 0.9;
+  }
+  25% {
+    transform: translateY(100%);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(200%);
+    opacity: 0.9;
+  }
+  75% {
+    transform: translateY(300%);
+    opacity: 0.9;
+  }
+}
+
+@keyframes home-scan-x {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes home-ring-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.5;
+  }
+}
+
+.motion-bar-live {
+  transform-origin: bottom center;
+  animation: home-bar-wave 3.4s ease-in-out infinite;
+}
+
+.motion-dash-live {
+  stroke-dasharray: 8 8;
+  animation: home-dash-flow 2.8s linear infinite;
+}
+
+.motion-spin-slow {
+  transform-origin: center;
+  animation: home-spin-slow 24s linear infinite;
+}
+
+.motion-spin-reverse {
+  transform-origin: center;
+  animation: home-spin-reverse 32s linear infinite;
+}
+
+.motion-row-sweep {
+  animation: home-row-sweep 7.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.motion-scan-x {
+  animation: home-scan-x 3.8s ease-in-out infinite;
+}
+
+.motion-ring-breathe {
+  transform-origin: center;
+  animation: home-ring-breathe 5.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .motion-reveal,
+  .motion-hero-in,
+  .motion-bar,
+  .motion-bar-live,
+  .motion-dash-live,
+  .motion-fill,
+  .motion-line-draw,
+  .motion-float,
+  .motion-spin-slow,
+  .motion-spin-reverse,
+  .motion-row-sweep,
+  .motion-scan-x,
+  .motion-ring-breathe {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1a1b23 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  aside,
+  nav,
+  header.print-hide,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .statement-paper {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

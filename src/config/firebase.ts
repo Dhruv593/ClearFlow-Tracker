@@ -4,6 +4,7 @@ import {
   doc,
   getDocFromServer,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore';
@@ -16,6 +17,11 @@ interface FirebaseAppletConfig {
   firestoreDatabaseId?: string;
   storageBucket?: string;
   messagingSenderId?: string;
+}
+
+function cleanEnv(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().replace(/^["']|["']$/g, '').trim();
 }
 
 /**
@@ -31,17 +37,23 @@ const localConfig: FirebaseAppletConfig =
   localConfigModules['../../firebase-applet-config.json'] ?? {};
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || localConfig.apiKey || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || localConfig.authDomain || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || localConfig.projectId || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || localConfig.storageBucket || '',
+  apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY) || cleanEnv(localConfig.apiKey),
+  authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) || cleanEnv(localConfig.authDomain),
+  projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID) || cleanEnv(localConfig.projectId),
+  storageBucket:
+    cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET) || cleanEnv(localConfig.storageBucket),
   messagingSenderId:
-    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || localConfig.messagingSenderId || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || localConfig.appId || '',
+    cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID) ||
+    cleanEnv(localConfig.messagingSenderId),
+  appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID) || cleanEnv(localConfig.appId),
 };
 
-const firestoreDatabaseId =
-  import.meta.env.VITE_FIREBASE_DATABASE_ID || localConfig.firestoreDatabaseId || '(default)';
+const rawDatabaseId =
+  cleanEnv(import.meta.env.VITE_FIREBASE_DATABASE_ID) || cleanEnv(localConfig.firestoreDatabaseId);
+const customDatabaseId =
+  !rawDatabaseId || rawDatabaseId.toLowerCase() === 'default' || rawDatabaseId === '(default)'
+    ? undefined
+    : rawDatabaseId;
 
 if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.authDomain) {
   console.error(
@@ -52,18 +64,36 @@ if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.authD
 const app = initializeApp(firebaseConfig);
 
 /**
- * Explicitly pass firestoreDatabaseId.
- * Uses IndexedDB persistent local cache + multi-tab coordination for PWA offline support.
+ * Initialize Firestore with:
+ * - Named database ID when configured (e.g. AI Studio Enterprise DB), or default DB for standard projects
+ * - Auto-detect long polling so mobile/proxy networks never get stuck offline on WebChannel
+ * - IndexedDB persistent local cache with graceful fallback to memory cache
  */
-export const db = initializeFirestore(
-  app,
-  {
+function createFirestore() {
+  const persistentSettings = {
+    experimentalAutoDetectLongPolling: true,
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager(),
     }),
-  },
-  firestoreDatabaseId
-);
+  };
+
+  try {
+    return customDatabaseId
+      ? initializeFirestore(app, persistentSettings, customDatabaseId)
+      : initializeFirestore(app, persistentSettings);
+  } catch (err) {
+    console.warn('Persistent Firestore cache unavailable; falling back to memory cache.', err);
+    const memorySettings = {
+      experimentalAutoDetectLongPolling: true,
+      localCache: memoryLocalCache(),
+    };
+    return customDatabaseId
+      ? initializeFirestore(app, memorySettings, customDatabaseId)
+      : initializeFirestore(app, memorySettings);
+  }
+}
+
+export const db = createFirestore();
 
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
@@ -71,7 +101,7 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const FIREBASE_METADATA = {
   projectId: firebaseConfig.projectId,
-  databaseId: firestoreDatabaseId,
+  databaseId: customDatabaseId ?? '(default)',
 } as const;
 
 let connectionTested = false;
