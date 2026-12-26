@@ -1,6 +1,7 @@
 import { FinanceBackend } from '../domain/repositories';
 import { FirebaseAuthAdapter } from './firebase/firebaseAuthAdapter';
 import {
+  deleteAllUserDataInFirestore,
   FirebaseCategoryRepository,
   FirebaseRecurringBillRepository,
   FirebaseTransactionRepository,
@@ -20,6 +21,7 @@ export function createFinanceBackend(): FinanceBackend {
     transactions: new FirebaseTransactionRepository(),
     recurringBills: new FirebaseRecurringBillRepository(),
     seedStarterWorkspace: seedStarterWorkspaceInFirestore,
+    deleteAllUserData: deleteAllUserDataInFirestore,
   };
 }
 

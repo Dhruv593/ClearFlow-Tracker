@@ -155,7 +155,7 @@ export function QuickJumpModal({ open, onClose, onNavigate }: QuickJumpModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-on-surface/35"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/45 dark:bg-black/65"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

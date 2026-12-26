@@ -2,18 +2,25 @@ import { FormEvent, useEffect, useState } from 'react';
 import {
   BadgeCheck,
   Calendar,
+  Download,
   Globe,
   LogOut,
   Mail,
+  Monitor,
+  Moon,
   Phone,
   ShieldCheck,
+  Sun,
+  Trash2,
   User,
   Briefcase,
   Target,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { ConfirmActionModal } from '../components/ConfirmActionModal';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
+import { ThemeMode, useTheme } from '../context/ThemeContext';
 import {
   ALLOWED_CURRENCIES,
   assertValidAmount,
@@ -34,8 +41,19 @@ type ProfileFieldErrors = Partial<
 >;
 
 export function ProfilePage({ onNavigate }: ProfilePageProps) {
-  const { user, profile, currency, dateFormat, setDateFormat, updateProfile, signOut } =
-    useFinance();
+  const {
+    user,
+    profile,
+    currency,
+    dateFormat,
+    setDateFormat,
+    updateProfile,
+    signOut,
+    exportAccountBackup,
+    deleteAllData,
+    deleteAccount,
+  } = useFinance();
+  const { theme, setTheme } = useTheme();
   const { showAlert } = useNotchAlert();
 
   const [displayName, setDisplayName] = useState('');
@@ -47,6 +65,9 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
   const [monthlyIncomeGoal, setMonthlyIncomeGoal] = useState('');
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [confirmMode, setConfirmMode] = useState<'data' | 'account' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
 
   useEffect(() => {
@@ -203,6 +224,80 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     }
   };
 
+  const handleExportBackup = async () => {
+    setExporting(true);
+    try {
+      await exportAccountBackup();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to export backup.';
+      showAlert({
+        tone: 'error',
+        title: 'Export failed',
+        description: msg,
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmMode) return;
+    setDeleting(true);
+    try {
+      if (confirmMode === 'data') {
+        await deleteAllData();
+        setConfirmMode(null);
+      } else {
+        await deleteAccount();
+        setConfirmMode(null);
+        onNavigate('home');
+      }
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : 'Operation failed.';
+      const msg = raw.includes('popup-closed-by-user')
+        ? 'Verification was cancelled. No data was deleted.'
+        : raw;
+      showAlert({
+        tone: 'error',
+        title: confirmMode === 'data' ? 'Could not delete data' : 'Could not delete account',
+        description: msg,
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const baselineName = profile?.displayName || user?.displayName || '';
+  const baselineCurrency: CurrencyCode = profile?.currency || 'INR';
+  const baselinePhone = profile?.phone ?? '';
+  const baselineCountry = profile?.country ?? '';
+  const baselineOccupation = profile?.occupation ?? '';
+  const baselineBio = profile?.bio ?? '';
+  const baselineGoal =
+    profile?.monthlyIncomeGoal !== undefined && profile.monthlyIncomeGoal > 0
+      ? String(profile.monthlyIncomeGoal)
+      : '';
+
+  const isDirty =
+    displayName !== baselineName ||
+    selectedCurrency !== baselineCurrency ||
+    phone !== baselinePhone ||
+    country !== baselineCountry ||
+    occupation !== baselineOccupation ||
+    bio !== baselineBio ||
+    monthlyIncomeGoal !== baselineGoal;
+
+  const handleReset = () => {
+    setDisplayName(baselineName);
+    setSelectedCurrency(baselineCurrency);
+    setPhone(baselinePhone);
+    setCountry(baselineCountry);
+    setOccupation(baselineOccupation);
+    setBio(baselineBio);
+    setMonthlyIncomeGoal(baselineGoal);
+    setFieldErrors({});
+  };
+
   const memberSince = profile?.createdAt
     ? new Date(profile.createdAt).toLocaleDateString('en-US', {
         month: 'long',
@@ -304,90 +399,141 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
           noValidate
           className="lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-lg"
         >
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-headline text-title-lg text-on-surface">Basic details</h2>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Used across your dashboard, budgets, and statements.
-            </p>
+          {/* Preferences Section */}
+          <div className="flex flex-col gap-gutter-md">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-headline text-title-lg text-on-surface">Preferences</h2>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Display settings used across your dashboard, budgets, and statements.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              {/* Currency Preference */}
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-sm text-on-surface-variant">
+                  Default currency
+                </span>
+                <select
+                  value={selectedCurrency}
+                  onChange={(e) => setSelectedCurrency(e.target.value as CurrencyCode)}
+                  disabled={saving}
+                  className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60"
+                >
+                  {ALLOWED_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>
+                      {CURRENCY_META[code].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {/* Date Format Preference */}
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-sm text-on-surface-variant">
+                  Date format (saves immediately)
+                </span>
+                <select
+                  value={dateFormat}
+                  onChange={(e) => {
+                    const next = e.target.value as DateFormatOption;
+                    setDateFormat(next);
+                    showAlert({
+                      tone: 'success',
+                      title: 'Date format updated',
+                      description: `Dates now display as ${next}`,
+                    });
+                  }}
+                  className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none"
+                >
+                  {DATE_FORMAT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label} ({opt.example})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {/* Appearance / Theme Preference */}
+              <div className="flex flex-col gap-gutter-xs sm:col-span-2">
+                <span className="font-body text-label-sm text-on-surface-variant">
+                  Appearance (saves immediately)
+                </span>
+                <div
+                  role="group"
+                  aria-label="Appearance"
+                  className="inline-flex w-full sm:w-auto self-start p-1 rounded bg-surface-container-low border border-outline-variant"
+                >
+                  {(
+                    [
+                      { value: 'light', label: 'Light', icon: Sun },
+                      { value: 'dark', label: 'Dark', icon: Moon },
+                      { value: 'system', label: 'System', icon: Monitor },
+                    ] as Array<{ value: ThemeMode; label: string; icon: typeof Sun }>
+                  ).map(({ value, label, icon: Icon }) => {
+                    const active = theme === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setTheme(value)}
+                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm font-body text-label-sm transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-primary text-on-primary'
+                            : 'text-on-surface-variant hover:text-on-surface'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            {/* Display Name */}
-            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
-              <span className="font-body text-label-sm text-on-surface-variant">
-                Full name <span className="text-error">*</span>
-              </span>
-              <input
-                type="text"
-                maxLength={VALIDATION_LIMITS.DISPLAY_NAME_MAX}
-                value={displayName}
-                onChange={(e) => {
-                  setDisplayName(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
-                }}
-                placeholder="Your full name"
-                disabled={saving}
-                aria-invalid={Boolean(fieldErrors.displayName)}
-                className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
-                  fieldErrors.displayName
-                    ? 'border-error focus:border-error focus:ring-error-container'
-                    : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                }`}
-              />
-              {fieldErrors.displayName && (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.displayName}
+          <div className="border-t border-outline-variant pt-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-headline text-title-lg text-on-surface">Personal details</h2>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Optional details to personalize your profile and monthly targets.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              {/* Display Name */}
+              <label className="flex flex-col gap-gutter-xs sm:col-span-2">
+                <span className="font-body text-label-sm text-on-surface-variant">
+                  Full name <span className="text-error">*</span>
                 </span>
-              )}
-            </label>
+                <input
+                  type="text"
+                  maxLength={VALIDATION_LIMITS.DISPLAY_NAME_MAX}
+                  value={displayName}
+                  onChange={(e) => {
+                    setDisplayName(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
+                  }}
+                  placeholder="Your full name"
+                  disabled={saving}
+                  aria-invalid={Boolean(fieldErrors.displayName)}
+                  className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
+                    fieldErrors.displayName
+                      ? 'border-error focus:border-error focus:ring-error-container'
+                      : 'border-outline-variant focus:border-primary focus:ring-primary-90'
+                  }`}
+                />
+                {fieldErrors.displayName && (
+                  <span role="alert" className="font-body text-label-sm text-error">
+                    {fieldErrors.displayName}
+                  </span>
+                )}
+              </label>
 
-            {/* Currency Preference */}
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-sm text-on-surface-variant">
-                Default currency
-              </span>
-              <select
-                value={selectedCurrency}
-                onChange={(e) => setSelectedCurrency(e.target.value as CurrencyCode)}
-                disabled={saving}
-                className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60"
-              >
-                {ALLOWED_CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {CURRENCY_META[code].label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {/* Date Format Preference */}
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-sm text-on-surface-variant">
-                Date format
-              </span>
-              <select
-                value={dateFormat}
-                onChange={(e) => {
-                  const next = e.target.value as DateFormatOption;
-                  setDateFormat(next);
-                  showAlert({
-                    tone: 'success',
-                    title: 'Date format updated',
-                    description: `Dates now display as ${next}`,
-                  });
-                }}
-                className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none"
-              >
-                {DATE_FORMAT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label} ({opt.example})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {/* Monthly Income Goal */}
-            <label className="flex flex-col gap-gutter-xs">
+              {/* Monthly Income Goal */}
+              <label className="flex flex-col gap-gutter-xs">
               <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
                 <Target className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Monthly income goal ({selectedCurrency})</span>
@@ -546,22 +692,149 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                 </span>
               )}
             </label>
+            </div>
           </div>
 
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Your email address cannot be changed here.
-            </p>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            <p
+              className={`font-body text-body-sm ${
+                isDirty ? 'text-warning font-medium' : 'text-on-surface-variant'
+              }`}
             >
-              {saving ? 'Saving…' : 'Save profile'}
-            </button>
+              {isDirty
+                ? 'You have unsaved changes.'
+                : 'Your email address cannot be changed here.'}
+            </p>
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-gutter-sm">
+              {isDirty && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleReset}
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-label-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  Discard
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={saving || !isDirty}
+                className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                {saving ? 'Saving…' : 'Save profile'}
+              </button>
+            </div>
           </div>
         </form>
+
+        {/* Data & Privacy Controls */}
+        <section
+          aria-label="Data and privacy"
+          className="lg:col-start-5 lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-headline text-title-lg text-on-surface">Data & privacy</h2>
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Export a complete copy of your records or permanently remove your data.
+            </p>
+          </div>
+
+          <div className="divide-y divide-outline-variant border-t border-outline-variant">
+            {/* Export JSON Backup */}
+            <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-label-lg text-on-surface">
+                  Export full backup (JSON)
+                </span>
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  Downloads your profile, preferences, budgets, recurring bills, and all transactions.
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={exporting || deleting}
+                onClick={() => {
+                  void handleExportBackup();
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary/40 hover:text-primary font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>{exporting ? 'Exporting…' : 'Export backup'}</span>
+              </button>
+            </div>
+
+            {/* Delete All Data */}
+            <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-label-lg text-on-surface">
+                  Delete all my data
+                </span>
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  Removes all transactions, budget categories, and recurring bills. Keeps your account open.
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={exporting || deleting}
+                onClick={() => setConfirmMode('data')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <span>Delete data</span>
+              </button>
+            </div>
+
+            {/* Delete Account */}
+            <div className="pt-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-label-lg text-error">
+                  Delete my account
+                </span>
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  Permanently deletes all your records, profile details, and sign-in account. This cannot be undone.
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={exporting || deleting}
+                onClick={() => setConfirmMode('account')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded bg-error text-on-error hover:opacity-90 font-body text-label-sm transition-opacity cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <span>Delete account</span>
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
+
+      <ConfirmActionModal
+        open={confirmMode === 'data'}
+        title="Delete all your data?"
+        description="This will permanently delete all of your transactions, budget categories, recurring bills, and saved AI chat history. Your sign-in account and profile preferences will stay intact. Consider exporting a JSON backup first."
+        confirmLabel="Delete all data"
+        busyLabel="Deleting…"
+        confirmKeyword="DELETE"
+        busy={deleting}
+        onClose={() => {
+          if (!deleting) setConfirmMode(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
+
+      <ConfirmActionModal
+        open={confirmMode === 'account'}
+        title="Delete your account?"
+        description="You will be asked to confirm with Google, and then your account, profile, transactions, budgets, recurring bills, and saved chat history will be permanently deleted. This cannot be undone."
+        confirmLabel="Delete account"
+        busyLabel="Deleting…"
+        confirmKeyword="DELETE"
+        busy={deleting}
+        onClose={() => {
+          if (!deleting) setConfirmMode(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </AppShell>
   );
 }

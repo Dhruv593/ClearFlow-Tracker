@@ -5,17 +5,20 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Moon,
   PieChart,
   Plus,
   ReceiptText,
   Search,
   Sparkles,
+  Sun,
   TrendingUp,
   User,
   WalletCards,
   X,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { useTheme } from '../context/ThemeContext';
 import { RoutePath, TransactionType } from '../types/finance';
 import { getMonthMeta } from '../utils/format';
 import { BrandMark } from './BrandMark';
@@ -38,6 +41,7 @@ const MONTH_SWITCHER_ROUTES = new Set<AppShellProps['activeRoute']>([
 export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
   const { selectedMonth, stepMonth, signOut, user, profile, currency, setEditingTransaction } =
     useFinance();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
 
@@ -194,16 +198,32 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
               </div>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                void handleSignOut();
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-error hover:border-error/40 hover:bg-error-container/30 font-body text-label-sm transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
-              <span>Sign out</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+                className="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors cursor-pointer shrink-0"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+                ) : (
+                  <Moon className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void handleSignOut();
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-error hover:border-error/40 hover:bg-error-container/30 font-body text-label-sm transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+                <span>Sign out</span>
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -236,6 +256,19 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors shrink-0 cursor-pointer"
+          >
+            {resolvedTheme === 'dark' ? (
+              <Sun className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+            ) : (
+              <Moon className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+            )}
+          </button>
 
           <button
             type="button"
@@ -348,7 +381,7 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
       {/* Mobile Quick Actions Bottom Sheet */}
       {addSheetOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex items-end bg-on-surface/35"
+          className="lg:hidden fixed inset-0 z-50 flex items-end bg-black/45 dark:bg-black/65"
           onClick={() => setAddSheetOpen(false)}
           role="dialog"
           aria-modal="true"

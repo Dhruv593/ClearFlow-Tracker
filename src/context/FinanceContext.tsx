@@ -66,6 +66,9 @@ interface FinanceContextValue {
   deleteRecurringBill: (id: string) => Promise<void>;
   logRecurringBill: (bill: RecurringBill) => Promise<void>;
   loadStarterWorkspace: () => Promise<void>;
+  exportAccountBackup: () => Promise<void>;
+  deleteAllData: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   getCategorySpent: (categoryId: string) => number;
   clearError: () => void;
 }
@@ -523,6 +526,106 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }
   }, [uid, seeding, selectedMonth, showAlert]);
 
+  const exportAccountBackup = useCallback(async () => {
+    if (!uid) throw new Error('You must be signed in to export your backup.');
+    const [allCategories, allTransactions, allBills] = await Promise.all([
+      financeBackend.categories.listAll(uid),
+      financeBackend.transactions.listAll(uid),
+      financeBackend.recurringBills.listAll(uid),
+    ]);
+
+    let themePreference = 'light';
+    try {
+      themePreference = window.localStorage.getItem('clearflow_theme') || 'light';
+    } catch {
+      // Ignore storage access errors
+    }
+
+    const backup = {
+      app: 'Clearflow',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      profile: profile
+        ? {
+            displayName: profile.displayName,
+            email: profile.email,
+            currency: profile.currency,
+            phone: profile.phone ?? null,
+            country: profile.country ?? null,
+            occupation: profile.occupation ?? null,
+            bio: profile.bio ?? null,
+            monthlyIncomeGoal: profile.monthlyIncomeGoal ?? null,
+            createdAt: profile.createdAt ?? null,
+          }
+        : null,
+      preferences: {
+        dateFormat,
+        theme: themePreference,
+      },
+      categories: allCategories.map(({ ownerId: _ownerId, ...rest }) => rest),
+      transactions: allTransactions.map(({ ownerId: _ownerId, ...rest }) => rest),
+      recurringBills: allBills.map(({ ownerId: _ownerId, ...rest }) => rest),
+    };
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const today = new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `clearflow-backup-${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showAlert({
+      tone: 'success',
+      title: 'Backup exported',
+      description: `${allTransactions.length} entries, ${allCategories.length} categories, ${allBills.length} bills`,
+    });
+  }, [uid, profile, dateFormat, showAlert]);
+
+  const deleteAllData = useCallback(async () => {
+    if (!uid) throw new Error('You must be signed in to delete your data.');
+    setDataError(null);
+    await financeBackend.deleteAllUserData(uid, false);
+    setTransactions([]);
+    setCategories([]);
+    setRecurringBills([]);
+    setEditingTransaction(null);
+    try {
+      window.localStorage.removeItem(`clearflow_ai_chat_${uid}`);
+    } catch {
+      // Ignore storage errors
+    }
+    showAlert({
+      tone: 'success',
+      title: 'All data deleted',
+      description: 'Your transactions, budgets, and recurring bills were cleared.',
+    });
+  }, [uid, showAlert]);
+
+  const deleteAccount = useCallback(async () => {
+    if (!uid) throw new Error('You must be signed in to delete your account.');
+    setDataError(null);
+    // Re-authenticate FIRST so cancelling the Google prompt never leaves deleted data behind.
+    await financeBackend.auth.reauthenticateWithGoogle();
+    await financeBackend.deleteAllUserData(uid, true);
+    try {
+      window.localStorage.removeItem(`clearflow_ai_chat_${uid}`);
+    } catch {
+      // Ignore storage errors
+    }
+    await financeBackend.auth.deleteCurrentUser();
+    showAlert({
+      tone: 'info',
+      title: 'Account deleted',
+      description: 'Your account and saved data have been removed.',
+    });
+  }, [uid, showAlert]);
+
   const getCategorySpent = useCallback(
     (categoryId: string) =>
       transactions
@@ -569,6 +672,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       deleteRecurringBill,
       logRecurringBill,
       loadStarterWorkspace,
+      exportAccountBackup,
+      deleteAllData,
+      deleteAccount,
       getCategorySpent,
       clearError,
     }),
@@ -604,6 +710,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       deleteRecurringBill,
       logRecurringBill,
       loadStarterWorkspace,
+      exportAccountBackup,
+      deleteAllData,
+      deleteAccount,
       getCategorySpent,
       clearError,
     ]

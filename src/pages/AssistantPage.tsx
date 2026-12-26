@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AlertTriangle, ArrowUp, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowUp, Check, Copy, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { auth } from '../config/firebase';
 import { useFinance } from '../context/FinanceContext';
@@ -299,6 +299,36 @@ function FormattedAnswer({ text }: { text: string }) {
 }
 
 const HISTORY_MONTHS_COUNT = 6;
+const MAX_SAVED_MESSAGES = 30;
+
+function getChatStorageKey(uid?: string): string | null {
+  return uid ? `clearflow_ai_chat_${uid}` : null;
+}
+
+function loadSavedChat(uid?: string): ChatMessage[] {
+  const key = getChatStorageKey(uid);
+  if (!key) return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (m): m is ChatMessage =>
+          Boolean(m) &&
+          typeof m === 'object' &&
+          typeof (m as ChatMessage).id === 'string' &&
+          ((m as ChatMessage).role === 'user' || (m as ChatMessage).role === 'assistant') &&
+          typeof (m as ChatMessage).text === 'string' &&
+          !(m as ChatMessage).error
+      )
+      .slice(-MAX_SAVED_MESSAGES)
+      .map((m) => ({ id: m.id, role: m.role, text: m.text }));
+  } catch {
+    return [];
+  }
+}
 
 export function AssistantPage({ onNavigate }: AssistantPageProps) {
   const {
@@ -310,13 +340,51 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
     currency,
   } = useFinance();
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedChat(user?.uid));
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [historyMap, setHistoryMap] = useState<Record<string, Transaction[]>>({});
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const endRef = useRef<HTMLDivElement | null>(null);
+  const hydratedUidRef = useRef<string | undefined>(user?.uid);
+
+  useEffect(() => {
+    if (hydratedUidRef.current === user?.uid) return;
+    hydratedUidRef.current = user?.uid;
+    setMessages(loadSavedChat(user?.uid));
+  }, [user?.uid]);
+
+  useEffect(() => {
+    const key = getChatStorageKey(user?.uid);
+    if (!key) return;
+    try {
+      const persistable = messages
+        .filter((m) => !m.streaming && !m.error && m.text.trim().length > 0)
+        .slice(-MAX_SAVED_MESSAGES)
+        .map(({ id, role, text }) => ({ id, role, text }));
+      if (persistable.length === 0) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, JSON.stringify(persistable));
+      }
+    } catch {
+      // Ignore storage quota or private mode failures
+    }
+  }, [messages, user?.uid]);
+
+  const handleCopy = useCallback(async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === id ? null : prev));
+      }, 1800);
+    } catch {
+      // Clipboard API unavailable
+    }
+  }, []);
   const loadedMonths = useMemo(
     () => getLastNMonthKeys(selectedMonth, HISTORY_MONTHS_COUNT),
     [selectedMonth]
@@ -394,6 +462,29 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
 
     return list;
   }, [allTransactions.length, monthShort, categories]);
+
+  const followUpPrompts = useMemo<QuickPrompt[]>(() => {
+    const asked = new Set(
+      messages
+        .filter((m) => m.role === 'user')
+        .map((m) => m.text.trim().toLowerCase())
+    );
+    const candidates: QuickPrompt[] = [
+      ...quickPrompts,
+      { label: 'Savings tips', query: 'Where can I reduce spending next month?' },
+      { label: 'Top merchants', query: 'Which merchants did I spend the most at?' },
+    ];
+    return candidates
+      .filter((item) => !asked.has(item.query.trim().toLowerCase()))
+      .slice(0, 3);
+  }, [messages, quickPrompts]);
+
+  const lastAssistantId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant') return messages[i].id;
+    }
+    return null;
+  }, [messages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -673,23 +764,64 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
                         )}
                       </span>
 
-                      <div
-                        className={`min-w-0 max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-tl-sm px-4 py-3 ${
-                          msg.error
-                            ? 'bg-error-container/50 text-on-error-container'
-                            : 'bg-surface-container-low/75 text-on-surface'
-                        }`}
-                      >
-                        {msg.error ? (
-                          <p className="font-body text-body-sm">{msg.text}</p>
-                        ) : msg.streaming && !msg.text ? (
-                          <div className="py-1 inline-flex items-center gap-1.5" aria-label="Thinking">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.2s]" />
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.1s]" />
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" />
+                      <div className="min-w-0 max-w-[90%] sm:max-w-[82%] flex flex-col gap-2">
+                        <div
+                          className={`rounded-2xl rounded-tl-sm px-4 py-3 ${
+                            msg.error
+                              ? 'bg-error-container/50 text-on-error-container'
+                              : 'bg-surface-container-low/75 text-on-surface'
+                          }`}
+                        >
+                          {msg.error ? (
+                            <p className="font-body text-body-sm">{msg.text}</p>
+                          ) : msg.streaming && !msg.text ? (
+                            <div className="py-1 inline-flex items-center gap-1.5" aria-label="Thinking">
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.2s]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.1s]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" />
+                            </div>
+                          ) : (
+                            <FormattedAnswer text={msg.text} />
+                          )}
+                        </div>
+
+                        {!msg.error && !msg.streaming && msg.text.trim().length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2 pl-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleCopy(msg.id, msg.text);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded font-body text-[12px] text-on-surface-variant hover:text-primary hover:bg-primary-95 transition-colors cursor-pointer"
+                            >
+                              {copiedId === msg.id ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                                  <span className="text-success">Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+
+                            {msg.id === lastAssistantId &&
+                              !sending &&
+                              followUpPrompts.map((chip) => (
+                                <button
+                                  key={chip.label}
+                                  type="button"
+                                  onClick={() => {
+                                    void submitQuestion(chip.query);
+                                  }}
+                                  className="px-2.5 py-1 rounded-full border border-outline-variant bg-surface-container-lowest hover:bg-primary-95 hover:border-primary/30 hover:text-primary text-on-surface-variant font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  {chip.label}
+                                </button>
+                              ))}
                           </div>
-                        ) : (
-                          <FormattedAnswer text={msg.text} />
                         )}
                       </div>
                     </div>

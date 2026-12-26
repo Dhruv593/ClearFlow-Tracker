@@ -51,7 +51,7 @@ export function PWAInstallButton({ variant = 'sidebar' }: PWAInstallButtonProps)
 
         {showIOSGuide && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 dark:bg-black/65 p-gutter-md"
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"

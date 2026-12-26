@@ -44,22 +44,22 @@ export const PUBLIC_HOME_PREVIEW: {
   dailySeries: DailyBarPoint[];
   limits: { id: string; name: string; spent: number; limit: number }[];
 } = {
-  income: 5420,
-  expenses: 2480.5,
-  savings: 2939.5,
+  income: 54200,
+  expenses: 24805,
+  savings: 29395,
   savedPct: '54.2',
   dailySeries: [
-    { date: '2026-12-18', shortLabel: 'Dec 18', mobileLabel: '18', amount: 118.3 },
-    { date: '2026-12-19', shortLabel: 'Dec 19', mobileLabel: '19', amount: 24.2 },
-    { date: '2026-12-20', shortLabel: 'Dec 20', mobileLabel: '20', amount: 52.0 },
-    { date: '2026-12-21', shortLabel: 'Dec 21', mobileLabel: '21', amount: 86.0 },
-    { date: '2026-12-22', shortLabel: 'Dec 22', mobileLabel: '22', amount: 38.0 },
-    { date: '2026-12-23', shortLabel: 'Dec 23', mobileLabel: '23', amount: 11.4 },
-    { date: '2026-12-24', shortLabel: 'Today', mobileLabel: '24', amount: 64.8, isToday: true },
+    { date: '2026-12-18', shortLabel: 'Dec 18', mobileLabel: '18', amount: 1180 },
+    { date: '2026-12-19', shortLabel: 'Dec 19', mobileLabel: '19', amount: 460 },
+    { date: '2026-12-20', shortLabel: 'Dec 20', mobileLabel: '20', amount: 950 },
+    { date: '2026-12-21', shortLabel: 'Dec 21', mobileLabel: '21', amount: 860 },
+    { date: '2026-12-22', shortLabel: 'Dec 22', mobileLabel: '22', amount: 380 },
+    { date: '2026-12-23', shortLabel: 'Dec 23', mobileLabel: '23', amount: 240 },
+    { date: '2026-12-24', shortLabel: 'Today', mobileLabel: '24', amount: 1840, isToday: true },
   ],
   limits: [
-    { id: 'housing', name: 'Housing', spent: 1450, limit: 1450 },
-    { id: 'groceries', name: 'Groceries', spent: 412, limit: 600 },
-    { id: 'dining', name: 'Dining', spent: 268, limit: 300 },
+    { id: 'housing', name: 'Housing', spent: 12000, limit: 12000 },
+    { id: 'groceries', name: 'Groceries', spent: 4120, limit: 6000 },
+    { id: 'dining', name: 'Dining', spent: 2680, limit: 3000 },
   ],
 };

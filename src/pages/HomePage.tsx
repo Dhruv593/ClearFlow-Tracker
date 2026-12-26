@@ -39,6 +39,7 @@ const DEMO_TRANSACTIONS: ReadonlyArray<{
   id: string;
   merchant: string;
   category: string;
+  payment: string;
   date: string;
   type: 'expense' | 'income';
   amount: number;
@@ -47,6 +48,7 @@ const DEMO_TRANSACTIONS: ReadonlyArray<{
     id: 'demo-1',
     merchant: 'Fresh Market',
     category: 'Groceries',
+    payment: 'UPI',
     date: '24/12',
     type: 'expense',
     amount: 1840,
@@ -55,6 +57,7 @@ const DEMO_TRANSACTIONS: ReadonlyArray<{
     id: 'demo-2',
     merchant: 'Acme Payroll',
     category: 'Salary',
+    payment: 'Bank',
     date: '20/12',
     type: 'income',
     amount: 54200,
@@ -63,6 +66,7 @@ const DEMO_TRANSACTIONS: ReadonlyArray<{
     id: 'demo-3',
     merchant: 'Roast & Co.',
     category: 'Dining',
+    payment: 'Card',
     date: '19/12',
     type: 'expense',
     amount: 460,
@@ -71,6 +75,7 @@ const DEMO_TRANSACTIONS: ReadonlyArray<{
     id: 'demo-4',
     merchant: 'City Metro',
     category: 'Transport',
+    payment: 'Cash',
     date: '16/12',
     type: 'expense',
     amount: 950,
@@ -96,7 +101,6 @@ const AI_DEMO_PROMPTS: ReadonlyArray<{
   answer: string;
   highlight: string;
   followUp: string;
-  sources: ReadonlyArray<{ label: string; meta: string; amount: string }>;
 }> = [
   {
     id: 'compare',
@@ -104,33 +108,20 @@ const AI_DEMO_PROMPTS: ReadonlyArray<{
     answer: 'Spending dropped ',
     highlight: '8.4%',
     followUp: ' this month.',
-    sources: [
-      { label: 'Fresh Market', meta: 'Groceries · 24 Dec', amount: '-1,840' },
-      { label: 'Roast & Co.', meta: 'Dining · 19 Dec', amount: '-460' },
-      { label: 'City Metro', meta: 'Transport · 16 Dec', amount: '-950' },
-    ],
   },
   {
     id: 'top-category',
     question: 'Top spending category?',
-    answer: 'Groceries leads at ',
-    highlight: '31%',
-    followUp: ' of expenses.',
-    sources: [
-      { label: 'Fresh Market', meta: 'Groceries · 24 Dec', amount: '-1,840' },
-      { label: 'Daily Basket', meta: 'Groceries · 12 Dec', amount: '-1,420' },
-    ],
+    answer: 'Housing leads at ',
+    highlight: '48%',
+    followUp: ' of expenses, followed by Groceries.',
   },
   {
     id: 'savings',
     question: 'Total saved in December?',
     answer: 'You saved ',
-    highlight: '29,395 INR',
+    highlight: '₹29,395',
     followUp: ' net this month.',
-    sources: [
-      { label: 'Acme Payroll', meta: 'Salary · 20 Dec', amount: '+54,200' },
-      { label: 'Expenses', meta: '18 entries · Dec', amount: '-24,805' },
-    ],
   },
 ];
 
@@ -139,7 +130,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const [activeChapter, setActiveChapter] = useState<ChapterId>('intro');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [demoFilter, setDemoFilter] = useState<DemoFilter>('all');
-  const [diningLimit, setDiningLimit] = useState(300);
+  const [diningLimit, setDiningLimit] = useState(3000);
   const [activePromptId, setActivePromptId] = useState<string>(AI_DEMO_PROMPTS[0].id);
 
   const trackingReveal = useInView<HTMLElement>(0.2);
@@ -186,7 +177,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
     [activePromptId]
   );
 
-  const diningSpent = 268;
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const diningSpent = 2680;
   const diningRatio = diningLimit > 0 ? diningSpent / diningLimit : 1;
   const diningPct = Math.min(100, Math.round(diningRatio * 100));
   const diningStatus =
@@ -254,40 +254,52 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </div>
 
-        {/* Mobile Slide-Down Menu Drawer */}
+        {/* Mobile Slide-Down Menu Drawer with Backdrop */}
         {mobileMenuOpen && (
-          <div className="md:hidden absolute top-16 inset-x-0 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-4 flex flex-col gap-1 motion-hero-in">
-            {CHAPTERS.slice(1).map((chapter) => {
-              const active = activeChapter === chapter.id;
-              return (
+          <>
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileMenuOpen(false)}
+              className="md:hidden fixed inset-0 top-16 z-30 bg-black/40 dark:bg-black/65 cursor-default"
+            />
+            <div
+              role="dialog"
+              aria-label="Navigation menu"
+              className="md:hidden relative z-40 -mx-gutter-md sm:-mx-gutter-lg bg-surface-container-lowest border-b border-outline-variant px-gutter-md sm:px-gutter-lg py-4 flex flex-col gap-1 motion-hero-in"
+            >
+              {CHAPTERS.slice(1).map((chapter) => {
+                const active = activeChapter === chapter.id;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    onClick={() => scrollToSection(chapter.id)}
+                    className={`w-full text-left px-3 py-3 rounded font-body text-title-md transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-primary-95 text-primary'
+                        : 'text-on-surface hover:bg-surface-container-low'
+                    }`}
+                  >
+                    {chapter.label}
+                  </button>
+                );
+              })}
+              <div className="pt-3 mt-2 border-t border-outline-variant/80">
                 <button
-                  key={chapter.id}
                   type="button"
-                  onClick={() => scrollToSection(chapter.id)}
-                  className={`w-full text-left px-3 py-3 rounded font-body text-title-md transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-primary-95 text-primary'
-                      : 'text-on-surface hover:bg-surface-container-low'
-                  }`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onNavigate(user ? 'overview' : 'login');
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer"
                 >
-                  {chapter.label}
+                  <span>{user ? 'Open app' : 'Log in'}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
-              );
-            })}
-            <div className="pt-3 mt-2 border-t border-outline-variant/80">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onNavigate(user ? 'overview' : 'login');
-                }}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer"
-              >
-                <span>{user ? 'Open app' : 'Log in'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </header>
 
@@ -330,37 +342,51 @@ export function HomePage({ onNavigate }: HomePageProps) {
             ================================================================= */}
         <section
           id="intro"
-          className="relative min-h-[100dvh] w-full flex flex-col justify-between bg-surface-container-lowest border-b border-outline-variant/70 pt-24 pb-8 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-x-clip"
+          className="relative min-h-[100dvh] w-full flex flex-col justify-between bg-surface-container-lowest border-b border-outline-variant/70 pt-20 pb-6 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-x-clip"
         >
-          <div className="max-w-[1200px] w-full mx-auto my-auto flex flex-col items-center text-center gap-8">
-            <div className="motion-hero-in flex flex-col items-center gap-3.5 max-w-2xl">
+          <div className="max-w-[1200px] w-full mx-auto my-auto flex flex-col items-center text-center gap-6">
+            <div className="motion-hero-in flex flex-col items-center gap-3 max-w-2xl">
               <h1
                 className="font-headline font-semibold text-on-surface text-balance tracking-tight"
-                style={{ fontSize: 'clamp(2.4rem, 5vw, 4rem)', lineHeight: 1.06 }}
+                style={{ fontSize: 'clamp(2.25rem, 4.6vw, 3.75rem)', lineHeight: 1.06 }}
               >
                 Money tracked clearly.
               </h1>
-              <p className="font-body text-title-md font-normal text-on-surface-variant">
-                Expenses, budgets, PDF reports, and Ask AI.
+              <p className="font-body text-title-md font-normal text-on-surface-variant text-balance">
+                Track expenses, budgets, recurring bills, reports, and Ask AI.
               </p>
             </div>
 
-            <div className="motion-hero-in flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => onNavigate(user ? 'overview' : 'login')}
-                className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>{user ? 'Open app' : 'Log in'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <PWAInstallButton variant="compact" />
+            <div className="motion-hero-in flex flex-col items-center gap-2.5 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => onNavigate(user ? 'overview' : 'login')}
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{user ? 'Open app' : 'Log in'}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <PWAInstallButton variant="compact" />
+              </div>
+              <p className="font-body text-[12px] text-on-surface-variant">
+                Private to your account · Free · Works offline
+              </p>
             </div>
 
-            {/* Minimal Live Animated Snapshot (KPI cards: title + icon + value only) */}
-            <div className="w-full max-w-[920px] rounded-lg bg-surface border border-outline-variant p-4 sm:p-6 text-left">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
-                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-4 flex flex-col gap-2">
+            {/* Calm Static Snapshot Preview */}
+            <div className="w-full max-w-[920px] rounded-lg bg-surface border border-outline-variant p-4 sm:p-5 text-left">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="font-body text-label-sm text-on-surface-variant">
+                  December 2026
+                </span>
+                <span className="font-body text-[12px] text-on-surface-variant">
+                  Sample preview
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
+                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-body text-label-sm text-on-surface-variant">Income</span>
                     <TrendingUp className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
@@ -370,7 +396,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   </span>
                 </div>
 
-                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-4 flex flex-col gap-2">
+                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-body text-label-sm text-on-surface-variant">
                       Expenses
@@ -382,7 +408,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   </span>
                 </div>
 
-                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-4 flex flex-col gap-2">
+                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-body text-label-sm text-on-surface-variant">Savings</span>
                     <PiggyBank className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
@@ -393,43 +419,28 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </div>
               </div>
 
-              <div className="relative bg-surface-container-lowest border border-outline-variant/80 rounded-md p-4 sm:p-5 overflow-hidden">
-                <div className="relative h-28 sm:h-32 grid grid-cols-7 items-end gap-2 sm:gap-4">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 360 100"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-0 w-full h-full"
-                  >
-                    <path
-                      d="M 12 30 C 60 76, 100 66, 138 56 C 176 46, 208 26, 246 64 C 282 88, 316 54, 348 40"
-                      fill="none"
-                      stroke="#0037B0"
-                      strokeOpacity="0.32"
-                      strokeWidth="2"
-                      className="motion-dash-live"
-                    />
-                  </svg>
-
-                  {PUBLIC_HOME_PREVIEW.dailySeries.map((pt, idx) => {
-                    const heightPct = Math.max(18, Math.round((pt.amount / maxDailyAmount) * 100));
+              <div className="relative bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 overflow-hidden">
+                <div className="relative h-24 sm:h-28 grid grid-cols-7 items-end gap-2 sm:gap-4">
+                  {PUBLIC_HOME_PREVIEW.dailySeries.map((pt) => {
+                    const heightPct = Math.max(16, Math.round((pt.amount / maxDailyAmount) * 100));
                     return (
                       <div
                         key={pt.date}
-                        className="relative z-10 h-full flex flex-col justify-end items-center gap-2"
+                        className="relative z-10 h-full flex flex-col justify-end items-center gap-1.5"
                       >
                         <div className="w-full max-w-[36px] flex-1 flex items-end">
                           <div
-                            className={`w-full rounded-t motion-bar-live ${
+                            className={`w-full rounded-t transition-colors duration-150 ${
                               pt.isToday ? 'bg-primary' : 'bg-primary-90'
                             }`}
-                            style={{
-                              height: `${heightPct}%`,
-                              animationDelay: `${idx * 0.32}s`,
-                            }}
+                            style={{ height: `${heightPct}%` }}
                           />
                         </div>
-                        <span className="font-body text-label-sm text-on-surface-variant whitespace-nowrap tabular-nums">
+                        <span
+                          className={`font-body text-label-sm whitespace-nowrap tabular-nums ${
+                            pt.isToday ? 'text-primary font-medium' : 'text-on-surface-variant'
+                          }`}
+                        >
                           <span className="sm:hidden">{pt.mobileLabel}</span>
                           <span className="hidden sm:inline">{pt.shortLabel}</span>
                         </span>
@@ -445,7 +456,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             type="button"
             onClick={() => scrollToSection('tracking')}
             aria-label="Scroll down"
-            className="self-center mt-4 inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant/80 text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors cursor-pointer motion-float"
+            className="self-center mt-3 inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant/80 text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
           >
             <ArrowDown className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -472,7 +483,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Track every entry.
               </h2>
               <p className="font-body text-title-md font-normal text-on-surface-variant">
-                Expenses and income with quick filters.
+                Search, filter by UPI, Cash, Card, or Bank, edit anytime, and undo deletes.
               </p>
             </div>
 
@@ -507,39 +518,30 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   </div>
                 </div>
 
-                <div className="relative overflow-hidden">
-                  {demoFilter === 'all' && (
+                <div className="divide-y divide-outline-variant/60">
+                  {filteredDemo.map((tx) => (
                     <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-0 inset-x-0 h-[72px] bg-primary-95/70 motion-row-sweep"
-                    />
-                  )}
-
-                  <div className="relative z-10 divide-y divide-outline-variant/60">
-                    {filteredDemo.map((tx) => (
-                      <div
-                        key={`${demoFilter}-${tx.id}`}
-                        className="h-[72px] px-5 flex items-center justify-between gap-4 motion-hero-in"
-                      >
-                        <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-body text-body-md font-medium text-on-surface truncate">
-                            {tx.merchant}
-                          </span>
-                          <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                            {tx.category} · {tx.date}
-                          </span>
-                        </div>
-                        <span
-                          className={`font-mono text-mono-md tabular-nums whitespace-nowrap ${
-                            tx.type === 'income' ? 'text-success' : 'text-on-surface'
-                          }`}
-                        >
-                          {tx.type === 'income' ? '+' : '-'}
-                          {formatCurrency(tx.amount, true)}
+                      key={`${demoFilter}-${tx.id}`}
+                      className="h-[72px] px-5 flex items-center justify-between gap-4 motion-hero-in"
+                    >
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="font-body text-body-md font-medium text-on-surface truncate">
+                          {tx.merchant}
+                        </span>
+                        <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                          {tx.category} · {tx.payment} · {tx.date}
                         </span>
                       </div>
-                    ))}
-                  </div>
+                      <span
+                        className={`font-mono text-mono-md tabular-nums whitespace-nowrap ${
+                          tx.type === 'income' ? 'text-success' : 'text-on-surface'
+                        }`}
+                      >
+                        {tx.type === 'income' ? '+' : '-'}
+                        {formatCurrency(tx.amount, true)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -564,7 +566,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               cy="210"
               r="188"
               fill="none"
-              stroke="#DCE1FF"
+              stroke="var(--color-primary-90)"
               strokeWidth="1.5"
               strokeDasharray="14 14"
               className="motion-spin-slow"
@@ -574,7 +576,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               cy="210"
               r="142"
               fill="none"
-              stroke="#C4C5D7"
+              stroke="var(--color-outline-variant)"
               strokeWidth="1"
               strokeDasharray="6 18"
               className="motion-spin-reverse"
@@ -596,16 +598,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       </div>
                       <div className="relative w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
                         <div
-                          className={`relative h-full rounded-full overflow-hidden motion-fill ${
+                          className={`h-full rounded-full motion-fill ${
                             budgetsReveal.inView ? 'motion-fill-in' : ''
                           } ${pct >= 100 ? 'bg-warning' : 'bg-primary'}`}
                           style={{
                             width: `${pct}%`,
                             transitionDelay: `${140 + idx * 100}ms`,
                           }}
-                        >
-                          <div className="absolute inset-0 bg-on-primary/25 motion-scan-x" />
-                        </div>
+                        />
                       </div>
                     </div>
                   );
@@ -621,7 +621,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
                   <div className="relative w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
                     <div
-                      className={`relative h-full rounded-full overflow-hidden transition-all duration-200 ${
+                      className={`h-full rounded-full transition-all duration-200 ${
                         diningSpent > diningLimit
                           ? 'bg-error'
                           : diningRatio >= 0.85
@@ -629,25 +629,33 @@ export function HomePage({ onNavigate }: HomePageProps) {
                           : 'bg-success'
                       }`}
                       style={{ width: `${diningPct}%` }}
-                    >
-                      <div className="absolute inset-0 bg-on-primary/25 motion-scan-x" />
-                    </div>
+                    />
                   </div>
 
-                  <span className={`font-body text-label-sm font-semibold ${diningStatus.tone}`}>
-                    {diningStatus.label}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`font-body text-label-sm font-semibold ${diningStatus.tone}`}>
+                      {diningStatus.label}
+                    </span>
+                    <span className="font-body text-[12px] text-on-surface-variant">
+                      Drag to adjust limit
+                    </span>
+                  </div>
 
                   <input
                     type="range"
-                    min={200}
-                    max={500}
-                    step={10}
+                    min={2000}
+                    max={5000}
+                    step={100}
                     value={diningLimit}
                     onChange={(e) => setDiningLimit(Number(e.target.value))}
                     aria-label="Dining budget limit"
-                    className="w-full accent-[#0037B0] cursor-pointer"
+                    className="w-full accent-primary cursor-pointer"
                   />
+
+                  <div className="flex items-center justify-between font-mono text-[12px] text-on-surface-variant tabular-nums -mt-1.5">
+                    <span>{formatCurrency(2000, false)}</span>
+                    <span>{formatCurrency(5000, false)}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -664,7 +672,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Set clear limits.
               </h2>
               <p className="font-body text-title-md font-normal text-on-surface-variant">
-                Adjust monthly caps and track status live.
+                Adjust monthly caps, track recurring bills, and see what’s safe to spend today.
               </p>
             </div>
           </div>
@@ -694,14 +702,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Monthly statements and CSV exports.
               </p>
 
-              <div className="pt-3">
+              <div className="pt-3 flex flex-col items-start gap-2">
                 <button
                   type="button"
                   onClick={() => onNavigate(user ? 'statement' : 'login')}
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-label-lg hover:border-primary/40 hover:text-primary transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>View statements</span>
+                  <span>{user ? 'View statements' : 'Sign in for statements'}</span>
                 </button>
               </div>
             </div>
@@ -720,13 +728,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <FileText className="w-5 h-5 text-primary shrink-0 mt-1" aria-hidden="true" />
                 </div>
 
-                {/* Flat tint scan line across totals strip (zero gradients) */}
-                <div className="relative grid grid-cols-3 gap-4 py-4 px-5 rounded bg-surface-container-low overflow-hidden">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-primary-90/60 motion-scan-x"
-                  />
-                  <div className="relative z-10 flex flex-col gap-0.5 min-w-0">
+                {/* Calm Totals Strip */}
+                <div className="grid grid-cols-3 gap-4 py-4 px-5 rounded bg-surface-container-low">
+                  <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="font-body text-label-sm text-on-surface-variant">
                       Money in
                     </span>
@@ -800,7 +804,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <section
           id="ask-ai"
           ref={askAiReveal.ref}
-          className="relative min-h-[100dvh] w-full flex items-center bg-primary text-on-primary pt-24 pb-16 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-hidden"
+          className="relative min-h-[100dvh] w-full flex items-center bg-primary dark:bg-[#192858] text-on-primary dark:text-[#EEF2FF] pt-24 pb-16 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-hidden"
         >
           {/* Minimal infinite orbital rings (solid white hairline strokes, zero gradients) */}
           <svg
@@ -855,7 +859,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 >
                   Ask AI anything.
                 </h2>
-                <p className="font-body text-title-md font-normal text-on-primary-container">
+                <p className="font-body text-title-md font-normal text-on-primary-container dark:text-[#C5D2FF]">
                   Plain answers from your own entries.
                 </p>
               </div>
@@ -871,14 +875,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       aria-pressed={selected}
                       className={`w-full text-left px-4 py-3 rounded-md font-body text-body-md transition-colors duration-150 cursor-pointer flex items-center justify-between gap-3 border ${
                         selected
-                          ? 'bg-on-primary text-primary border-on-primary font-medium'
-                          : 'bg-primary-10/20 text-on-primary border-on-primary/25 hover:bg-on-primary/15'
+                          ? 'bg-on-primary dark:bg-white text-primary dark:text-[#192858] border-on-primary dark:border-white font-medium'
+                          : 'bg-primary-10/20 dark:bg-white/5 text-on-primary dark:text-[#EEF2FF] border-on-primary/25 dark:border-white/20 hover:bg-on-primary/15 dark:hover:bg-white/10'
                       }`}
                     >
                       <span>{item.question}</span>
                       <ArrowRight
                         className={`w-4 h-4 shrink-0 ${
-                          selected ? 'text-primary' : 'text-on-primary/70'
+                          selected
+                            ? 'text-primary dark:text-[#192858]'
+                            : 'text-on-primary/70 dark:text-white/70'
                         }`}
                         aria-hidden="true"
                       />
@@ -891,31 +897,27 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate(user ? 'assistant' : 'login')}
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded bg-on-primary text-primary font-body text-label-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded bg-on-primary dark:bg-white text-primary dark:text-[#192858] font-body text-label-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" aria-hidden="true" />
-                  <span>{user ? 'Open Ask AI' : 'Try Ask AI'}</span>
+                  <span>{user ? 'Open Ask AI' : 'Sign in to try Ask AI'}</span>
                 </button>
               </div>
             </div>
 
-            {/* Highlighted Live Chat Card */}
+            {/* Calm Interactive Chat Preview Card */}
             <div className="lg:col-span-7">
               <div className="relative bg-surface-container-lowest text-on-surface rounded-lg overflow-hidden border border-on-primary/20">
                 <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-outline-variant/80">
                   <div className="flex items-center gap-2.5">
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-95 text-primary shrink-0 motion-float">
+                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-95 text-primary shrink-0">
                       <Sparkles className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <span className="font-body text-title-md text-on-surface">Ask AI</span>
                   </div>
                   <span className="font-body text-label-sm text-on-surface-variant whitespace-nowrap">
-                    December 2026
+                    Sample preview · Dec 2026
                   </span>
-                </div>
-
-                <div className="relative h-0.5 bg-surface-container overflow-hidden" aria-hidden="true">
-                  <div className="absolute inset-y-0 left-0 w-1/3 bg-primary motion-scan-x" />
                 </div>
 
                 <div
@@ -935,7 +937,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     <div className="flex-1 flex flex-col gap-3">
                       <div className="rounded-2xl rounded-tl-sm bg-surface-container-low px-5 py-3.5 font-body text-body-md text-on-surface leading-relaxed">
                         {activePrompt.answer}
-                        <strong className="font-semibold text-primary">
+                        <strong className="font-semibold text-primary tabular-nums">
                           {activePrompt.highlight}
                         </strong>
                         {activePrompt.followUp}
@@ -945,13 +947,15 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
                   <div className="flex items-center justify-between gap-4 pt-3 border-t border-outline-variant/70">
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      Ask a question…
+                      Select another question to preview an answer.
                     </span>
-                    <div className="flex items-center gap-1.5" aria-hidden="true">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.2s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.1s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(user ? 'assistant' : 'login')}
+                      className="font-body text-label-sm text-primary hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {user ? 'Ask yours' : 'Sign in'}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -977,7 +981,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               cy="320"
               r="290"
               fill="none"
-              stroke="#DCE1FF"
+              stroke="var(--color-primary-90)"
               strokeWidth="1.5"
               strokeDasharray="10 14"
               className="motion-spin-slow"
@@ -987,7 +991,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               cy="320"
               r="210"
               fill="none"
-              stroke="#C4C5D7"
+              stroke="var(--color-outline-variant)"
               strokeWidth="1"
               className="motion-ring-breathe"
             />
@@ -996,7 +1000,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               cy="320"
               r="140"
               fill="none"
-              stroke="#DCE1FF"
+              stroke="var(--color-primary-90)"
               strokeWidth="1"
               strokeDasharray="4 10"
               className="motion-spin-reverse"
@@ -1028,9 +1032,31 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </button>
           </div>
 
-          <footer className="relative z-10 max-w-[1200px] w-full mx-auto pt-6 border-t border-outline-variant/70 flex items-center justify-between gap-4 font-body text-body-sm text-on-surface-variant">
-            <span className="font-medium text-on-surface">Clearflow</span>
-            <span>Expense tracker</span>
+          <footer className="relative z-10 max-w-[1200px] w-full mx-auto pt-6 border-t border-outline-variant/70 flex flex-col sm:flex-row items-center justify-between gap-4 font-body text-body-sm text-on-surface-variant">
+            <div className="flex items-center gap-3">
+              <span className="font-medium text-on-surface">Clearflow</span>
+              <span aria-hidden="true">·</span>
+              <span>Private · Works offline</span>
+            </div>
+            <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              {CHAPTERS.slice(1, 5).map((chapter) => (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  onClick={() => scrollToSection(chapter.id)}
+                  className="hover:text-on-surface transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {chapter.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onNavigate(user ? 'overview' : 'login')}
+                className="text-primary hover:underline font-medium whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {user ? 'Open app' : 'Log in'}
+              </button>
+            </nav>
           </footer>
         </section>
       </main>

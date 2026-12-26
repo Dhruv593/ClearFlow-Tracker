@@ -1,5 +1,7 @@
 import {
+  deleteUser,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut as firebaseSignOut,
   User,
@@ -35,6 +37,22 @@ export class FirebaseAuthAdapter implements AuthRepository {
       throw new Error('Google Sign-In did not return an email address.');
     }
     return mapped;
+  }
+
+  async reauthenticateWithGoogle(): Promise<void> {
+    const current = auth.currentUser;
+    if (!current) {
+      throw new Error('Please sign in again to continue.');
+    }
+    await reauthenticateWithPopup(current, googleProvider);
+  }
+
+  async deleteCurrentUser(): Promise<void> {
+    const current = auth.currentUser;
+    if (!current) {
+      throw new Error('No active session found.');
+    }
+    await deleteUser(current);
   }
 
   async signOut(): Promise<void> {

@@ -12,12 +12,14 @@ import {
 import { AppShell } from '../components/AppShell';
 import { BudgetProgressRow } from '../components/BudgetProgressRow';
 import { DailySpendingChart } from '../components/DailySpendingChart';
+import { getBillDueStatus } from '../components/RecurringBillsSection';
 import { TransactionTable } from '../components/TransactionTable';
 import { useFinance } from '../context/FinanceContext';
 import { CategoryIconName, RoutePath, Transaction, TransactionType } from '../types/finance';
 import {
   formatCurrency,
   getDailySpendingSeries,
+  getMonthDailySpendingSeries,
   getMonthMeta,
   getSafeToSpendToday,
 } from '../utils/format';
@@ -77,6 +79,11 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
 
   const dailySeries = useMemo(
     () => getDailySpendingSeries(transactions, selectedMonth, dateFormat),
+    [transactions, selectedMonth, dateFormat]
+  );
+
+  const monthDailySeries = useMemo(
+    () => getMonthDailySpendingSeries(transactions, selectedMonth, dateFormat),
     [transactions, selectedMonth, dateFormat]
   );
 
@@ -319,7 +326,25 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
                 {monthMeta.shortLabel}
               </span>
               <span className="font-body text-[12px] text-on-surface-variant truncate">
-                Next: {pendingBills[0].name} · {formatCurrency(pendingBills[0].amount, true, currency)}
+                {(() => {
+                  const due = getBillDueStatus(pendingBills[0].dueDay, selectedMonth, false);
+                  return (
+                    <>
+                      Next: {pendingBills[0].name} · {formatCurrency(pendingBills[0].amount, true, currency)} ·{' '}
+                      <span
+                        className={
+                          due.tone === 'error'
+                            ? 'text-error font-medium'
+                            : due.tone === 'warning'
+                            ? 'text-warning font-medium'
+                            : ''
+                        }
+                      >
+                        {due.label}
+                      </span>
+                    </>
+                  );
+                })()}
               </span>
             </div>
           </div>
@@ -353,7 +378,9 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
       <section aria-label="Daily spending chart">
         <DailySpendingChart
           points={dailySeries}
+          monthPoints={monthDailySeries}
           rangeLabel={monthMeta.rangeLabel}
+          monthLabel={monthMeta.label}
           currency={currency}
         />
       </section>

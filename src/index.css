@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-primary: #0037B0;
@@ -129,6 +130,53 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-primary: #82A6FF;
+  --color-on-primary: #0A1538;
+  --color-primary-container: #9DB9FF;
+  --color-on-primary-container: #0D1B47;
+  --color-primary-95: #1A2340;
+  --color-primary-90: #25335E;
+  --color-primary-40: #5B84F0;
+  --color-primary-10: #D8E2FF;
+  --color-secondary: #A9B6F0;
+  --color-on-secondary: #15224E;
+  --color-secondary-container: #2D3B6E;
+  --color-on-secondary-container: #D5DEFF;
+  --color-error: #FF897D;
+  --color-on-error: #3B0907;
+  --color-error-container: #4A1917;
+  --color-on-error-container: #FFDAD6;
+  --color-success: #5EE0A8;
+  --color-on-success: #04291A;
+  --color-success-container: #0F3B2A;
+  --color-on-success-container: #9CF5CC;
+  --color-warning: #FFB784;
+  --color-on-warning: #381800;
+  --color-warning-container: #44230D;
+  --color-on-warning-container: #FFDBCA;
+  --color-background: #0F1117;
+  --color-on-background: #ECEDF5;
+  --color-surface: #0F1117;
+  --color-surface-dim: #0A0C10;
+  --color-surface-bright: #1E2230;
+  --color-surface-container-lowest: #161922;
+  --color-surface-container-low: #1B1F2B;
+  --color-surface-container: #222636;
+  --color-surface-container-high: #282D40;
+  --color-surface-container-highest: #30364D;
+  --color-on-surface: #ECEDF5;
+  --color-surface-variant: #25293A;
+  --color-on-surface-variant: #A7ABC0;
+  --color-outline: #7D8299;
+  --color-outline-variant: #32374D;
+  --color-inverse-surface: #E4E6F0;
+  --color-inverse-on-surface: #1A1B23;
+  --color-inverse-primary: #2F55C9;
 }
 
 @keyframes notch-drop-in {
@@ -411,6 +459,22 @@ html {
   @page {
     size: auto;
     margin: 12mm;
+  }
+
+  :root,
+  html.dark {
+    color-scheme: light;
+    --color-primary: #0037B0;
+    --color-on-primary: #FFFFFF;
+    --color-background: #FFFFFF;
+    --color-surface: #FFFFFF;
+    --color-surface-container-lowest: #FFFFFF;
+    --color-surface-container-low: #F3F2FE;
+    --color-on-surface: #1A1B23;
+    --color-on-surface-variant: #434655;
+    --color-outline-variant: #C4C5D7;
+    --color-success: #006C4E;
+    --color-error: #BA1A1A;
   }
 
   body {

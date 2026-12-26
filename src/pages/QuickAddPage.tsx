@@ -177,6 +177,36 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
   const todayIso = getTodayIso();
   const yesterdayIso = getYesterdayIso();
 
+  const budgetImpact = useMemo(() => {
+    if (isIncome) return null;
+    const cat = categories.find((c) => c.id === selectedCategoryId);
+    if (!cat || cat.limit <= 0) return null;
+    if (date && date.slice(0, 7) !== selectedMonth) return null;
+
+    const alreadySpent = transactions
+      .filter(
+        (t) =>
+          t.type === 'expense' &&
+          t.categoryId === cat.id &&
+          (!editingTransaction || t.id !== editingTransaction.id)
+      )
+      .reduce((acc, t) => acc + t.amount, 0);
+
+    const numeric = Number(amount.trim());
+    const pending = amount.trim().length > 0 && Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
+    const projectedSpent = alreadySpent + pending;
+    const remaining = cat.limit - projectedSpent;
+    const ratio = projectedSpent / cat.limit;
+
+    return {
+      categoryName: cat.name,
+      hasPending: pending > 0,
+      remaining,
+      isOver: remaining < 0,
+      isNear: remaining >= 0 && ratio >= 0.85,
+    };
+  }, [isIncome, categories, selectedCategoryId, date, selectedMonth, transactions, editingTransaction, amount]);
+
   const handleBack = () => {
     setEditingTransaction(null);
     onNavigate('overview');
@@ -438,6 +468,26 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
             {fieldErrors.amount && (
               <span role="alert" className="font-body text-label-sm text-error">
                 {fieldErrors.amount}
+              </span>
+            )}
+            {budgetImpact && !fieldErrors.amount && (
+              <span
+                aria-live="polite"
+                className={`font-body text-[12px] tabular-nums ${
+                  budgetImpact.isOver
+                    ? 'text-error'
+                    : budgetImpact.isNear
+                    ? 'text-warning'
+                    : 'text-on-surface-variant'
+                }`}
+              >
+                {budgetImpact.isOver
+                  ? `${formatCurrency(Math.abs(budgetImpact.remaining), false, currency)} over budget in ${budgetImpact.categoryName}`
+                  : budgetImpact.hasPending
+                  ? `${formatCurrency(budgetImpact.remaining, false, currency)} left in ${budgetImpact.categoryName} after this${
+                      budgetImpact.isNear ? ' · near limit' : ''
+                    }`
+                  : `${formatCurrency(budgetImpact.remaining, false, currency)} left in ${budgetImpact.categoryName} this month`}
               </span>
             )}
           </label>

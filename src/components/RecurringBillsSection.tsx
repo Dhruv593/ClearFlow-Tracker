@@ -8,7 +8,7 @@ import {
   NewRecurringBillInput,
   RecurringBill,
 } from '../types/finance';
-import { formatCurrency, getMonthMeta } from '../utils/format';
+import { formatCurrency, getCurrentMonthKey, getMonthMeta } from '../utils/format';
 import { RecurringBillModal } from './RecurringBillModal';
 
 interface RecurringBillsSectionProps {
@@ -36,6 +36,48 @@ function ordinalDay(day: number): string {
     default:
       return `${day}th`;
   }
+}
+
+export function getBillDueStatus(
+  dueDay: number,
+  selectedMonth: MonthKey,
+  isLogged: boolean
+): { label: string; tone: 'success' | 'error' | 'warning' | 'muted' } {
+  if (isLogged) return { label: 'Logged', tone: 'success' };
+
+  const currentMonth = getCurrentMonthKey();
+  const [yStr, mStr] = selectedMonth.split('-');
+  const year = Number(yStr) || new Date().getFullYear();
+  const monthIdx = (Number(mStr) || new Date().getMonth() + 1) - 1;
+  const lastDay = new Date(year, monthIdx + 1, 0).getDate();
+  const effectiveDueDay = Math.min(Math.max(1, dueDay), lastDay);
+
+  if (selectedMonth < currentMonth) {
+    return { label: `Was due ${ordinalDay(effectiveDueDay)}`, tone: 'error' };
+  }
+  if (selectedMonth > currentMonth) {
+    return { label: `Due ${ordinalDay(effectiveDueDay)}`, tone: 'muted' };
+  }
+
+  const todayDay = new Date().getDate();
+  const diff = effectiveDueDay - todayDay;
+  if (diff < 0) {
+    const daysLate = Math.abs(diff);
+    return {
+      label: daysLate === 1 ? 'Overdue by 1 day' : `Overdue by ${daysLate} days`,
+      tone: 'error',
+    };
+  }
+  if (diff === 0) {
+    return { label: 'Due today', tone: 'warning' };
+  }
+  if (diff <= 3) {
+    return {
+      label: diff === 1 ? 'Due tomorrow' : `Due in ${diff} days`,
+      tone: 'warning',
+    };
+  }
+  return { label: `Due in ${diff} days`, tone: 'muted' };
 }
 
 export function RecurringBillsSection({
@@ -143,6 +185,7 @@ export function RecurringBillsSection({
             const isLogged = bill.lastLoggedMonth === selectedMonth;
             const isIncome = bill.type === 'income';
             const busy = loggingId === bill.id;
+            const dueStatus = getBillDueStatus(bill.dueDay, selectedMonth, isLogged);
 
             return (
               <div
@@ -154,6 +197,10 @@ export function RecurringBillsSection({
                     className={`inline-flex flex-col items-center justify-center w-10 h-10 rounded shrink-0 font-body text-[11px] font-semibold tabular-nums leading-tight ${
                       isLogged
                         ? 'bg-success-container text-on-success-container'
+                        : dueStatus.tone === 'error'
+                        ? 'bg-error-container text-on-error-container'
+                        : dueStatus.tone === 'warning'
+                        ? 'bg-warning-container text-on-warning-container'
                         : 'bg-primary-95 text-primary'
                     }`}
                   >
@@ -183,6 +230,22 @@ export function RecurringBillsSection({
                         {isIncome ? '+' : ''}
                         {formatCurrency(bill.amount, true, currency)}
                       </span>
+                      {!isLogged && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={`font-medium ${
+                              dueStatus.tone === 'error'
+                                ? 'text-error'
+                                : dueStatus.tone === 'warning'
+                                ? 'text-warning'
+                                : 'text-on-surface-variant'
+                            }`}
+                          >
+                            {dueStatus.label}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

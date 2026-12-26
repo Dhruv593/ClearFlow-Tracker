@@ -117,7 +117,7 @@ export function RecurringBillModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/35"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 dark:bg-black/65"
       role="dialog"
       aria-modal="true"
       aria-label={editingBill ? 'Edit recurring bill' : 'Add recurring bill'}

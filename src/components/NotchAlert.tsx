@@ -31,7 +31,7 @@ export function NotchAlert() {
       }`}
       style={{ top: 'max(12px, env(safe-area-inset-top))' }}
     >
-      <div className="relative overflow-hidden rounded-full bg-white/95 backdrop-blur-xl text-on-surface border border-outline-variant/80 shadow-[0_8px_24px_rgba(16,24,40,0.08)] pl-2.5 pr-2 py-2 flex items-center gap-2.5">
+      <div className="relative overflow-hidden rounded-full bg-surface-container-lowest/95 backdrop-blur-xl text-on-surface border border-outline-variant/80 shadow-[0_8px_24px_rgba(16,24,40,0.12)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] pl-2.5 pr-2 py-2 flex items-center gap-2.5">
         <span
           className={`inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 ${iconContainerClass}`}
           aria-hidden="true"

@@ -5,6 +5,7 @@ import { NotchAlert } from './components/NotchAlert';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { AssistantPage } from './pages/AssistantPage';
 import { CategoryBudgetsPage } from './pages/CategoryBudgetsPage';
 import { HomePage } from './pages/HomePage';
@@ -127,13 +128,15 @@ function AppRouter() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <NotificationProvider>
-        <FinanceProvider>
-          <NotchAlert />
-          <AppRouter />
-          <OfflineIndicator />
-        </FinanceProvider>
-      </NotificationProvider>
+      <ThemeProvider>
+        <NotificationProvider>
+          <FinanceProvider>
+            <NotchAlert />
+            <AppRouter />
+            <OfflineIndicator />
+          </FinanceProvider>
+        </NotificationProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

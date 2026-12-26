@@ -20,6 +20,8 @@ export type Unsubscribe = () => void;
 export interface AuthRepository {
   subscribe(listener: (user: AuthUser | null) => void): Unsubscribe;
   signInWithGoogle(): Promise<AuthUser>;
+  reauthenticateWithGoogle(): Promise<void>;
+  deleteCurrentUser(): Promise<void>;
   signOut(): Promise<void>;
   getCurrentUser(): AuthUser | null;
 }
@@ -60,6 +62,7 @@ export interface TransactionRepository {
     onError?: (error: Error) => void
   ): Unsubscribe;
   listByMonth(userId: string, month: MonthKey): Promise<Transaction[]>;
+  listAll(userId: string): Promise<Transaction[]>;
   create(userId: string, input: NewTransactionInput): Promise<Transaction>;
   update(userId: string, transactionId: string, input: NewTransactionInput): Promise<Transaction>;
   remove(userId: string, transactionId: string): Promise<void>;
@@ -74,6 +77,7 @@ export interface RecurringBillRepository {
     onData: (bills: RecurringBill[]) => void,
     onError?: (error: Error) => void
   ): Unsubscribe;
+  listAll(userId: string): Promise<RecurringBill[]>;
   create(userId: string, input: NewRecurringBillInput): Promise<RecurringBill>;
   update(userId: string, billId: string, input: NewRecurringBillInput): Promise<RecurringBill>;
   markLoggedForMonth(userId: string, billId: string, month: MonthKey): Promise<void>;
@@ -91,4 +95,5 @@ export interface FinanceBackend {
   transactions: TransactionRepository;
   recurringBills: RecurringBillRepository;
   seedStarterWorkspace(userId: string, targetMonth: MonthKey): Promise<void>;
+  deleteAllUserData(userId: string, deleteProfileDoc: boolean): Promise<void>;
 }

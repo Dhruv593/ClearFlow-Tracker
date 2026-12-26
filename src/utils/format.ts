@@ -215,6 +215,43 @@ export function getDailySpendingSeries(
   return points;
 }
 
+export function getMonthDailySpendingSeries(
+  transactions: Transaction[],
+  monthKey: MonthKey,
+  dateFormat: DateFormatOption = 'DD/MM/YYYY'
+): DailyBarPoint[] {
+  const [yStr, mStr] = monthKey.split('-');
+  const now = new Date();
+  const year = Number(yStr) || now.getFullYear();
+  const monthIdx = (Number(mStr) || now.getMonth() + 1) - 1;
+  const lastDay = new Date(year, monthIdx + 1, 0).getDate();
+  const todayIso = getTodayIso();
+
+  const sumsByDate = new Map<string, number>();
+  for (const tx of transactions) {
+    if (tx.type !== 'expense') continue;
+    sumsByDate.set(tx.date, (sumsByDate.get(tx.date) ?? 0) + tx.amount);
+  }
+
+  const points: DailyBarPoint[] = [];
+  for (let day = 1; day <= lastDay; day++) {
+    const mm = String(monthIdx + 1).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+    const iso = `${year}-${mm}-${dd}`;
+    const isToday = iso === todayIso;
+    const daySum = sumsByDate.get(iso) ?? 0;
+
+    points.push({
+      date: iso,
+      shortLabel: isToday ? 'Today' : formatShortDate(iso, dateFormat),
+      mobileLabel: String(day),
+      amount: Math.round(daySum * 100) / 100,
+      isToday,
+    });
+  }
+  return points;
+}
+
 export function getTodayIso(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(

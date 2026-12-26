@@ -3,13 +3,17 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  DocumentData,
   getDoc,
   getDocs,
   limit,
   onSnapshot,
   query,
+  Query,
+  QueryDocumentSnapshot,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
   where,
@@ -438,6 +442,39 @@ export class FirebaseTransactionRepository implements TransactionRepository {
     }
   }
 
+  async listAll(userId: string): Promise<Transaction[]> {
+    const path = `${USERS_COL}/${userId}/${TRANSACTIONS_SUBCOL}`;
+    try {
+      const results: Transaction[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+      const pageSize = 400;
+      const maxPages = 25;
+
+      for (let page = 0; page < maxPages; page++) {
+        const q: Query<DocumentData> = cursor
+          ? query(
+              collection(db, USERS_COL, userId, TRANSACTIONS_SUBCOL),
+              where('ownerId', '==', userId),
+              startAfter(cursor),
+              limit(pageSize)
+            )
+          : query(
+              collection(db, USERS_COL, userId, TRANSACTIONS_SUBCOL),
+              where('ownerId', '==', userId),
+              limit(pageSize)
+            );
+        const snap = await getDocs(q);
+        snap.docs.forEach((d) => results.push(mapTransactionDoc(d.data(), d.id)));
+        if (snap.docs.length < pageSize) break;
+        cursor = snap.docs[snap.docs.length - 1];
+      }
+
+      return results.sort(sortTransactionsLatestFirst);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  }
+
   async create(userId: string, input: NewTransactionInput): Promise<Transaction> {
     const merchant = sanitizeSafeText(input.merchant, 'Merchant or note', {
       required: true,
@@ -598,6 +635,23 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
         }
       }
     );
+  }
+
+  async listAll(userId: string): Promise<RecurringBill[]> {
+    const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}`;
+    try {
+      const q = query(
+        collection(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL),
+        where('ownerId', '==', userId),
+        limit(100)
+      );
+      const snap = await getDocs(q);
+      return snap.docs
+        .map((d) => mapRecurringBillDoc(d.data(), d.id))
+        .sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 
   async create(userId: string, input: NewRecurringBillInput): Promise<RecurringBill> {
@@ -827,5 +881,53 @@ export async function seedStarterWorkspaceInFirestore(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+async function deleteSubcollectionInBatches(userId: string, subcol: string): Promise<void> {
+  const path = `${USERS_COL}/${userId}/${subcol}`;
+  const batchLimit = 400;
+  const maxIterations = 30;
+
+  try {
+    for (let i = 0; i < maxIterations; i++) {
+      const q = query(
+        collection(db, USERS_COL, userId, subcol),
+        where('ownerId', '==', userId),
+        limit(batchLimit)
+      );
+      const snap = await getDocs(q);
+      if (snap.empty) break;
+
+      const batch = writeBatch(db);
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+
+      if (snap.docs.length < batchLimit) break;
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * Deletes all user-owned subcollections BEFORE optionally deleting the parent profile doc,
+ * satisfying Firestore's parentUserExists(userId) rule on subcollection deletes.
+ */
+export async function deleteAllUserDataInFirestore(
+  userId: string,
+  deleteProfileDoc: boolean
+): Promise<void> {
+  await deleteSubcollectionInBatches(userId, TRANSACTIONS_SUBCOL);
+  await deleteSubcollectionInBatches(userId, CATEGORIES_SUBCOL);
+  await deleteSubcollectionInBatches(userId, RECURRING_BILLS_SUBCOL);
+
+  if (deleteProfileDoc) {
+    const path = `${USERS_COL}/${userId}`;
+    try {
+      await deleteDoc(doc(db, USERS_COL, userId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
   }
 }
