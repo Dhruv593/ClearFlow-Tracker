@@ -11,11 +11,17 @@ import {
 
 export type NotchAlertTone = 'success' | 'error' | 'info';
 
+export interface NotchAlertAction {
+  label: string;
+  onClick: () => void | Promise<void>;
+}
+
 export interface NotchAlertPayload {
   id: number;
   tone: NotchAlertTone;
   title: string;
   description?: string;
+  action?: NotchAlertAction;
   durationMs: number;
 }
 
@@ -23,6 +29,7 @@ interface ShowAlertInput {
   tone: NotchAlertTone;
   title: string;
   description?: string;
+  action?: NotchAlertAction;
   durationMs?: number;
 }
 
@@ -64,12 +71,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [clearTimers]);
 
   const showAlert = useCallback(
-    ({ tone, title, description, durationMs }: ShowAlertInput) => {
+    ({ tone, title, description, action, durationMs }: ShowAlertInput) => {
       clearTimers();
       const id = ++seqRef.current;
-      const ms = durationMs ?? (tone === 'error' ? 4600 : 3200);
+      const ms = durationMs ?? (tone === 'error' ? 4600 : action ? 5200 : 3200);
       setExiting(false);
-      setAlert({ id, tone, title, description, durationMs: ms });
+      setAlert({ id, tone, title, description, action, durationMs: ms });
       dismissTimerRef.current = window.setTimeout(() => {
         dismissAlert();
       }, ms);

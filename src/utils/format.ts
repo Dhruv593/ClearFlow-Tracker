@@ -214,3 +214,70 @@ export function getDailySpendingSeries(
   }
   return points;
 }
+
+export function getTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+}
+
+export function getYesterdayIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
+
+export function getDefaultDateForMonth(monthKey: MonthKey): string {
+  const today = getTodayIso();
+  if (monthKey === getCurrentMonthKey()) {
+    return today;
+  }
+  return getMonthMeta(monthKey).endDate;
+}
+
+export function getDateGroupLabel(
+  isoDate: string,
+  dateFormat: DateFormatOption = 'DD/MM/YYYY'
+): string {
+  if (isoDate === getTodayIso()) return 'Today';
+  if (isoDate === getYesterdayIso()) return 'Yesterday';
+  return formatDateByPreference(isoDate, dateFormat);
+}
+
+export interface SafeToSpendInfo {
+  perDay: number;
+  remainingBudget: number;
+  daysLeft: number;
+  isOverBudget: boolean;
+}
+
+export function getSafeToSpendToday(
+  categories: Array<{ id: string; limit: number }>,
+  transactions: Transaction[],
+  selectedMonth: MonthKey
+): SafeToSpendInfo | null {
+  if (selectedMonth !== getCurrentMonthKey()) return null;
+  const totalLimit = categories.reduce((acc, c) => acc + c.limit, 0);
+  if (totalLimit <= 0) return null;
+
+  const budgetedIds = new Set(categories.map((c) => c.id));
+  const spentBudgeted = transactions
+    .filter((t) => t.type === 'expense' && budgetedIds.has(t.categoryId))
+    .reduce((acc, t) => acc + t.amount, 0);
+
+  const now = new Date();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
+  const remainingBudget = totalLimit - spentBudgeted;
+
+  return {
+    perDay: remainingBudget > 0 ? remainingBudget / daysLeft : 0,
+    remainingBudget,
+    daysLeft,
+    isOverBudget: remainingBudget < 0,
+  };
+}
+

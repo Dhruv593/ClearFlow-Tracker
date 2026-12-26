@@ -15,7 +15,9 @@ import {
   CurrencyCode,
   DateFormatOption,
   MonthKey,
+  NewRecurringBillInput,
   NewTransactionInput,
+  RecurringBill,
   Transaction,
   UpdateUserProfileInput,
   UserProfile,
@@ -37,11 +39,17 @@ interface FinanceContextValue {
   dateFormat: DateFormatOption;
   transactions: Transaction[];
   categories: BudgetCategory[];
+  recurringBills: RecurringBill[];
   selectedMonth: MonthKey;
   loadingCategories: boolean;
   loadingTransactions: boolean;
+  loadingBills: boolean;
   dataError: string | null;
   seeding: boolean;
+  editingTransaction: Transaction | null;
+  transactionsCategoryFilter: string;
+  setEditingTransaction: (tx: Transaction | null) => void;
+  setTransactionsCategoryFilter: (categoryId: string) => void;
   setSelectedMonth: (month: MonthKey) => void;
   setDateFormat: (format: DateFormatOption) => void;
   stepMonth: (delta: number) => void;
@@ -49,9 +57,14 @@ interface FinanceContextValue {
   signOut: () => Promise<void>;
   updateProfile: (input: UpdateUserProfileInput) => Promise<UserProfile>;
   addTransaction: (input: NewTransactionInput) => Promise<Transaction>;
+  updateTransaction: (id: string, input: NewTransactionInput) => Promise<Transaction>;
   deleteTransaction: (id: string) => Promise<void>;
   updateCategoryLimit: (categoryId: string, newLimit: number) => Promise<void>;
   addCategory: (name: string, limit: number, icon: BudgetIconName) => Promise<BudgetCategory>;
+  addRecurringBill: (input: NewRecurringBillInput) => Promise<RecurringBill>;
+  updateRecurringBill: (id: string, input: NewRecurringBillInput) => Promise<RecurringBill>;
+  deleteRecurringBill: (id: string) => Promise<void>;
+  logRecurringBill: (bill: RecurringBill) => Promise<void>;
   loadStarterWorkspace: () => Promise<void>;
   getCategorySpent: (categoryId: string) => number;
   clearError: () => void;
@@ -81,12 +94,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [categories, setCategories] = useState<BudgetCategory[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [recurringBills, setRecurringBills] = useState<RecurringBill[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<MonthKey>(() => getCurrentMonthKey());
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [loadingTransactions, setLoadingTransactions] = useState(false);
+  const [loadingBills, setLoadingBills] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
   const [dateFormat, setDateFormatState] = useState<DateFormatOption>(() => getStoredDateFormat());
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [transactionsCategoryFilter, setTransactionsCategoryFilter] = useState<string>('all');
 
   const setDateFormat = useCallback((next: DateFormatOption) => {
     setDateFormatState(next);
@@ -104,9 +121,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setCategories([]);
         setTransactions([]);
+        setRecurringBills([]);
         setLoadingCategories(false);
         setLoadingTransactions(false);
+        setLoadingBills(false);
         setDataError(null);
+        setEditingTransaction(null);
+        setTransactionsCategoryFilter('all');
       }
     });
     return unsubscribe;
@@ -182,6 +203,24 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, [authReady, uid, profile?.uid, selectedMonth]);
 
+  // Live subscription to user's recurring monthly bills
+  useEffect(() => {
+    if (!authReady || !uid || !profile) return;
+    setLoadingBills(true);
+    const unsubscribe = financeBackend.recurringBills.subscribeAll(
+      uid,
+      (rows) => {
+        setRecurringBills(rows);
+        setLoadingBills(false);
+      },
+      (error) => {
+        setDataError(extractErrorMessage(error));
+        setLoadingBills(false);
+      }
+    );
+    return unsubscribe;
+  }, [authReady, uid, profile?.uid]);
+
   const stepMonth = useCallback((delta: number) => {
     setSelectedMonth((prev) => shiftMonthKey(prev, delta));
   }, []);
@@ -247,6 +286,23 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     [uid, user, profile, currency, showAlert]
   );
 
+  const updateTransaction = useCallback(
+    async (id: string, input: NewTransactionInput) => {
+      if (!uid) throw new Error('You must be signed in to update a transaction.');
+      setDataError(null);
+      const updated = await financeBackend.transactions.update(uid, id, input);
+      setSelectedMonth(updated.month);
+      setEditingTransaction(null);
+      showAlert({
+        tone: 'success',
+        title: 'Transaction updated',
+        description: `${updated.merchant} · ${formatCurrency(updated.amount, true, currency)}`,
+      });
+      return updated;
+    },
+    [uid, currency, showAlert]
+  );
+
   const deleteTransaction = useCallback(
     async (id: string) => {
       if (!uid) return;
@@ -254,12 +310,49 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       const existingTx = transactions.find((t) => t.id === id);
       try {
         await financeBackend.transactions.remove(uid, id);
+        if (editingTransaction?.id === id) {
+          setEditingTransaction(null);
+        }
         showAlert({
           tone: 'info',
           title: 'Transaction deleted',
           description: existingTx
             ? `${existingTx.merchant} removed`
             : 'Entry removed from ledger',
+          durationMs: 5500,
+          action: existingTx
+            ? {
+                label: 'Undo',
+                onClick: async () => {
+                  try {
+                    const restored = await financeBackend.transactions.create(uid, {
+                      type: existingTx.type,
+                      merchant: existingTx.merchant,
+                      categoryId: existingTx.categoryId,
+                      categoryLabel: existingTx.categoryLabel,
+                      amount: existingTx.amount,
+                      date: existingTx.date,
+                      note: existingTx.note,
+                      paymentMethod: existingTx.paymentMethod,
+                    });
+                    setSelectedMonth(restored.month);
+                    showAlert({
+                      tone: 'success',
+                      title: 'Transaction restored',
+                      description: `${restored.merchant} · ${formatCurrency(restored.amount, true, currency)}`,
+                    });
+                  } catch (restoreErr) {
+                    const message = extractErrorMessage(restoreErr);
+                    setDataError(message);
+                    showAlert({
+                      tone: 'error',
+                      title: 'Could not restore',
+                      description: message,
+                    });
+                  }
+                },
+              }
+            : undefined,
         });
       } catch (err) {
         const message = extractErrorMessage(err);
@@ -271,7 +364,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [uid, transactions, showAlert]
+    [uid, transactions, editingTransaction?.id, currency, showAlert]
   );
 
   const updateCategoryLimit = useCallback(
@@ -306,6 +399,103 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       return created;
     },
     [uid, categories.length, currency, showAlert]
+  );
+
+  const addRecurringBill = useCallback(
+    async (input: NewRecurringBillInput) => {
+      if (!uid) throw new Error('You must be signed in to add a recurring bill.');
+      setDataError(null);
+      const created = await financeBackend.recurringBills.create(uid, input);
+      showAlert({
+        tone: 'success',
+        title: created.type === 'income' ? 'Recurring income saved' : 'Recurring bill saved',
+        description: `${created.name} · ${formatCurrency(created.amount, true, currency)}`,
+      });
+      return created;
+    },
+    [uid, currency, showAlert]
+  );
+
+  const updateRecurringBill = useCallback(
+    async (id: string, input: NewRecurringBillInput) => {
+      if (!uid) throw new Error('You must be signed in to update a recurring bill.');
+      setDataError(null);
+      const updated = await financeBackend.recurringBills.update(uid, id, input);
+      showAlert({
+        tone: 'success',
+        title: 'Recurring entry updated',
+        description: `${updated.name} · ${formatCurrency(updated.amount, true, currency)}`,
+      });
+      return updated;
+    },
+    [uid, currency, showAlert]
+  );
+
+  const deleteRecurringBill = useCallback(
+    async (id: string) => {
+      if (!uid) return;
+      setDataError(null);
+      const existing = recurringBills.find((b) => b.id === id);
+      try {
+        await financeBackend.recurringBills.remove(uid, id);
+        showAlert({
+          tone: 'info',
+          title: 'Recurring entry removed',
+          description: existing ? existing.name : 'Template deleted',
+        });
+      } catch (err) {
+        const message = extractErrorMessage(err);
+        setDataError(message);
+        showAlert({
+          tone: 'error',
+          title: 'Delete failed',
+          description: message,
+        });
+      }
+    },
+    [uid, recurringBills, showAlert]
+  );
+
+  const logRecurringBill = useCallback(
+    async (bill: RecurringBill) => {
+      if (!uid) return;
+      setDataError(null);
+      try {
+        const [yStr, mStr] = selectedMonth.split('-');
+        const year = Number(yStr) || new Date().getFullYear();
+        const monthNum = Number(mStr) || new Date().getMonth() + 1;
+        const lastDay = new Date(year, monthNum, 0).getDate();
+        const clampedDay = Math.min(Math.max(1, bill.dueDay), lastDay);
+        const date = `${selectedMonth}-${String(clampedDay).padStart(2, '0')}`;
+
+        await financeBackend.transactions.create(uid, {
+          type: bill.type,
+          merchant: bill.name,
+          categoryId: bill.categoryId,
+          categoryLabel: bill.categoryLabel,
+          amount: bill.amount,
+          date,
+          note: 'Recurring monthly entry',
+          paymentMethod: bill.paymentMethod,
+        });
+        await financeBackend.recurringBills.markLoggedForMonth(uid, bill.id, selectedMonth);
+
+        showAlert({
+          tone: 'success',
+          title: bill.type === 'income' ? 'Income logged' : 'Bill marked paid',
+          description: `${bill.name} · ${formatCurrency(bill.amount, true, currency)}`,
+        });
+      } catch (err) {
+        const message = extractErrorMessage(err);
+        setDataError(message);
+        showAlert({
+          tone: 'error',
+          title: 'Could not log entry',
+          description: message,
+        });
+      }
+    },
+    [uid, selectedMonth, currency, showAlert]
   );
 
   const loadStarterWorkspace = useCallback(async () => {
@@ -352,11 +542,17 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       dateFormat,
       transactions,
       categories,
+      recurringBills,
       selectedMonth,
       loadingCategories,
       loadingTransactions,
+      loadingBills,
       dataError,
       seeding,
+      editingTransaction,
+      transactionsCategoryFilter,
+      setEditingTransaction,
+      setTransactionsCategoryFilter,
       setSelectedMonth,
       setDateFormat,
       stepMonth,
@@ -364,9 +560,14 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       signOut,
       updateProfile,
       addTransaction,
+      updateTransaction,
       deleteTransaction,
       updateCategoryLimit,
       addCategory,
+      addRecurringBill,
+      updateRecurringBill,
+      deleteRecurringBill,
+      logRecurringBill,
       loadStarterWorkspace,
       getCategorySpent,
       clearError,
@@ -379,20 +580,29 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       dateFormat,
       transactions,
       categories,
+      recurringBills,
       selectedMonth,
       loadingCategories,
       loadingTransactions,
+      loadingBills,
       dataError,
       seeding,
+      editingTransaction,
+      transactionsCategoryFilter,
       setDateFormat,
       stepMonth,
       signInWithGoogle,
       signOut,
       updateProfile,
       addTransaction,
+      updateTransaction,
       deleteTransaction,
       updateCategoryLimit,
       addCategory,
+      addRecurringBill,
+      updateRecurringBill,
+      deleteRecurringBill,
+      logRecurringBill,
       loadStarterWorkspace,
       getCategorySpent,
       clearError,

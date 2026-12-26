@@ -13,6 +13,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { QuickAddPage } from './pages/QuickAddPage';
 import { SpendingOverviewPage } from './pages/SpendingOverviewPage';
 import { StatementPage } from './pages/StatementPage';
+import { TransactionsPage } from './pages/TransactionsPage';
 import { RoutePath, TransactionType } from './types/finance';
 
 interface RouteState {
@@ -24,6 +25,7 @@ function parseHash(): RouteState {
   const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
   if (hash === 'login') return { route: 'login', txType: 'expense' };
   if (hash === 'overview') return { route: 'overview', txType: 'expense' };
+  if (hash === 'transactions' || hash === 'ledger') return { route: 'transactions', txType: 'expense' };
   if (hash === 'budgets') return { route: 'budgets', txType: 'expense' };
   if (hash === 'profile') return { route: 'profile', txType: 'expense' };
   if (hash === 'statement' || hash === 'report') return { route: 'statement', txType: 'expense' };
@@ -39,6 +41,7 @@ function toHash(route: RoutePath, txType: TransactionType): string {
   if (route === 'home') return '#/';
   if (route === 'login') return '#/login';
   if (route === 'overview') return '#/overview';
+  if (route === 'transactions') return '#/transactions';
   if (route === 'budgets') return '#/budgets';
   if (route === 'profile') return '#/profile';
   if (route === 'statement') return '#/statement';
@@ -67,6 +70,7 @@ function AppRouter() {
 
   const isProtected =
     routeState.route === 'overview' ||
+    routeState.route === 'transactions' ||
     routeState.route === 'budgets' ||
     routeState.route === 'profile' ||
     routeState.route === 'statement' ||
@@ -102,6 +106,8 @@ function AppRouter() {
       return <LoginPage onNavigate={navigate} />;
     case 'overview':
       return <SpendingOverviewPage onNavigate={navigate} />;
+    case 'transactions':
+      return <TransactionsPage onNavigate={navigate} />;
     case 'budgets':
       return <CategoryBudgetsPage onNavigate={navigate} />;
     case 'profile':

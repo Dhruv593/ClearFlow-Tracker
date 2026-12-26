@@ -19,6 +19,7 @@ import { db } from '../../config/firebase';
 import { INITIAL_CATEGORIES } from '../../data/seedData';
 import {
   CategoryRepository,
+  RecurringBillRepository,
   TransactionRepository,
   Unsubscribe,
   UserProfileRepository,
@@ -26,8 +27,10 @@ import {
 import {
   assertValidAmount,
   assertValidDate,
+  assertValidDueDay,
   normalizeBudgetIcon,
   normalizeCurrency,
+  normalizePaymentMethod,
   normalizeSafeId,
   sanitizeHttpsUrl,
   sanitizeSafeText,
@@ -40,7 +43,9 @@ import {
   BudgetCategory,
   MonthKey,
   NewCategoryInput,
+  NewRecurringBillInput,
   NewTransactionInput,
+  RecurringBill,
   Transaction,
   UpdateUserProfileInput,
   UserProfile,
@@ -50,6 +55,7 @@ import { handleFirestoreError, OperationType } from '../firestoreErrors';
 const USERS_COL = 'users';
 const CATEGORIES_SUBCOL = 'categories';
 const TRANSACTIONS_SUBCOL = 'transactions';
+const RECURRING_BILLS_SUBCOL = 'recurringBills';
 
 function toIsoString(val: unknown): string | undefined {
   if (val instanceof Timestamp) return val.toDate().toISOString();
@@ -120,7 +126,29 @@ function mapTransactionDoc(data: Record<string, unknown>, fallbackId: string): T
     date: typeof data.date === 'string' ? data.date : '2026-12-01',
     month: typeof data.month === 'string' ? data.month : '2026-12',
     note: typeof data.note === 'string' ? data.note : undefined,
+    paymentMethod: normalizePaymentMethod(data.paymentMethod),
     createdAtMs: toMillis(data.createdAt),
+  };
+}
+
+function mapRecurringBillDoc(data: Record<string, unknown>, fallbackId: string): RecurringBill {
+  return {
+    id: typeof data.id === 'string' ? data.id : fallbackId,
+    ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+    type: data.type === 'income' ? 'income' : 'expense',
+    name: typeof data.name === 'string' ? data.name : 'Monthly bill',
+    categoryId: typeof data.categoryId === 'string' ? data.categoryId : 'other',
+    categoryLabel: typeof data.categoryLabel === 'string' ? data.categoryLabel : 'Other',
+    amount: typeof data.amount === 'number' ? data.amount : 0,
+    dueDay:
+      typeof data.dueDay === 'number' && Number.isFinite(data.dueDay)
+        ? Math.min(31, Math.max(1, Math.round(data.dueDay)))
+        : 1,
+    paymentMethod: normalizePaymentMethod(data.paymentMethod),
+    lastLoggedMonth:
+      typeof data.lastLoggedMonth === 'string' && VALIDATION_LIMITS.MONTH_PATTERN.test(data.lastLoggedMonth)
+        ? data.lastLoggedMonth
+        : undefined,
   };
 }
 
@@ -448,6 +476,11 @@ export class FirebaseTransactionRepository implements TransactionRepository {
       payload.note = trimmedNote;
     }
 
+    const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+    if (paymentMethod) {
+      payload.paymentMethod = paymentMethod;
+    }
+
     const path = `${USERS_COL}/${userId}/${TRANSACTIONS_SUBCOL}/${id}`;
     try {
       await setDoc(doc(db, USERS_COL, userId, TRANSACTIONS_SUBCOL, id), payload);
@@ -462,6 +495,7 @@ export class FirebaseTransactionRepository implements TransactionRepository {
         date,
         month,
         note: trimmedNote || undefined,
+        paymentMethod,
         createdAtMs: Date.now(),
       };
     } catch (error) {
@@ -469,10 +503,223 @@ export class FirebaseTransactionRepository implements TransactionRepository {
     }
   }
 
+  async update(
+    userId: string,
+    transactionId: string,
+    input: NewTransactionInput
+  ): Promise<Transaction> {
+    const merchant = sanitizeSafeText(input.merchant, 'Merchant or note', {
+      required: true,
+      maxLen: VALIDATION_LIMITS.MERCHANT_MAX,
+    });
+    const amount = assertValidAmount(input.amount, false, 'Amount');
+    const { date, month } = assertValidDate(input.date);
+    const categoryId = normalizeSafeId(input.categoryId, 'cat');
+    const categoryLabel =
+      sanitizeSafeText(input.categoryLabel, 'Category label', {
+        maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
+      }) || 'Other';
+
+    const trimmedNote = input.note
+      ? sanitizeSafeText(input.note, 'Note', { maxLen: VALIDATION_LIMITS.NOTE_MAX })
+      : '';
+    const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+
+    const payload: Record<string, unknown> = {
+      type: input.type,
+      merchant,
+      categoryId,
+      categoryLabel,
+      amount,
+      date,
+      month,
+      note: trimmedNote ? trimmedNote : deleteField(),
+      paymentMethod: paymentMethod ? paymentMethod : deleteField(),
+      updatedAt: serverTimestamp(),
+    };
+
+    const path = `${USERS_COL}/${userId}/${TRANSACTIONS_SUBCOL}/${transactionId}`;
+    try {
+      await updateDoc(doc(db, USERS_COL, userId, TRANSACTIONS_SUBCOL, transactionId), payload);
+      return {
+        id: transactionId,
+        ownerId: userId,
+        type: input.type,
+        merchant,
+        categoryId,
+        categoryLabel,
+        amount,
+        date,
+        month,
+        note: trimmedNote || undefined,
+        paymentMethod,
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+
   async remove(userId: string, transactionId: string): Promise<void> {
     const path = `${USERS_COL}/${userId}/${TRANSACTIONS_SUBCOL}/${transactionId}`;
     try {
       await deleteDoc(doc(db, USERS_COL, userId, TRANSACTIONS_SUBCOL, transactionId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  }
+}
+
+export class FirebaseRecurringBillRepository implements RecurringBillRepository {
+  subscribeAll(
+    userId: string,
+    onData: (bills: RecurringBill[]) => void,
+    onError?: (error: Error) => void
+  ): Unsubscribe {
+    const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}`;
+    const q = query(
+      collection(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL),
+      where('ownerId', '==', userId),
+      limit(50)
+    );
+
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const rows = snapshot.docs
+          .map((d) => mapRecurringBillDoc(d.data(), d.id))
+          .sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
+        onData(rows);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, path);
+        } catch (wrapped) {
+          if (onError) onError(wrapped as Error);
+        }
+      }
+    );
+  }
+
+  async create(userId: string, input: NewRecurringBillInput): Promise<RecurringBill> {
+    const name = sanitizeSafeText(input.name, 'Bill name', {
+      required: true,
+      maxLen: VALIDATION_LIMITS.BILL_NAME_MAX,
+    });
+    const amount = assertValidAmount(input.amount, false, 'Amount');
+    const dueDay = assertValidDueDay(input.dueDay);
+    const categoryId = normalizeSafeId(input.categoryId, 'cat');
+    const categoryLabel =
+      sanitizeSafeText(input.categoryLabel, 'Category label', {
+        maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
+      }) || 'Other';
+    const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+    const id = `bill-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.slice(
+      0,
+      VALIDATION_LIMITS.ID_MAX
+    );
+
+    const payload: Record<string, unknown> = {
+      id,
+      ownerId: userId,
+      type: input.type,
+      name,
+      categoryId,
+      categoryLabel,
+      amount,
+      dueDay,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (paymentMethod) {
+      payload.paymentMethod = paymentMethod;
+    }
+
+    const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${id}`;
+    try {
+      await setDoc(doc(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL, id), payload);
+      return {
+        id,
+        ownerId: userId,
+        type: input.type,
+        name,
+        categoryId,
+        categoryLabel,
+        amount,
+        dueDay,
+        paymentMethod,
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  }
+
+  async update(
+    userId: string,
+    billId: string,
+    input: NewRecurringBillInput
+  ): Promise<RecurringBill> {
+    const name = sanitizeSafeText(input.name, 'Bill name', {
+      required: true,
+      maxLen: VALIDATION_LIMITS.BILL_NAME_MAX,
+    });
+    const amount = assertValidAmount(input.amount, false, 'Amount');
+    const dueDay = assertValidDueDay(input.dueDay);
+    const categoryId = normalizeSafeId(input.categoryId, 'cat');
+    const categoryLabel =
+      sanitizeSafeText(input.categoryLabel, 'Category label', {
+        maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
+      }) || 'Other';
+    const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+
+    const payload: Record<string, unknown> = {
+      type: input.type,
+      name,
+      categoryId,
+      categoryLabel,
+      amount,
+      dueDay,
+      paymentMethod: paymentMethod ? paymentMethod : deleteField(),
+      updatedAt: serverTimestamp(),
+    };
+
+    const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${billId}`;
+    try {
+      await updateDoc(doc(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL, billId), payload);
+      return {
+        id: billId,
+        ownerId: userId,
+        type: input.type,
+        name,
+        categoryId,
+        categoryLabel,
+        amount,
+        dueDay,
+        paymentMethod,
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+
+  async markLoggedForMonth(userId: string, billId: string, month: MonthKey): Promise<void> {
+    if (!VALIDATION_LIMITS.MONTH_PATTERN.test(month)) {
+      throw new Error('Invalid month format.');
+    }
+    const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${billId}`;
+    try {
+      await updateDoc(doc(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL, billId), {
+        lastLoggedMonth: month,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+
+  async remove(userId: string, billId: string): Promise<void> {
+    const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${billId}`;
+    try {
+      await deleteDoc(doc(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL, billId));
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, path);
     }

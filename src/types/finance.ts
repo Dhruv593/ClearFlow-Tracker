@@ -6,10 +6,13 @@ export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 
 export type DateFormatOption = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'DD MMM YYYY';
 
+export type PaymentMethod = 'upi' | 'cash' | 'card' | 'bank';
+
 export type RoutePath =
   | 'home'
   | 'login'
   | 'overview'
+  | 'transactions'
   | 'budgets'
   | 'add'
   | 'profile'
@@ -83,6 +86,7 @@ export interface Transaction {
   date: string; // YYYY-MM-DD
   month: MonthKey; // YYYY-MM
   note?: string;
+  paymentMethod?: PaymentMethod;
   createdAtMs?: number;
 }
 
@@ -94,6 +98,30 @@ export interface NewTransactionInput {
   amount: number;
   date: string; // YYYY-MM-DD
   note?: string;
+  paymentMethod?: PaymentMethod;
+}
+
+export interface RecurringBill {
+  id: string;
+  ownerId?: string;
+  type: TransactionType;
+  name: string;
+  categoryId: string;
+  categoryLabel: string;
+  amount: number;
+  dueDay: number; // 1..31
+  paymentMethod?: PaymentMethod;
+  lastLoggedMonth?: MonthKey;
+}
+
+export interface NewRecurringBillInput {
+  type: TransactionType;
+  name: string;
+  categoryId: string;
+  categoryLabel: string;
+  amount: number;
+  dueDay: number; // 1..31
+  paymentMethod?: PaymentMethod;
 }
 
 export interface BudgetCategory {

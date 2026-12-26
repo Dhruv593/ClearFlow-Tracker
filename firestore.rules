@@ -84,6 +84,10 @@ service cloud.firestore {
       return currency is string && currency in ['INR', 'USD', 'EUR', 'GBP'];
     }
 
+    function isValidPaymentMethod(method) {
+      return method is string && method in ['upi', 'cash', 'card', 'bank'];
+    }
+
     // -------------------------------------------------------------------------
     // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
     // -------------------------------------------------------------------------
@@ -180,6 +184,51 @@ service cloud.firestore {
         data.month.matches('^(20\\d{2}|2100)-(0[1-9]|1[0-2])$') &&
         data.date[0:7] == data.month &&
         (!('note' in data) || (data.note is string && data.note.size() <= 240 && hasNoHtmlBrackets(data.note))) &&
+        (!('paymentMethod' in data) || isValidPaymentMethod(data.paymentMethod)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp
+      );
+    }
+
+    function isValidRecurringBill(data, userId, billId) {
+      return (
+        data.id is string &&
+        data.id == billId &&
+        data.id.size() >= 1 &&
+        data.id.size() <= 64 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.type is string &&
+        data.type in ['expense', 'income'] &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        hasNoHtmlBrackets(data.name) &&
+        data.categoryId is string &&
+        data.categoryId.size() >= 1 &&
+        data.categoryId.size() <= 64 &&
+        data.categoryId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.categoryLabel is string &&
+        data.categoryLabel.size() >= 1 &&
+        data.categoryLabel.size() <= 48 &&
+        hasNoHtmlBrackets(data.categoryLabel) &&
+        (data.amount is int || data.amount is float) &&
+        data.amount > 0 &&
+        data.amount <= 100000000 &&
+        data.dueDay is int &&
+        data.dueDay >= 1 &&
+        data.dueDay <= 31 &&
+        (!('paymentMethod' in data) || isValidPaymentMethod(data.paymentMethod)) &&
+        (!('lastLoggedMonth' in data) || (
+          data.lastLoggedMonth is string &&
+          data.lastLoggedMonth.size() == 7 &&
+          data.lastLoggedMonth.matches('^(20\\d{2}|2100)-(0[1-9]|1[0-2])$')
+        )) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp
       );
@@ -292,7 +341,7 @@ service cloud.firestore {
           isValidId(userId) &&
           isValidId(transactionId) &&
           incoming().keys().hasAll(['id', 'ownerId', 'type', 'merchant', 'categoryId', 'categoryLabel', 'amount', 'date', 'month', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['id', 'ownerId', 'type', 'merchant', 'categoryId', 'categoryLabel', 'amount', 'date', 'month', 'note', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'ownerId', 'type', 'merchant', 'categoryId', 'categoryLabel', 'amount', 'date', 'month', 'note', 'paymentMethod', 'createdAt', 'updatedAt']) &&
           isValidTransaction(incoming(), userId, transactionId) &&
           isValidTimestamp(incoming().createdAt) &&
           isValidTimestamp(incoming().updatedAt) &&
@@ -310,11 +359,48 @@ service cloud.firestore {
           isValidTimestamp(incoming().updatedAt) &&
           parentUserExists(userId) &&
           (
-            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'merchant', 'categoryId', 'categoryLabel', 'amount', 'date', 'month', 'note', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'merchant', 'categoryId', 'categoryLabel', 'amount', 'date', 'month', 'note', 'paymentMethod', 'updatedAt'])
           )
         );
 
         allow delete: if isValidId(userId) && isValidId(transactionId) && isVerifiedOwner(userId) && parentUserExists(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/recurringBills/{billId} — Recurring Monthly Bills
+      // -----------------------------------------------------------------------
+      match /recurringBills/{billId} {
+        allow get: if isValidId(userId) && isValidId(billId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if (
+          isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(billId) &&
+          incoming().keys().hasAll(['id', 'ownerId', 'type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'ownerId', 'type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'paymentMethod', 'lastLoggedMonth', 'createdAt', 'updatedAt']) &&
+          isValidRecurringBill(incoming(), userId, billId) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          parentUserExists(userId)
+        );
+
+        allow update: if (
+          isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(billId) &&
+          isValidRecurringBill(incoming(), userId, billId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          parentUserExists(userId) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'paymentMethod', 'lastLoggedMonth', 'updatedAt'])
+          )
+        );
+
+        allow delete: if isValidId(userId) && isValidId(billId) && isVerifiedOwner(userId) && parentUserExists(userId);
       }
     }
   }

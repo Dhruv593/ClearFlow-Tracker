@@ -214,6 +214,11 @@
           "maxLength": 240,
           "description": "Optional memo or receipt note."
         },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["upi", "cash", "card", "bank"],
+          "description": "Optional payment method used for the transaction."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -226,6 +231,82 @@
         }
       },
       "required": ["id", "ownerId", "type", "merchant", "categoryId", "categoryLabel", "amount", "date", "month", "createdAt", "updatedAt"]
+    },
+    "RecurringBill": {
+      "title": "RecurringBill",
+      "description": "Recurring monthly expense or income template scoped to a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Bill ID matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable owner UID matching the parent user document."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"],
+          "description": "Entry direction."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Bill or income template name."
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Category ID (for expense) or income source ID (for income)."
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Denormalized display label."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expected monthly amount (> 0 and <= 100000000)."
+        },
+        "dueDay": {
+          "type": "number",
+          "description": "Day of the month (1 to 31)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["upi", "cash", "card", "bank"],
+          "description": "Optional default payment method."
+        },
+        "lastLoggedMonth": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$",
+          "description": "Optional latest YYYY-MM month when this bill was logged as a transaction."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest modification."
+        }
+      },
+      "required": ["id", "ownerId", "type", "name", "categoryId", "categoryLabel", "amount", "dueDay", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -240,6 +321,10 @@
     "/users/{userId}/transactions/{transactionId}": {
       "schema": { "$ref": "#/entities/Transaction" },
       "description": "Expense and income transactions owned by the user, partitioned by month field for bounded queries."
+    },
+    "/users/{userId}/recurringBills/{billId}": {
+      "schema": { "$ref": "#/entities/RecurringBill" },
+      "description": "Recurring monthly bill and income templates owned by the user."
     }
   }
 }

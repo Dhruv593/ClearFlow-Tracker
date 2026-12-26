@@ -1,17 +1,25 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Wallet } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
 import { INCOME_SOURCES } from '../data/seedData';
 import {
+  ALLOWED_PAYMENT_METHODS,
   assertValidAmount,
   assertValidDate,
+  PAYMENT_METHOD_META,
   sanitizeSafeText,
   VALIDATION_LIMITS,
 } from '../domain/validation';
-import { CategoryIconName, RoutePath, TransactionType } from '../types/finance';
-import { getCurrencySymbol, getMonthMeta } from '../utils/format';
+import { CategoryIconName, PaymentMethod, RoutePath, TransactionType } from '../types/finance';
+import {
+  formatCurrency,
+  getCurrencySymbol,
+  getDefaultDateForMonth,
+  getTodayIso,
+  getYesterdayIso,
+} from '../utils/format';
 
 interface QuickAddPageProps {
   initialType: TransactionType;
@@ -27,25 +35,69 @@ const FALLBACK_EXPENSE_OPTION: { id: string; label: string; icon: CategoryIconNa
 type FieldErrors = Partial<Record<'amount' | 'merchant' | 'date' | 'note', string>>;
 
 export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
-  const { categories, selectedMonth, currency, addTransaction } = useFinance();
+  const {
+    categories,
+    transactions,
+    selectedMonth,
+    currency,
+    editingTransaction,
+    setEditingTransaction,
+    addTransaction,
+    updateTransaction,
+  } = useFinance();
   const { showAlert } = useNotchAlert();
 
-  const [type, setType] = useState<TransactionType>(initialType);
-  const [amount, setAmount] = useState<string>('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() =>
-    initialType === 'income'
-      ? INCOME_SOURCES[0].id
-      : categories[0]?.id ?? FALLBACK_EXPENSE_OPTION.id
+  const isEditing = Boolean(editingTransaction);
+  const amountInputRef = useRef<HTMLInputElement>(null);
+
+  const [type, setType] = useState<TransactionType>(() =>
+    editingTransaction ? editingTransaction.type : initialType
   );
-  const [merchant, setMerchant] = useState<string>('');
-  const [note, setNote] = useState<string>('');
-  const [date, setDate] = useState<string>(() => getMonthMeta(selectedMonth).endDate);
+  const [amount, setAmount] = useState<string>(() =>
+    editingTransaction ? String(editingTransaction.amount) : ''
+  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
+    if (editingTransaction) return editingTransaction.categoryId;
+    return initialType === 'income'
+      ? INCOME_SOURCES[0].id
+      : categories[0]?.id ?? FALLBACK_EXPENSE_OPTION.id;
+  });
+  const [merchant, setMerchant] = useState<string>(() =>
+    editingTransaction ? editingTransaction.merchant : ''
+  );
+  const [note, setNote] = useState<string>(() =>
+    editingTransaction?.note ? editingTransaction.note : ''
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>(() =>
+    editingTransaction?.paymentMethod ?? ''
+  );
+  const [date, setDate] = useState<string>(() =>
+    editingTransaction ? editingTransaction.date : getDefaultDateForMonth(selectedMonth)
+  );
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (editingTransaction) {
+      setType(editingTransaction.type);
+      setAmount(String(editingTransaction.amount));
+      setSelectedCategoryId(editingTransaction.categoryId);
+      setMerchant(editingTransaction.merchant);
+      setNote(editingTransaction.note ?? '');
+      setPaymentMethod(editingTransaction.paymentMethod ?? '');
+      setDate(editingTransaction.date);
+      setFieldErrors({});
+      setFormError(null);
+      return;
+    }
+
     setType(initialType);
+    setAmount('');
+    setMerchant('');
+    setNote('');
+    setPaymentMethod('');
+    setDate(getDefaultDateForMonth(selectedMonth));
     setFieldErrors({});
     setFormError(null);
     if (initialType === 'income') {
@@ -53,7 +105,15 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     } else {
       setSelectedCategoryId(categories[0]?.id ?? FALLBACK_EXPENSE_OPTION.id);
     }
-  }, [initialType, categories]);
+  }, [editingTransaction, initialType, selectedMonth]);
+
+  // Ensure a valid default expense category if categories arrive after mount in create mode
+  useEffect(() => {
+    if (isEditing || type !== 'expense' || categories.length === 0) return;
+    if (!categories.some((c) => c.id === selectedCategoryId)) {
+      setSelectedCategoryId(categories[0].id);
+    }
+  }, [categories, isEditing, type, selectedCategoryId]);
 
   const switchType = (nextType: TransactionType) => {
     if (nextType === type) return;
@@ -77,11 +137,52 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
       ? INCOME_SOURCES.map((s) => ({ id: s.id, label: s.label, icon: s.icon }))
       : expenseOptions;
 
+  // Quick presets derived from the user's most recent/frequent entries of the same type
+  const recentPresets = useMemo(() => {
+    if (isEditing) return [];
+    const counts = new Map<
+      string,
+      {
+        merchant: string;
+        categoryId: string;
+        amount: number;
+        paymentMethod?: PaymentMethod;
+        count: number;
+      }
+    >();
+    for (const tx of transactions) {
+      if (tx.type !== type) continue;
+      const key = tx.merchant.trim().toLowerCase();
+      if (!key) continue;
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, {
+          merchant: tx.merchant,
+          categoryId: tx.categoryId,
+          amount: tx.amount,
+          paymentMethod: tx.paymentMethod,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [transactions, type, isEditing]);
+
   const isIncome = type === 'income';
   const symbol = getCurrencySymbol(currency);
+  const todayIso = getTodayIso();
+  const yesterdayIso = getYesterdayIso();
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleBack = () => {
+    setEditingTransaction(null);
+    onNavigate('overview');
+  };
+
+  const persistEntry = async (addAnother: boolean) => {
     const errors: FieldErrors = {};
     let parsedAmount = 0;
     let cleanMerchant = '';
@@ -139,7 +240,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     setSaving(true);
     setFormError(null);
     try {
-      await addTransaction({
+      const payload = {
         type,
         merchant: cleanMerchant,
         categoryId: chosen.id,
@@ -147,21 +248,44 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
         amount: parsedAmount,
         date: cleanDate,
         note: cleanNote || undefined,
-      });
+        paymentMethod: paymentMethod || undefined,
+      };
 
-      // Automatically redirect to the Overview page once saved
-      onNavigate('overview');
+      if (editingTransaction) {
+        await updateTransaction(editingTransaction.id, payload);
+        onNavigate('overview');
+      } else {
+        await addTransaction(payload);
+        if (addAnother) {
+          setAmount('');
+          setMerchant('');
+          setNote('');
+          setFieldErrors({});
+          window.setTimeout(() => amountInputRef.current?.focus(), 20);
+        } else {
+          onNavigate('overview');
+        }
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to save transaction.';
       setFormError(message);
       showAlert({
         tone: 'error',
-        title: isIncome ? 'Could not save income' : 'Could not save expense',
+        title: isEditing
+          ? 'Could not save changes'
+          : isIncome
+          ? 'Could not save income'
+          : 'Could not save expense',
         description: message,
       });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await persistEntry(false);
   };
 
   return (
@@ -171,7 +295,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
         <div className="max-w-xl mx-auto flex items-center justify-between gap-gutter-md">
           <button
             type="button"
-            onClick={() => onNavigate('overview')}
+            onClick={handleBack}
             className="inline-flex items-center gap-1.5 sm:gap-2 text-on-surface-variant hover:text-primary font-body text-label-lg transition-colors duration-150 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
@@ -199,7 +323,13 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
         >
           <div className="flex items-center justify-between gap-gutter-sm sm:gap-gutter-md">
             <h1 className="font-headline text-headline-md sm:text-headline-lg text-on-surface">
-              {isIncome ? 'Add income' : 'Add transaction'}
+              {isEditing
+                ? isIncome
+                  ? 'Edit income'
+                  : 'Edit transaction'
+                : isIncome
+                ? 'Add income'
+                : 'Add transaction'}
             </h1>
 
             {/* Expense / Income Segmented Toggle */}
@@ -235,6 +365,37 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
             </div>
           </div>
 
+          {/* Quick Repeat Chips from Frequent Merchants */}
+          {recentPresets.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <span className="font-body text-[12px] text-on-surface-variant">Quick repeat</span>
+              <div className="flex flex-wrap gap-1.5">
+                {recentPresets.map((preset) => (
+                  <button
+                    key={`${preset.merchant}-${preset.categoryId}`}
+                    type="button"
+                    onClick={() => {
+                      setMerchant(preset.merchant);
+                      setAmount(String(preset.amount));
+                      setPaymentMethod(preset.paymentMethod ?? '');
+                      if (options.some((o) => o.id === preset.categoryId)) {
+                        setSelectedCategoryId(preset.categoryId);
+                      }
+                      setFieldErrors({});
+                      setFormError(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant hover:border-primary hover:bg-primary-95 hover:text-primary text-on-surface font-body text-label-sm transition-colors cursor-pointer"
+                  >
+                    <span className="truncate max-w-[140px]">{preset.merchant}</span>
+                    <span className="text-on-surface-variant tabular-nums">
+                      {formatCurrency(preset.amount, false, currency)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Amount Field */}
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-body text-label-sm text-on-surface-variant">
@@ -249,6 +410,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
                 {symbol}
               </span>
               <input
+                ref={amountInputRef}
                 type="number"
                 inputMode="decimal"
                 step="0.01"
@@ -360,12 +522,48 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
             )}
           </label>
 
-          {/* Date */}
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-body text-label-sm text-on-surface-variant">
-              Date <span className="text-error">*</span>
-            </span>
+          {/* Date with Today / Yesterday Chips */}
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="quick-add-date"
+                className="font-body text-label-sm text-on-surface-variant"
+              >
+                Date <span className="text-error">*</span>
+              </label>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDate(todayIso);
+                    setFieldErrors((prev) => ({ ...prev, date: undefined }));
+                  }}
+                  className={`px-2 py-0.5 rounded-sm font-body text-[12px] border transition-colors cursor-pointer ${
+                    date === todayIso
+                      ? 'bg-primary-95 border-primary text-primary'
+                      : 'bg-surface-container-low border-outline-variant text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDate(yesterdayIso);
+                    setFieldErrors((prev) => ({ ...prev, date: undefined }));
+                  }}
+                  className={`px-2 py-0.5 rounded-sm font-body text-[12px] border transition-colors cursor-pointer ${
+                    date === yesterdayIso
+                      ? 'bg-primary-95 border-primary text-primary'
+                      : 'bg-surface-container-low border-outline-variant text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Yesterday
+                </button>
+              </div>
+            </div>
             <input
+              id="quick-add-date"
               type="date"
               min="2000-01-01"
               max="2100-12-31"
@@ -390,7 +588,52 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
                 {fieldErrors.date}
               </span>
             )}
-          </label>
+          </div>
+
+          {/* Payment Method (Optional) */}
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-body text-label-sm text-on-surface-variant">
+              Payment method (optional)
+            </span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Payment method">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setPaymentMethod('')}
+                aria-pressed={paymentMethod === ''}
+                className={`px-3 py-1.5 rounded border font-body text-label-sm transition-colors cursor-pointer disabled:opacity-60 ${
+                  paymentMethod === ''
+                    ? isIncome
+                      ? 'border-success bg-success-container text-on-success-container'
+                      : 'border-primary bg-primary-95 text-primary'
+                    : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                None
+              </button>
+              {ALLOWED_PAYMENT_METHODS.map((pm) => {
+                const active = paymentMethod === pm;
+                return (
+                  <button
+                    key={pm}
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setPaymentMethod(pm)}
+                    aria-pressed={active}
+                    className={`px-3 py-1.5 rounded border font-body text-label-sm transition-colors cursor-pointer disabled:opacity-60 ${
+                      active
+                        ? isIncome
+                          ? 'border-success bg-success-container text-on-success-container'
+                          : 'border-primary bg-primary-95 text-primary'
+                        : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {PAYMENT_METHOD_META[pm].label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Optional Note */}
           <label className="flex flex-col gap-gutter-xs">
@@ -439,12 +682,24 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
             <button
               type="button"
-              onClick={() => onNavigate('overview')}
+              onClick={handleBack}
               disabled={saving}
               className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg transition-colors duration-150 hover:bg-primary-95 cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
+            {!isEditing && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  void persistEntry(true);
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-lg transition-colors duration-150 hover:bg-primary-90 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                Save & add another
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving}
@@ -454,7 +709,13 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
                   : 'bg-primary hover:bg-primary-container focus-visible:ring-primary'
               }`}
             >
-              {saving ? 'Saving…' : isIncome ? 'Save income' : 'Save expense'}
+              {saving
+                ? 'Saving…'
+                : isEditing
+                ? 'Save changes'
+                : isIncome
+                ? 'Save income'
+                : 'Save expense'}
             </button>
           </div>
         </form>

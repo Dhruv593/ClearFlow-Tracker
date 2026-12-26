@@ -6,6 +6,7 @@ interface BudgetProgressRowProps {
   spent: number;
   limit: number;
   currency?: CurrencyCode;
+  onClick?: () => void;
 }
 
 export function BudgetProgressRow({
@@ -13,6 +14,7 @@ export function BudgetProgressRow({
   spent,
   limit,
   currency = 'INR',
+  onClick,
 }: BudgetProgressRowProps) {
   const safeLimit = limit > 0 ? limit : 1;
   const pct = Math.round((spent / safeLimit) * 100);
@@ -28,13 +30,15 @@ export function BudgetProgressRow({
 
   const barColor = isOver ? 'bg-error' : isWarning ? 'bg-warning' : 'bg-primary';
 
-  return (
-    <div className="flex flex-col gap-1.5">
+  const content = (
+    <>
       <div className="flex items-center justify-between gap-gutter-sm">
         <span className="font-body text-label-sm sm:text-label-lg text-on-surface truncate">
           {name}
         </span>
-        <span className={`font-body text-body-sm tabular-nums whitespace-nowrap shrink-0 ${valueColor}`}>
+        <span
+          className={`font-body text-body-sm tabular-nums whitespace-nowrap shrink-0 ${valueColor}`}
+        >
           {formatCurrency(spent, false, currency)} / {formatCurrency(limit, false, currency)}
         </span>
       </div>
@@ -44,6 +48,20 @@ export function BudgetProgressRow({
           style={{ width: `${clampedWidth}%` }}
         />
       </div>
-    </div>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full flex flex-col gap-1.5 text-left rounded p-1.5 -m-1.5 hover:bg-surface-container-low transition-colors cursor-pointer"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className="flex flex-col gap-1.5">{content}</div>;
 }

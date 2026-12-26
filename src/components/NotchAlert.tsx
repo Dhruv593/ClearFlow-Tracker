@@ -56,6 +56,20 @@ export function NotchAlert() {
           )}
         </div>
 
+        {alert.action && (
+          <button
+            type="button"
+            onClick={() => {
+              const fn = alert.action?.onClick;
+              dismissAlert();
+              if (fn) void fn();
+            }}
+            className="px-2.5 py-1 rounded-full bg-primary-95 text-primary hover:bg-primary-90 font-body text-[12px] font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            {alert.action.label}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={dismissAlert}

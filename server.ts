@@ -7,8 +7,17 @@ import { handleFinanceChatStream } from './server/financeChatHandler.ts';
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   const isProd = process.env.NODE_ENV === 'production';
   const port = Number(process.env.PORT) || 3000;
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
 
   app.use(express.json({ limit: '128kb' }));
 

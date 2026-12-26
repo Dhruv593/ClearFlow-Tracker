@@ -23,16 +23,37 @@ const MAX_QUESTION_LEN = 600;
 const MAX_HISTORY_TURNS = 4;
 const MAX_TURN_LEN = 900;
 const MAX_CONTEXT_CHARS = 12_000;
+const MAX_RAW_CONTEXT_CHARS = 40_000;
+
 const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
 const TOKEN_CACHE_MAX_ENTRIES = 200;
+
+const USER_RATE_WINDOW_MS = 60 * 1000;
+const USER_RATE_MAX_PER_MIN = 20;
+const IP_AUTH_WINDOW_MS = 60 * 1000;
+const IP_AUTH_MAX_PER_MIN = 30;
+const RATE_MAP_MAX_KEYS = 500;
 
 let cachedFirebaseApiKey: string | null | undefined;
 let cachedAiClient: { apiKey: string; client: GoogleGenAI } | null = null;
 const verifiedTokenCache = new Map<string, { uid: string; expiresAt: number }>();
+const userRateBuckets = new Map<string, number[]>();
+const ipAuthBuckets = new Map<string, number[]>();
+
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const MODEL_ID_PATTERN = /^[a-zA-Z0-9._-]{1,80}$/;
 
 function cleanEnv(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value.trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function getGeminiModel(): string {
+  const configured = cleanEnv(process.env.GEMINI_MODEL);
+  if (configured && MODEL_ID_PATTERN.test(configured)) {
+    return configured;
+  }
+  return DEFAULT_GEMINI_MODEL;
 }
 
 function getAiClient(apiKey: string): GoogleGenAI {
@@ -90,8 +111,63 @@ function getHeaderValue(
   return '';
 }
 
-function hashToken(token: string): string {
-  return crypto.createHash('sha256').update(token).digest('hex');
+function hashKey(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function getClientIpHash(headers: Record<string, string | string[] | undefined>): string {
+  const forwarded = getHeaderValue(headers, 'x-forwarded-for');
+  const firstIp = forwarded.split(',')[0]?.trim();
+  const realIp = getHeaderValue(headers, 'x-real-ip').trim();
+  const raw = firstIp || realIp || 'unknown';
+  return hashKey(raw);
+}
+
+function checkRateLimit(
+  buckets: Map<string, number[]>,
+  key: string,
+  windowMs: number,
+  maxRequests: number
+): boolean {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const recent = (buckets.get(key) ?? []).filter((ts) => ts > cutoff);
+
+  if (recent.length >= maxRequests) {
+    buckets.set(key, recent);
+    return false;
+  }
+
+  if (!buckets.has(key) && buckets.size >= RATE_MAP_MAX_KEYS) {
+    for (const [k, timestamps] of buckets) {
+      const alive = timestamps.filter((ts) => ts > cutoff);
+      if (alive.length === 0) {
+        buckets.delete(k);
+      } else {
+        buckets.set(k, alive);
+      }
+    }
+    if (buckets.size >= RATE_MAP_MAX_KEYS) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey) buckets.delete(oldestKey);
+    }
+  }
+
+  recent.push(now);
+  buckets.set(key, recent);
+  return true;
+}
+
+function purgeExpiredTokens(now: number): void {
+  for (const [key, entry] of verifiedTokenCache) {
+    if (entry.expiresAt <= now) {
+      verifiedTokenCache.delete(key);
+    }
+  }
+  if (verifiedTokenCache.size >= TOKEN_CACHE_MAX_ENTRIES) {
+    const oldestKey = verifiedTokenCache.keys().next().value;
+    if (oldestKey) verifiedTokenCache.delete(oldestKey);
+  }
 }
 
 async function verifyFirebaseIdToken(
@@ -109,12 +185,18 @@ async function verifyFirebaseIdToken(
 
   const apiKey = getFirebaseWebApiKey();
   if (!apiKey) {
-    return { ok: true, uid: 'unverified-runtime' };
+    // Fail closed: never allow unverified tokens when the server cannot validate sessions
+    return {
+      ok: false,
+      status: 503,
+      error: 'Sign-in verification is not configured on the server right now.',
+    };
   }
 
-  const tokenHash = hashToken(idToken);
+  const now = Date.now();
+  const tokenHash = hashKey(idToken);
   const cached = verifiedTokenCache.get(tokenHash);
-  if (cached && cached.expiresAt > Date.now()) {
+  if (cached && cached.expiresAt > now) {
     return { ok: true, uid: cached.uid };
   }
 
@@ -147,10 +229,9 @@ async function verifyFirebaseIdToken(
     }
 
     if (verifiedTokenCache.size >= TOKEN_CACHE_MAX_ENTRIES) {
-      const oldestKey = verifiedTokenCache.keys().next().value;
-      if (oldestKey) verifiedTokenCache.delete(oldestKey);
+      purgeExpiredTokens(now);
     }
-    verifiedTokenCache.set(tokenHash, { uid, expiresAt: Date.now() + TOKEN_CACHE_TTL_MS });
+    verifiedTokenCache.set(tokenHash, { uid, expiresAt: now + TOKEN_CACHE_TTL_MS });
 
     return { ok: true, uid };
   } catch {
@@ -182,6 +263,46 @@ function sanitizeHistory(raw: unknown): ChatHistoryTurn[] {
     turns.pop();
   }
   return turns;
+}
+
+function safeSerializeContext(context: unknown): { ok: true; value: string } | { ok: false } {
+  if (context === undefined || context === null) {
+    return { ok: true, value: '{}' };
+  }
+  if (typeof context !== 'object' || Array.isArray(context)) {
+    return { ok: false };
+  }
+
+  let serialized = '';
+  try {
+    serialized = JSON.stringify(context);
+  } catch {
+    return { ok: false };
+  }
+
+  if (serialized.length > MAX_RAW_CONTEXT_CHARS) {
+    return { ok: false };
+  }
+
+  // If over the target limit, structurally trim matchedTransactions instead of slicing mid-JSON
+  if (serialized.length > MAX_CONTEXT_CHARS) {
+    const copy = { ...(context as Record<string, unknown>) };
+    if (Array.isArray(copy.matchedTransactions)) {
+      const txs = [...copy.matchedTransactions];
+      while (txs.length > 0 && JSON.stringify({ ...copy, matchedTransactions: txs }).length > MAX_CONTEXT_CHARS) {
+        txs.pop();
+      }
+      copy.matchedTransactions = txs;
+    }
+    serialized = JSON.stringify(copy);
+    if (serialized.length > MAX_CONTEXT_CHARS) {
+      return { ok: false };
+    }
+  }
+
+  // Escape literal delimiter tags so merchant names/notes cannot break out of <financial_data>
+  const escaped = serialized.replace(/<\/?financial_data\s*>/gi, '');
+  return { ok: true, value: escaped };
 }
 
 function buildSystemInstruction(): string {
@@ -281,6 +402,18 @@ async function prepareChatRequest(params: {
     };
   }
 
+  // Throttle repeated auth verification requests per client IP
+  const ipHash = getClientIpHash(params.headers);
+  if (!checkRateLimit(ipAuthBuckets, ipHash, IP_AUTH_WINDOW_MS, IP_AUTH_MAX_PER_MIN)) {
+    return {
+      ok: false,
+      result: {
+        status: 429,
+        body: { error: 'Too many requests. Please wait a minute and try again.' },
+      },
+    };
+  }
+
   const authCheck = await verifyFirebaseIdToken(getHeaderValue(params.headers, 'authorization'));
   if (!authCheck.ok) {
     return {
@@ -289,7 +422,18 @@ async function prepareChatRequest(params: {
     };
   }
 
-  if (!params.body || typeof params.body !== 'object') {
+  // Per-account rate limit to prevent quota abuse
+  if (!checkRateLimit(userRateBuckets, authCheck.uid, USER_RATE_WINDOW_MS, USER_RATE_MAX_PER_MIN)) {
+    return {
+      ok: false,
+      result: {
+        status: 429,
+        body: { error: 'You are sending questions too quickly. Please wait a moment.' },
+      },
+    };
+  }
+
+  if (!params.body || typeof params.body !== 'object' || Array.isArray(params.body)) {
     return { ok: false, result: { status: 400, body: { error: 'Invalid request payload.' } } };
   }
 
@@ -317,18 +461,12 @@ async function prepareChatRequest(params: {
     };
   }
 
-  let contextString = '';
-  try {
-    contextString = JSON.stringify(context ?? {});
-  } catch {
+  const serializedContext = safeSerializeContext(context);
+  if (!serializedContext.ok) {
     return {
       ok: false,
-      result: { status: 400, body: { error: 'Invalid financial context payload.' } },
+      result: { status: 400, body: { error: 'Invalid or oversized financial context payload.' } },
     };
-  }
-
-  if (contextString.length > MAX_CONTEXT_CHARS) {
-    contextString = contextString.slice(0, MAX_CONTEXT_CHARS);
   }
 
   const safeHistory = sanitizeHistory(history);
@@ -346,7 +484,7 @@ async function prepareChatRequest(params: {
           type: 'text' as const,
           text: [
             '<financial_data>',
-            contextString,
+            serializedContext.value,
             '</financial_data>',
             '',
             `Question: ${cleanQuestion}`,
@@ -370,11 +508,12 @@ export async function handleFinanceChat(params: {
   }
 
   const { ai, conversationInput } = prepared.data;
+  const model = getGeminiModel();
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model,
         system_instruction: buildSystemInstruction(),
         input: conversationInput,
         generation_config: { thinking_level: 'minimal' },
@@ -429,11 +568,12 @@ export async function handleFinanceChatStream(
   }
 
   const { ai, conversationInput } = prepared.data;
+  const model = getGeminiModel();
   let wroteHeaders = false;
 
   try {
     const stream = await ai.interactions.create({
-      model: 'gemini-helium',
+      model,
       system_instruction: buildSystemInstruction(),
       input: conversationInput,
       generation_config: { thinking_level: 'minimal' },

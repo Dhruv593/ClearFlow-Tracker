@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
-  FileText,
   PiggyBank,
   Search,
-  Sparkles,
   TrendingUp,
   WalletCards,
 } from 'lucide-react';
@@ -15,11 +14,12 @@ import { BudgetProgressRow } from '../components/BudgetProgressRow';
 import { DailySpendingChart } from '../components/DailySpendingChart';
 import { TransactionTable } from '../components/TransactionTable';
 import { useFinance } from '../context/FinanceContext';
-import { RoutePath, TransactionType } from '../types/finance';
+import { CategoryIconName, RoutePath, Transaction, TransactionType } from '../types/finance';
 import {
   formatCurrency,
   getDailySpendingSeries,
   getMonthMeta,
+  getSafeToSpendToday,
 } from '../utils/format';
 
 interface SpendingOverviewPageProps {
@@ -34,6 +34,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
     stepMonth,
     categories,
     transactions,
+    recurringBills,
     profile,
     currency,
     dateFormat,
@@ -43,6 +44,9 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
     seeding,
     getCategorySpent,
     deleteTransaction,
+    logRecurringBill,
+    setEditingTransaction,
+    setTransactionsCategoryFilter,
     loadStarterWorkspace,
     clearError,
   } = useFinance();
@@ -95,6 +99,29 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
 
   const hasMoreRows = !hasActiveFilter && filteredTransactions.length > 6;
   const topCategories = categories.slice(0, 4);
+  const categoryIcons = useMemo(() => {
+    const map: Record<string, CategoryIconName> = {};
+    categories.forEach((c) => {
+      map[c.id] = c.icon;
+    });
+    return map;
+  }, [categories]);
+  const safeToSpend = useMemo(
+    () => getSafeToSpendToday(categories, transactions, selectedMonth),
+    [categories, transactions, selectedMonth]
+  );
+  const pendingBills = useMemo(
+    () => recurringBills.filter((b) => b.lastLoggedMonth !== selectedMonth),
+    [recurringBills, selectedMonth]
+  );
+  const handleEditTx = (tx: Transaction) => {
+    setEditingTransaction(tx);
+    onNavigate('add', tx.type);
+  };
+  const handleOpenCategory = (categoryId: string) => {
+    setTransactionsCategoryFilter(categoryId);
+    onNavigate('transactions');
+  };
   const canSeedStarter =
     !loadingCategories &&
     !loadingTransactions &&
@@ -135,22 +162,6 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <button
             type="button"
-            onClick={() => onNavigate('assistant')}
-            className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-lg transition-colors duration-150 hover:bg-primary-90 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            <span>Ask AI</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('statement')}
-            className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg transition-colors duration-150 hover:bg-primary-95 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileText className="w-4 h-4" aria-hidden="true" />
-            <span>Statement</span>
-          </button>
-          <button
-            type="button"
             onClick={() => onNavigate('add', 'expense')}
             className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
@@ -172,25 +183,6 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
       <div className="lg:hidden flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-2">
           <h1 className="font-headline text-headline-md text-on-surface truncate">Spending overview</h1>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('assistant')}
-              aria-label="Ask AI"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-sm hover:bg-primary-90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Ask AI</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('statement')}
-              aria-label="Statement"
-              className="inline-flex items-center justify-center p-1.5 rounded bg-surface-container-lowest text-primary border border-outline-variant hover:bg-primary-95 transition-colors shrink-0 cursor-pointer"
-            >
-              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
-          </div>
         </div>
         <div className="grid grid-cols-2 gap-gutter-sm">
           <button
@@ -310,6 +302,53 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
         </article>
       </section>
 
+      {/* Pending Recurring Bills Strip */}
+      {pendingBills.length > 0 && (
+        <section
+          aria-label="Pending recurring bills"
+          className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary-95 text-primary shrink-0">
+              <CalendarClock className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-body text-label-lg text-on-surface truncate">
+                {pendingBills.length}{' '}
+                {pendingBills.length === 1 ? 'recurring bill' : 'recurring bills'} pending for{' '}
+                {monthMeta.shortLabel}
+              </span>
+              <span className="font-body text-[12px] text-on-surface-variant truncate">
+                Next: {pendingBills[0].name} · {formatCurrency(pendingBills[0].amount, true, currency)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                void logRecurringBill(pendingBills[0]);
+              }}
+              className={`px-3 py-1.5 rounded font-body text-label-sm text-on-primary transition-colors cursor-pointer whitespace-nowrap ${
+                pendingBills[0].type === 'income'
+                  ? 'bg-success hover:opacity-90'
+                  : 'bg-primary hover:bg-primary-container'
+              }`}
+            >
+              {pendingBills[0].type === 'income' ? 'Log received' : 'Mark paid'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('budgets')}
+              className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:text-primary hover:border-primary/40 font-body text-label-sm transition-colors cursor-pointer whitespace-nowrap"
+            >
+              View all
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Daily Spending Chart */}
       <section aria-label="Daily spending chart">
         <DailySpendingChart
@@ -338,7 +377,17 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
 
           <article className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg">
             {loadingCategories ? (
-              <p className="font-body text-body-sm text-on-surface-variant">Loading limits…</p>
+              <div className="flex flex-col gap-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="flex flex-col gap-2 animate-pulse">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-3.5 w-24 bg-surface-container rounded" />
+                      <div className="h-3 w-20 bg-surface-container rounded" />
+                    </div>
+                    <div className="h-2 w-full bg-surface-container rounded-full" />
+                  </div>
+                ))}
+              </div>
             ) : topCategories.length === 0 ? (
               <div className="flex flex-col gap-2">
                 <p className="font-body text-body-sm text-on-surface-variant">
@@ -353,15 +402,34 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
                 </button>
               </div>
             ) : (
-              topCategories.map((cat) => (
-                <BudgetProgressRow
-                  key={cat.id}
-                  name={cat.name}
-                  spent={getCategorySpent(cat.id)}
-                  limit={cat.limit}
-                  currency={currency}
-                />
-              ))
+              <>
+                {topCategories.map((cat) => (
+                  <BudgetProgressRow
+                    key={cat.id}
+                    name={cat.name}
+                    spent={getCategorySpent(cat.id)}
+                    limit={cat.limit}
+                    currency={currency}
+                    onClick={() => handleOpenCategory(cat.id)}
+                  />
+                ))}
+                {safeToSpend && (
+                  <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-2">
+                    <span className="font-body text-label-sm text-on-surface-variant">
+                      Safe to spend today
+                    </span>
+                    <span
+                      className={`font-mono text-mono-sm tabular-nums ${
+                        safeToSpend.isOverBudget ? 'text-error' : 'text-success'
+                      }`}
+                    >
+                      {safeToSpend.isOverBudget
+                        ? 'Over budget'
+                        : formatCurrency(safeToSpend.perDay, false, currency)}
+                    </span>
+                  </div>
+                )}
+              </>
             )}
           </article>
         </div>
@@ -369,9 +437,21 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
         {/* Recent Transactions */}
         <div className="order-2 lg:order-1 lg:col-span-8 flex flex-col gap-gutter-sm lg:gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm lg:gap-gutter-md">
-            <h2 className="font-body text-title-md lg:text-title-lg text-on-surface">
-              Recent transactions
-            </h2>
+            <div className="flex items-center gap-3">
+              <h2 className="font-body text-title-md lg:text-title-lg text-on-surface">
+                Recent transactions
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setTransactionsCategoryFilter('all');
+                  onNavigate('transactions');
+                }}
+                className="text-primary font-body text-label-sm hover:underline cursor-pointer"
+              >
+                View all
+              </button>
+            </div>
 
             <div className="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
               <div
@@ -419,16 +499,27 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           </div>
 
           {loadingTransactions ? (
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl text-center">
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Loading transactions…
-              </p>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center justify-between gap-4 animate-pulse">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="w-8 h-8 rounded bg-surface-container shrink-0" />
+                    <div className="flex flex-col gap-1.5 flex-1">
+                      <div className="h-3.5 w-32 bg-surface-container rounded" />
+                      <div className="h-3 w-20 bg-surface-container rounded" />
+                    </div>
+                  </div>
+                  <div className="h-4 w-16 bg-surface-container rounded" />
+                </div>
+              ))}
             </div>
           ) : (
             <TransactionTable
               transactions={visibleTransactions}
               currency={currency}
               dateFormat={dateFormat}
+              categoryIcons={categoryIcons}
+              onEdit={handleEditTx}
               onDelete={(id) => {
                 void deleteTransaction(id);
               }}

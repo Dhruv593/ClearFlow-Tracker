@@ -3,7 +3,9 @@ import {
   BudgetCategory,
   MonthKey,
   NewCategoryInput,
+  NewRecurringBillInput,
   NewTransactionInput,
+  RecurringBill,
   Transaction,
   UpdateUserProfileInput,
   UserProfile,
@@ -59,7 +61,23 @@ export interface TransactionRepository {
   ): Unsubscribe;
   listByMonth(userId: string, month: MonthKey): Promise<Transaction[]>;
   create(userId: string, input: NewTransactionInput): Promise<Transaction>;
+  update(userId: string, transactionId: string, input: NewTransactionInput): Promise<Transaction>;
   remove(userId: string, transactionId: string): Promise<void>;
+}
+
+/**
+ * Provider-agnostic Recurring Bill contract.
+ */
+export interface RecurringBillRepository {
+  subscribeAll(
+    userId: string,
+    onData: (bills: RecurringBill[]) => void,
+    onError?: (error: Error) => void
+  ): Unsubscribe;
+  create(userId: string, input: NewRecurringBillInput): Promise<RecurringBill>;
+  update(userId: string, billId: string, input: NewRecurringBillInput): Promise<RecurringBill>;
+  markLoggedForMonth(userId: string, billId: string, month: MonthKey): Promise<void>;
+  remove(userId: string, billId: string): Promise<void>;
 }
 
 /**
@@ -71,5 +89,6 @@ export interface FinanceBackend {
   profiles: UserProfileRepository;
   categories: CategoryRepository;
   transactions: TransactionRepository;
+  recurringBills: RecurringBillRepository;
   seedStarterWorkspace(userId: string, targetMonth: MonthKey): Promise<void>;
 }

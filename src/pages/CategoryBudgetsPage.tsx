@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Plus } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { AddCategoryModal, EditLimitModal } from '../components/BudgetModals';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { RecurringBillsSection } from '../components/RecurringBillsSection';
 import { useFinance } from '../context/FinanceContext';
 import { BudgetCategory, RoutePath, TransactionType } from '../types/finance';
-import { formatCurrency, getMonthMeta } from '../utils/format';
+import { formatCurrency, getMonthMeta, getSafeToSpendToday } from '../utils/format';
 
 interface CategoryBudgetsPageProps {
   onNavigate: (route: RoutePath, txType?: TransactionType) => void;
@@ -14,15 +15,24 @@ interface CategoryBudgetsPageProps {
 export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
   const {
     selectedMonth,
+    stepMonth,
     categories,
+    transactions,
+    recurringBills,
     profile,
     currency,
     loadingCategories,
+    loadingBills,
     dataError,
     seeding,
     getCategorySpent,
     updateCategoryLimit,
     addCategory,
+    addRecurringBill,
+    updateRecurringBill,
+    deleteRecurringBill,
+    logRecurringBill,
+    setTransactionsCategoryFilter,
     loadStarterWorkspace,
     clearError,
   } = useFinance();
@@ -42,15 +52,38 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
     };
   }, [categories, getCategorySpent]);
 
+  const safeToSpend = useMemo(
+    () => getSafeToSpendToday(categories, transactions, selectedMonth),
+    [categories, transactions, selectedMonth]
+  );
+
   return (
     <AppShell activeRoute="budgets" onNavigate={onNavigate}>
       {/* Desktop Page Header */}
       <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md">
-        <div className="flex items-baseline gap-gutter-md">
+        <div className="flex flex-wrap items-center gap-gutter-md">
           <h1 className="font-headline text-headline-lg text-on-surface">Category budgets</h1>
-          <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-            {monthMeta.label}
-          </span>
+          <div className="inline-flex items-center gap-1 bg-surface-container-lowest border border-outline-variant rounded px-1.5 py-1">
+            <button
+              type="button"
+              onClick={() => stepMonth(-1)}
+              aria-label="Previous month"
+              className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <span className="font-body text-label-sm text-on-surface tabular-nums px-1.5 min-w-[106px] text-center">
+              {monthMeta.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => stepMonth(1)}
+              aria-label="Next month"
+              className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <button
@@ -94,52 +127,72 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
       {/* Overall Budget Strip */}
       <section
         aria-label="Overall budget"
-        className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg grid grid-cols-3 gap-gutter-sm lg:gap-gutter-lg"
+        className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
       >
-        <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
-          <span className="font-body text-label-sm text-on-surface-variant">
-            <span className="sm:hidden">Limit</span>
-            <span className="hidden sm:inline">Total monthly limit</span>
-          </span>
-          <span className="font-headline text-title-md sm:text-headline-md text-on-surface tabular-nums truncate">
-            <span className="sm:hidden">{formatCurrency(totals.limit, false, currency)}</span>
-            <span className="hidden sm:inline">{formatCurrency(totals.limit, true, currency)}</span>
-          </span>
+        <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-lg">
+          <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
+            <span className="font-body text-label-sm text-on-surface-variant">
+              <span className="sm:hidden">Limit</span>
+              <span className="hidden sm:inline">Total monthly limit</span>
+            </span>
+            <span className="font-headline text-title-md sm:text-headline-md text-on-surface tabular-nums truncate">
+              <span className="sm:hidden">{formatCurrency(totals.limit, false, currency)}</span>
+              <span className="hidden sm:inline">{formatCurrency(totals.limit, true, currency)}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
+            <span className="font-body text-label-sm text-on-surface-variant">
+              <span className="sm:hidden">Spent</span>
+              <span className="hidden sm:inline">Spent so far</span>
+            </span>
+            <span className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums truncate">
+              <span className="sm:hidden">{formatCurrency(totals.spent, false, currency)}</span>
+              <span className="hidden sm:inline">{formatCurrency(totals.spent, true, currency)}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
+            <span className="font-body text-label-sm text-on-surface-variant">
+              <span className="sm:hidden">Left</span>
+              <span className="hidden sm:inline">Remaining</span>
+            </span>
+            <span
+              className={`font-headline text-title-md sm:text-headline-md tabular-nums truncate ${
+                totals.remaining < 0 ? 'text-error' : 'text-success'
+              }`}
+            >
+              <span className="sm:hidden">
+                {totals.remaining < 0
+                  ? `-${formatCurrency(Math.abs(totals.remaining), false, currency)}`
+                  : formatCurrency(totals.remaining, false, currency)}
+              </span>
+              <span className="hidden sm:inline">
+                {totals.remaining < 0
+                  ? `-${formatCurrency(Math.abs(totals.remaining), true, currency)}`
+                  : formatCurrency(totals.remaining, true, currency)}
+              </span>
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
-          <span className="font-body text-label-sm text-on-surface-variant">
-            <span className="sm:hidden">Spent</span>
-            <span className="hidden sm:inline">Spent so far</span>
-          </span>
-          <span className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums truncate">
-            <span className="sm:hidden">{formatCurrency(totals.spent, false, currency)}</span>
-            <span className="hidden sm:inline">{formatCurrency(totals.spent, true, currency)}</span>
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
-          <span className="font-body text-label-sm text-on-surface-variant">
-            <span className="sm:hidden">Left</span>
-            <span className="hidden sm:inline">Remaining</span>
-          </span>
-          <span
-            className={`font-headline text-title-md sm:text-headline-md tabular-nums truncate ${
-              totals.remaining < 0 ? 'text-error' : 'text-success'
-            }`}
-          >
-            <span className="sm:hidden">
-              {totals.remaining < 0
-                ? `-${formatCurrency(Math.abs(totals.remaining), false, currency)}`
-                : formatCurrency(totals.remaining, false, currency)}
+        {safeToSpend && (
+          <div className="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
+            <span className="font-body text-label-sm text-on-surface-variant">
+              Safe to spend today ({safeToSpend.daysLeft}{' '}
+              {safeToSpend.daysLeft === 1 ? 'day' : 'days'} left in month)
             </span>
-            <span className="hidden sm:inline">
-              {totals.remaining < 0
-                ? `-${formatCurrency(Math.abs(totals.remaining), true, currency)}`
-                : formatCurrency(totals.remaining, true, currency)}
+            <span
+              className={`font-mono text-mono-md tabular-nums ${
+                safeToSpend.isOverBudget ? 'text-error' : 'text-success'
+              }`}
+            >
+              {safeToSpend.isOverBudget
+                ? 'Over budget'
+                : `${formatCurrency(safeToSpend.perDay, false, currency)} / day`}
             </span>
-          </span>
-        </div>
+          </div>
+        )}
       </section>
 
       {/* Category Limits Header & Grid */}
@@ -159,8 +212,22 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
         </div>
 
         {loadingCategories ? (
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl text-center">
-            <p className="font-body text-body-sm text-on-surface-variant">Loading categories…</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-4 animate-pulse"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded bg-surface-container shrink-0" />
+                  <div className="flex flex-col gap-1.5 flex-1">
+                    <div className="h-4 w-28 bg-surface-container rounded" />
+                    <div className="h-3 w-36 bg-surface-container rounded" />
+                  </div>
+                </div>
+                <div className="h-2 w-full bg-surface-container rounded-full" />
+              </div>
+            ))}
           </div>
         ) : categories.length === 0 ? (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
@@ -259,19 +326,31 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
                     />
                   </div>
 
-                  <footer className="flex items-center justify-between pt-1 lg:pt-gutter-xs mt-auto">
+                  <footer className="flex items-center justify-between gap-2 pt-1 lg:pt-gutter-xs mt-auto">
                     <span className={`font-body text-body-sm tabular-nums ${footerColor}`}>
                       {isOver
                         ? `${formatCurrency(Math.abs(remaining), true, currency)} over limit`
                         : `${formatCurrency(Math.max(0, remaining), true, currency)} left`}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingCategory(cat)}
-                      className="text-primary font-body text-label-lg hover:underline cursor-pointer"
-                    >
-                      Edit limit
-                    </button>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTransactionsCategoryFilter(cat.id);
+                          onNavigate('transactions');
+                        }}
+                        className="text-on-surface-variant font-body text-label-sm hover:text-primary hover:underline cursor-pointer"
+                      >
+                        Entries
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingCategory(cat)}
+                        className="text-primary font-body text-label-lg hover:underline cursor-pointer"
+                      >
+                        Edit limit
+                      </button>
+                    </div>
                   </footer>
                 </article>
               );
@@ -279,6 +358,22 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
           </section>
         )}
       </div>
+
+      <RecurringBillsSection
+        bills={recurringBills}
+        loading={loadingBills}
+        categories={categories}
+        selectedMonth={selectedMonth}
+        currency={currency}
+        onAdd={async (input) => {
+          await addRecurringBill(input);
+        }}
+        onUpdate={async (id, input) => {
+          await updateRecurringBill(id, input);
+        }}
+        onDelete={deleteRecurringBill}
+        onLogForMonth={logRecurringBill}
+      />
 
       <EditLimitModal
         category={editingCategory}

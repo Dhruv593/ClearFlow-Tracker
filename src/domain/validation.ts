@@ -1,4 +1,4 @@
-import { BudgetIconName, CurrencyCode } from '../types/finance';
+import { BudgetIconName, CurrencyCode, PaymentMethod } from '../types/finance';
 
 /**
  * Validation constants synchronized verbatim with `firebase-blueprint.json`
@@ -17,11 +17,14 @@ export const VALIDATION_LIMITS = {
   OCCUPATION_MAX: 80,
   BIO_MAX: 200,
   CATEGORY_NAME_MAX: 48,
+  BILL_NAME_MAX: 80,
   MERCHANT_MAX: 120,
   NOTE_MAX: 240,
   MAX_AMOUNT: 100_000_000,
   MAX_INCOME_GOAL: 100_000_000,
   MAX_SORT_ORDER: 1000,
+  MIN_DUE_DAY: 1,
+  MAX_DUE_DAY: 31,
   MIN_YEAR: 2000,
   MAX_YEAR: 2100,
   ID_PATTERN: /^[a-zA-Z0-9_-]+$/,
@@ -50,6 +53,20 @@ export const ALLOWED_BUDGET_ICONS: readonly BudgetIconName[] = [
 ] as const;
 
 export const ALLOWED_CURRENCIES: readonly CurrencyCode[] = ['INR', 'USD', 'EUR', 'GBP'] as const;
+
+export const ALLOWED_PAYMENT_METHODS: readonly PaymentMethod[] = [
+  'upi',
+  'cash',
+  'card',
+  'bank',
+] as const;
+
+export const PAYMENT_METHOD_META: Record<PaymentMethod, { label: string }> = {
+  upi: { label: 'UPI' },
+  cash: { label: 'Cash' },
+  card: { label: 'Card' },
+  bank: { label: 'Bank' },
+};
 
 export const CURRENCY_META: Record<CurrencyCode, { symbol: string; label: string; locale: string }> = {
   INR: { symbol: '₹', label: 'INR — Indian Rupee', locale: 'en-IN' },
@@ -190,3 +207,22 @@ export function normalizeCurrency(value: unknown): CurrencyCode {
   }
   return 'INR';
 }
+
+export function normalizePaymentMethod(value: unknown): PaymentMethod | undefined {
+  if (typeof value === 'string' && (ALLOWED_PAYMENT_METHODS as readonly string[]).includes(value)) {
+    return value as PaymentMethod;
+  }
+  return undefined;
+}
+
+export function assertValidDueDay(value: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('Due day must be a number between 1 and 31.');
+  }
+  const rounded = Math.round(value);
+  if (rounded < VALIDATION_LIMITS.MIN_DUE_DAY || rounded > VALIDATION_LIMITS.MAX_DUE_DAY) {
+    throw new Error('Due day must be between 1 and 31.');
+  }
+  return rounded;
+}
+

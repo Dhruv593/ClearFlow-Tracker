@@ -1,5 +1,3 @@
-import { auth } from '../config/firebase';
-
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -9,45 +7,37 @@ export enum OperationType {
   WRITE = 'write',
 }
 
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
+function toFriendlyErrorMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  const lower = raw.toLowerCase();
+
+  if (lower.includes('the client is offline')) {
+    return 'You appear to be offline. Please check your internet connection and try again.';
+  }
+  if (lower.includes('permission-denied') || lower.includes('missing or insufficient permissions')) {
+    return 'You do not have permission to perform this action.';
+  }
+  if (lower.includes('unauthenticated')) {
+    return 'Please sign in again to continue.';
+  }
+  if (lower.includes('unavailable') || lower.includes('deadline-exceeded')) {
+    return 'Service is temporarily unavailable. Please try again in a moment.';
+  }
+  if (lower.includes('resource-exhausted')) {
+    return 'Too many requests right now. Please wait a moment and try again.';
+  }
+
+  return 'Unable to complete this request right now. Please try again.';
 }
 
+/**
+ * Normalize backend errors without leaking user emails, account IDs, provider
+ * metadata, or internal storage paths to browser logs or UI messages.
+ */
 export function handleFirestoreError(
   error: unknown,
-  operationType: OperationType,
-  path: string | null
+  _operationType: OperationType,
+  _path: string | null
 ): never {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
-    operationType,
-    path,
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  throw new Error(toFriendlyErrorMessage(error));
 }
