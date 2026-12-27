@@ -28,27 +28,27 @@ const MAX_RAW_CONTEXT_CHARS = 40_000;
 const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
 const TOKEN_CACHE_MAX_ENTRIES = 200;
 
-const USER_RATE_WINDOW_MS = 60 * 1000;
-const USER_RATE_MAX_PER_MIN = 20;
-const IP_AUTH_WINDOW_MS = 60 * 1000;
-const IP_AUTH_MAX_PER_MIN = 30;
+export const USER_RATE_WINDOW_MS = 60 * 1000;
+export const USER_RATE_MAX_PER_MIN = 20;
+export const IP_AUTH_WINDOW_MS = 60 * 1000;
+export const IP_AUTH_MAX_PER_MIN = 30;
 const RATE_MAP_MAX_KEYS = 500;
 
 let cachedFirebaseApiKey: string | null | undefined;
 let cachedAiClient: { apiKey: string; client: GoogleGenAI } | null = null;
 const verifiedTokenCache = new Map<string, { uid: string; expiresAt: number }>();
-const userRateBuckets = new Map<string, number[]>();
-const ipAuthBuckets = new Map<string, number[]>();
+export const userRateBuckets = new Map<string, number[]>();
+export const ipAuthBuckets = new Map<string, number[]>();
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MODEL_ID_PATTERN = /^[a-zA-Z0-9._-]{1,80}$/;
 
-function cleanEnv(value: unknown): string {
+export function cleanEnv(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value.trim().replace(/^["']|["']$/g, '').trim();
 }
 
-function getGeminiModel(): string {
+export function getGeminiModel(): string {
   const configured = cleanEnv(process.env.GEMINI_MODEL);
   if (configured && MODEL_ID_PATTERN.test(configured)) {
     return configured;
@@ -56,7 +56,7 @@ function getGeminiModel(): string {
   return DEFAULT_GEMINI_MODEL;
 }
 
-function getAiClient(apiKey: string): GoogleGenAI {
+export function getAiClient(apiKey: string): GoogleGenAI {
   if (cachedAiClient && cachedAiClient.apiKey === apiKey) {
     return cachedAiClient.client;
   }
@@ -98,7 +98,7 @@ function getFirebaseWebApiKey(): string | null {
   return null;
 }
 
-function getHeaderValue(
+export function getHeaderValue(
   headers: Record<string, string | string[] | undefined>,
   name: string
 ): string {
@@ -115,7 +115,7 @@ function hashKey(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function getClientIpHash(headers: Record<string, string | string[] | undefined>): string {
+export function getClientIpHash(headers: Record<string, string | string[] | undefined>): string {
   const forwarded = getHeaderValue(headers, 'x-forwarded-for');
   const firstIp = forwarded.split(',')[0]?.trim();
   const realIp = getHeaderValue(headers, 'x-real-ip').trim();
@@ -123,7 +123,7 @@ function getClientIpHash(headers: Record<string, string | string[] | undefined>)
   return hashKey(raw);
 }
 
-function checkRateLimit(
+export function checkRateLimit(
   buckets: Map<string, number[]>,
   key: string,
   windowMs: number,
@@ -170,7 +170,7 @@ function purgeExpiredTokens(now: number): void {
   }
 }
 
-async function verifyFirebaseIdToken(
+export async function verifyFirebaseIdToken(
   authHeader: string
 ): Promise<{ ok: true; uid: string } | { ok: false; status: number; error: string }> {
   const match = /^Bearer\s+([A-Za-z0-9._-]+)$/.exec(authHeader.trim());
@@ -322,13 +322,13 @@ function buildSystemInstruction(): string {
   ].join('\n');
 }
 
-function isRetryableError(err: unknown): boolean {
+export function isRetryableError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   const status = (err as { status?: number })?.status;
   return status === 503 || status === 500 || /timeout|ECONNRESET|temporarily unavailable/i.test(msg);
 }
 
-function mapGeminiError(err: unknown): HandlerResult {
+export function mapGeminiError(err: unknown): HandlerResult {
   const rawMessage = err instanceof Error ? err.message : String(err);
   const status = (err as { status?: number })?.status;
 

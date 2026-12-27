@@ -1,9 +1,12 @@
 import 'dotenv/config';
+import http from 'http';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { handleFinanceChatStream } from './server/financeChatHandler.ts';
+import { attachLiveTranscribeWebSocket } from './server/liveTranscribeWs.ts';
+import { handleParseVoiceEntry } from './server/parseVoiceEntryHandler.ts';
 
 async function startServer() {
   const app = express();
@@ -14,7 +17,7 @@ async function startServer() {
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     next();
   });
@@ -34,6 +37,15 @@ async function startServer() {
       },
       res
     );
+  });
+
+  app.post('/api/parse-voice-entry', async (req, res) => {
+    const result = await handleParseVoiceEntry({
+      method: req.method,
+      headers: req.headers,
+      body: req.body,
+    });
+    res.status(result.status).json(result.body);
   });
 
   if (!isProd) {
@@ -60,7 +72,10 @@ async function startServer() {
     }
   }
 
-  app.listen(port, '0.0.0.0', () => {
+  const server = http.createServer(app);
+  attachLiveTranscribeWebSocket(server);
+
+  server.listen(port, '0.0.0.0', () => {
     console.log(`Clearflow server running on http://0.0.0.0:${port}`);
   });
 }

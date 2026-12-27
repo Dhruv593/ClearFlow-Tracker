@@ -12,6 +12,7 @@ import {
 import { AppShell } from '../components/AppShell';
 import { BudgetProgressRow } from '../components/BudgetProgressRow';
 import { DailySpendingChart } from '../components/DailySpendingChart';
+import { OverviewVoiceHub } from '../components/OverviewVoiceHub';
 import { getBillDueStatus } from '../components/RecurringBillsSection';
 import { TransactionTable } from '../components/TransactionTable';
 import { useFinance } from '../context/FinanceContext';
@@ -574,6 +575,8 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           )}
         </div>
       </section>
+
+      <OverviewVoiceHub onNavigate={onNavigate} />
     </AppShell>
   );
 }
