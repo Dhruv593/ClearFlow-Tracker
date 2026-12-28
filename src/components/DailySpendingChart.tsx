@@ -93,10 +93,10 @@ export function DailySpendingChart({
                   onMouseLeave={() => setHoveredIdx(null)}
                   aria-label={`${point.shortLabel}: ${formatCurrency(point.amount, true, currency)}`}
                   aria-pressed={selectedIdx === idx}
-                  className="flex flex-col items-center h-full justify-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t"
+                  className="flex flex-col items-center h-full justify-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t-xs"
                 >
                   <div
-                    className={`w-full max-w-[32px] rounded-t transition-colors duration-150 ${getBarTone(point, idx)}`}
+                    className={`w-full max-w-[32px] rounded-t-xs transition-colors duration-150 ${getBarTone(point, idx)}`}
                     style={{ height: `${heightPct}%` }}
                   />
                 </button>
@@ -223,7 +223,7 @@ export function DailySpendingChart({
                 onMouseLeave={() => setHoveredIdx(null)}
                 aria-label={`${point.shortLabel}: ${formatCurrency(point.amount, true, currency)}`}
                 aria-pressed={selectedIdx === idx}
-                className={`relative z-10 flex flex-col items-center gap-1.5 h-full justify-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t ${
+                className={`relative z-10 flex flex-col items-center gap-1.5 h-full justify-end cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t-xs ${
                   isMonthView ? 'flex-1 min-w-0' : ''
                 }`}
               >
@@ -237,7 +237,7 @@ export function DailySpendingChart({
                   </span>
                 )}
                 <div
-                  className={`w-full rounded-t transition-colors duration-150 ${
+                  className={`w-full rounded-t-xs transition-colors duration-150 ${
                     isMonthView ? 'max-w-[20px]' : 'max-w-[28px] sm:max-w-[40px]'
                   } ${getBarTone(point, idx)}`}
                   style={{ height: `${heightPct}%` }}

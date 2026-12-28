@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   Search,
   X,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { MonthPicker } from '../components/MonthPicker';
 import { TransactionTable } from '../components/TransactionTable';
 import { useFinance } from '../context/FinanceContext';
 import { ALLOWED_PAYMENT_METHODS, PAYMENT_METHOD_META } from '../domain/validation';
@@ -30,6 +29,7 @@ type SortOption = 'newest' | 'oldest' | 'highest' | 'lowest';
 export function TransactionsPage({ onNavigate }: TransactionsPageProps) {
   const {
     selectedMonth,
+    setSelectedMonth,
     stepMonth,
     categories,
     transactions,
@@ -141,27 +141,11 @@ export function TransactionsPage({ onNavigate }: TransactionsPageProps) {
       <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-wrap items-center gap-gutter-md">
           <h1 className="font-headline text-headline-lg text-on-surface">Transactions</h1>
-          <div className="inline-flex items-center gap-1 bg-surface-container-lowest border border-outline-variant rounded px-1.5 py-1">
-            <button
-              type="button"
-              onClick={() => stepMonth(-1)}
-              aria-label="Previous month"
-              className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <span className="font-body text-label-sm text-on-surface tabular-nums px-1.5 min-w-[106px] text-center">
-              {monthMeta.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => stepMonth(1)}
-              aria-label="Next month"
-              className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+          <MonthPicker
+            value={selectedMonth}
+            onChange={setSelectedMonth}
+            onStep={stepMonth}
+          />
         </div>
 
         <button

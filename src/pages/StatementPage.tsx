@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowDownUp,
-  ChevronLeft,
-  ChevronRight,
   Download,
   FileDown,
   FileText,
@@ -13,6 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { MonthPicker } from '../components/MonthPicker';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
 import { RoutePath, TransactionType } from '../types/finance';
@@ -28,6 +27,7 @@ type LedgerFilter = 'all' | 'expense' | 'income';
 export function StatementPage({ onNavigate }: StatementPageProps) {
   const {
     selectedMonth,
+    setSelectedMonth,
     stepMonth,
     transactions,
     categories,
@@ -133,27 +133,11 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
 
         <div className="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
           {/* Month Switcher */}
-          <div className="inline-flex items-center gap-1 bg-surface-container-lowest border border-outline-variant rounded px-1.5 py-1">
-            <button
-              type="button"
-              onClick={() => stepMonth(-1)}
-              aria-label="Previous month"
-              className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <span className="font-body text-label-sm text-on-surface tabular-nums px-1.5 min-w-[100px] text-center whitespace-nowrap">
-              {monthMeta.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => stepMonth(1)}
-              aria-label="Next month"
-              className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+          <MonthPicker
+            value={selectedMonth}
+            onChange={setSelectedMonth}
+            onStep={stepMonth}
+          />
 
           <button
             type="button"

@@ -1,7 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -20,8 +18,8 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { useTheme } from '../context/ThemeContext';
 import { RoutePath, TransactionType } from '../types/finance';
-import { getMonthMeta } from '../utils/format';
 import { BrandMark } from './BrandMark';
+import { MonthPicker } from './MonthPicker';
 import { PWAInstallButton } from './PWAInstallButton';
 import { QuickJumpModal } from './QuickJumpModal';
 
@@ -39,13 +37,20 @@ const MONTH_SWITCHER_ROUTES = new Set<AppShellProps['activeRoute']>([
 ]);
 
 export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
-  const { selectedMonth, stepMonth, signOut, user, profile, currency, setEditingTransaction } =
-    useFinance();
+  const {
+    selectedMonth,
+    setSelectedMonth,
+    stepMonth,
+    signOut,
+    user,
+    profile,
+    currency,
+    setEditingTransaction,
+  } = useFinance();
   const { resolvedTheme, toggleTheme } = useTheme();
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
 
-  const monthMeta = getMonthMeta(selectedMonth);
   const displayName = profile?.displayName || user?.displayName || 'Personal account';
 
   const handleNavigate = (route: RoutePath, txType?: TransactionType) => {
@@ -234,27 +239,13 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           {showMobileMonthSwitcher && (
-            <div className="inline-flex items-center gap-0.5 bg-surface-container-low border border-outline-variant rounded px-1 py-0.5">
-              <button
-                type="button"
-                onClick={() => stepMonth(-1)}
-                aria-label="Previous month"
-                className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:text-primary cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <span className="font-body text-label-sm text-on-surface tabular-nums px-1 whitespace-nowrap">
-                {monthMeta.shortLabel}
-              </span>
-              <button
-                type="button"
-                onClick={() => stepMonth(1)}
-                aria-label="Next month"
-                className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:text-primary cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
+            <MonthPicker
+              value={selectedMonth}
+              onChange={setSelectedMonth}
+              onStep={stepMonth}
+              compact
+              align="right"
+            />
           )}
 
           <button

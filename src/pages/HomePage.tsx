@@ -1,181 +1,89 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown,
   ArrowRight,
+  CalendarClock,
+  Check,
   Download,
-  FileText,
+  FileSpreadsheet,
+  Globe,
+  Layers,
   Menu,
+  Mic,
+  Minus,
   PiggyBank,
+  ShieldCheck,
   Sparkles,
-  TrendingUp,
-  WalletCards,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
-import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useFinance } from '../context/FinanceContext';
-import { PUBLIC_HOME_PREVIEW } from '../data/seedData';
-import { useInView } from '../hooks/useInView';
 import { RoutePath } from '../types/finance';
 import { formatCurrency } from '../utils/format';
+import { HeroDashboardMock } from './home/HeroDashboardMock';
+import {
+  AI_PROMPTS_PREVIEW,
+  COMPARE_ROWS,
+  LANDING_NAV,
+  LandingSectionId,
+  MONTHLY_HISTORY_BARS,
+  RECURRING_BILLS_PREVIEW,
+  VOICE_DEMO_ITEMS,
+} from './home/homeData';
 
 interface HomePageProps {
   onNavigate: (route: RoutePath) => void;
 }
 
-type ChapterId = 'intro' | 'tracking' | 'budgets' | 'reports' | 'ask-ai' | 'start';
-type DemoFilter = 'all' | 'expense' | 'income';
-
-const CHAPTERS: ReadonlyArray<{ id: ChapterId; label: string }> = [
-  { id: 'intro', label: 'Intro' },
-  { id: 'tracking', label: 'Tracking' },
-  { id: 'budgets', label: 'Budgets' },
-  { id: 'reports', label: 'Reports' },
-  { id: 'ask-ai', label: 'Ask AI' },
-  { id: 'start', label: 'Start' },
-];
-
-const DEMO_TRANSACTIONS: ReadonlyArray<{
-  id: string;
-  merchant: string;
-  category: string;
-  payment: string;
-  date: string;
-  type: 'expense' | 'income';
-  amount: number;
-}> = [
-  {
-    id: 'demo-1',
-    merchant: 'Fresh Market',
-    category: 'Groceries',
-    payment: 'UPI',
-    date: '24/12',
-    type: 'expense',
-    amount: 1840,
-  },
-  {
-    id: 'demo-2',
-    merchant: 'Acme Payroll',
-    category: 'Salary',
-    payment: 'Bank',
-    date: '20/12',
-    type: 'income',
-    amount: 54200,
-  },
-  {
-    id: 'demo-3',
-    merchant: 'Roast & Co.',
-    category: 'Dining',
-    payment: 'Card',
-    date: '19/12',
-    type: 'expense',
-    amount: 460,
-  },
-  {
-    id: 'demo-4',
-    merchant: 'City Metro',
-    category: 'Transport',
-    payment: 'Cash',
-    date: '16/12',
-    type: 'expense',
-    amount: 950,
-  },
-];
-
-const REPORT_ROWS: ReadonlyArray<{
-  date: string;
-  merchant: string;
-  category: string;
-  type: 'in' | 'out';
-  amount: string;
-}> = [
-  { date: '24 Dec', merchant: 'Fresh Market', category: 'Groceries', type: 'out', amount: '1,840.00' },
-  { date: '20 Dec', merchant: 'Acme Payroll', category: 'Salary', type: 'in', amount: '54,200.00' },
-  { date: '19 Dec', merchant: 'Roast & Co.', category: 'Dining', type: 'out', amount: '460.00' },
-  { date: '16 Dec', merchant: 'City Metro', category: 'Transport', type: 'out', amount: '950.00' },
-];
-
-const AI_DEMO_PROMPTS: ReadonlyArray<{
-  id: string;
-  question: string;
-  answer: string;
-  highlight: string;
-  followUp: string;
-}> = [
-  {
-    id: 'compare',
-    question: 'December vs November?',
-    answer: 'Spending dropped ',
-    highlight: '8.4%',
-    followUp: ' this month.',
-  },
-  {
-    id: 'top-category',
-    question: 'Top spending category?',
-    answer: 'Housing leads at ',
-    highlight: '48%',
-    followUp: ' of expenses, followed by Groceries.',
-  },
-  {
-    id: 'savings',
-    question: 'Total saved in December?',
-    answer: 'You saved ',
-    highlight: '₹29,395',
-    followUp: ' net this month.',
-  },
-];
+const HERO_BACKDROP_URL = '/src/assets/images/clearflow_hero_landscape_1798476551918.jpg';
+const CTA_BACKDROP_URL = '/src/assets/images/clearflow_cta_landscape_1798476552243.jpg';
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const { user } = useFinance();
-  const [activeChapter, setActiveChapter] = useState<ChapterId>('intro');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [demoFilter, setDemoFilter] = useState<DemoFilter>('all');
+
+  // Interactive demo states
+  const [savingsTab, setSavingsTab] = useState<'overview' | 'budget' | 'reserve'>('overview');
+  const [activeVoiceLang, setActiveVoiceLang] = useState<'gu' | 'hi' | 'en'>('gu');
   const [diningLimit, setDiningLimit] = useState(3000);
-  const [activePromptId, setActivePromptId] = useState<string>(AI_DEMO_PROMPTS[0].id);
+  const [activeAiPromptId, setActiveAiPromptId] = useState(AI_PROMPTS_PREVIEW[0].id);
 
-  const trackingReveal = useInView<HTMLElement>(0.2);
-  const budgetsReveal = useInView<HTMLElement>(0.2);
-  const reportsReveal = useInView<HTMLElement>(0.2);
-  const askAiReveal = useInView<HTMLElement>(0.2);
-  const startReveal = useInView<HTMLElement>(0.2);
+  // Interactive savings calculator state
+  const [calcIncome, setCalcIncome] = useState(100000);
+  const [calcReservePct, setCalcReservePct] = useState(30);
+  const [calcCycle, setCalcCycle] = useState<'monthly' | 'yearly'>('monthly');
 
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const elements = CHAPTERS.map((c) => document.getElementById(c.id)).filter(
-      (el): el is HTMLElement => Boolean(el)
-    );
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) {
-          setActiveChapter(visible.target.id as ChapterId);
-        }
-      },
-      { threshold: [0.3, 0.5, 0.7] }
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
-  const filteredDemo = useMemo(
-    () => DEMO_TRANSACTIONS.filter((tx) => demoFilter === 'all' || tx.type === demoFilter),
-    [demoFilter]
+  const activeVoice = useMemo(
+    () => VOICE_DEMO_ITEMS.find((v) => v.id === activeVoiceLang) ?? VOICE_DEMO_ITEMS[0],
+    [activeVoiceLang]
   );
 
-  const maxDailyAmount = useMemo(
-    () => Math.max(1, ...PUBLIC_HOME_PREVIEW.dailySeries.map((pt) => pt.amount)),
-    []
+  const activeAiPrompt = useMemo(
+    () => AI_PROMPTS_PREVIEW.find((p) => p.id === activeAiPromptId) ?? AI_PROMPTS_PREVIEW[0],
+    [activeAiPromptId]
   );
 
-  const activePrompt = useMemo(
-    () => AI_DEMO_PROMPTS.find((item) => item.id === activePromptId) ?? AI_DEMO_PROMPTS[0],
-    [activePromptId]
-  );
+  const diningSpent = 2680;
+  const diningRatio = diningLimit > 0 ? diningSpent / diningLimit : 1;
+  const diningPct = Math.min(100, Math.round(diningRatio * 100));
+  const diningStatus =
+    diningSpent > diningLimit
+      ? { label: 'Over budget', cls: 'text-error' }
+      : diningRatio >= 0.85
+      ? { label: 'Near limit', cls: 'text-warning' }
+      : { label: 'On track', cls: 'text-success' };
+
+  const monthlyReserve = Math.round((calcIncome * calcReservePct) / 100);
+  const monthlySpendable = Math.max(0, calcIncome - monthlyReserve);
+  const displayedSaving = calcCycle === 'yearly' ? monthlyReserve * 12 : monthlyReserve;
+
+  const scrollToSection = (id: LandingSectionId) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -186,440 +94,452 @@ export function HomePage({ onNavigate }: HomePageProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
-  const diningSpent = 2680;
-  const diningRatio = diningLimit > 0 ? diningSpent / diningLimit : 1;
-  const diningPct = Math.min(100, Math.round(diningRatio * 100));
-  const diningStatus =
-    diningSpent > diningLimit
-      ? { label: 'Over budget', tone: 'text-error' }
-      : diningRatio >= 0.85
-      ? { label: 'Near limit', tone: 'text-warning' }
-      : { label: 'On track', tone: 'text-success' };
-
-  const scrollToSection = (id: ChapterId) => {
-    setMobileMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const primaryCtaAction = () => onNavigate(user ? 'overview' : 'login');
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface flex flex-col">
-      {/* Solid 3-Zone Top Bar with Mobile Hamburger */}
-      <header className="fixed top-0 inset-x-0 z-40 h-16 bg-surface-container-lowest border-b border-outline-variant/80 px-gutter-md sm:px-gutter-lg lg:px-page-margin">
+      {/* Sticky 3-Zone Top Bar */}
+      <header className="sticky top-0 z-40 h-16 bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/80 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1200px] h-full mx-auto flex items-center justify-between gap-8">
-          <BrandMark onClick={() => scrollToSection('intro')} />
+          <BrandMark onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
 
-          <nav aria-label="Home sections" className="hidden md:flex items-center gap-7">
-            {CHAPTERS.slice(1).map((chapter) => {
-              const active = activeChapter === chapter.id;
-              return (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  onClick={() => scrollToSection(chapter.id)}
-                  className={`font-body text-body-md whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer pb-0.5 border-b ${
-                    active
-                      ? 'text-primary border-primary'
-                      : 'text-on-surface-variant border-transparent hover:text-on-surface'
-                  }`}
-                >
-                  {chapter.label}
-                </button>
-              );
-            })}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
+            {LANDING_NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="font-body text-[14px] text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => onNavigate(user ? 'overview' : 'login')}
-              className="hidden md:inline-flex items-center justify-center px-5 py-2 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={primaryCtaAction}
+              className="hidden md:inline-flex items-center justify-center px-4 py-2 rounded bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {user ? 'Open app' : 'Log in'}
+              {user ? 'Open app' : 'Get started'}
             </button>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded text-on-surface hover:bg-surface-container-low cursor-pointer"
             >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <Menu className="w-5 h-5" aria-hidden="true" />
-              )}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Slide-Down Menu Drawer with Backdrop */}
         {mobileMenuOpen && (
-          <>
+          <nav
+            aria-label="Mobile navigation"
+            className="md:hidden absolute inset-x-0 top-16 bg-surface-container-lowest border-b border-outline-variant p-4 flex flex-col gap-1 shadow-lg"
+          >
+            {LANDING_NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="text-left px-3 py-2.5 rounded font-body text-body-md text-on-surface hover:bg-surface-container-low cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
             <button
               type="button"
-              aria-label="Close navigation menu"
-              onClick={() => setMobileMenuOpen(false)}
-              className="md:hidden fixed inset-0 top-16 z-30 bg-black/40 dark:bg-black/65 cursor-default"
-            />
-            <div
-              role="dialog"
-              aria-label="Navigation menu"
-              className="md:hidden relative z-40 -mx-gutter-md sm:-mx-gutter-lg bg-surface-container-lowest border-b border-outline-variant px-gutter-md sm:px-gutter-lg py-4 flex flex-col gap-1 motion-hero-in"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                primaryCtaAction();
+              }}
+              className="mt-2 px-4 py-2.5 rounded bg-primary text-on-primary font-body text-label-lg cursor-pointer"
             >
-              {CHAPTERS.slice(1).map((chapter) => {
-                const active = activeChapter === chapter.id;
-                return (
-                  <button
-                    key={chapter.id}
-                    type="button"
-                    onClick={() => scrollToSection(chapter.id)}
-                    className={`w-full text-left px-3 py-3 rounded font-body text-title-md transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-primary-95 text-primary'
-                        : 'text-on-surface hover:bg-surface-container-low'
-                    }`}
-                  >
-                    {chapter.label}
-                  </button>
-                );
-              })}
-              <div className="pt-3 mt-2 border-t border-outline-variant/80">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onNavigate(user ? 'overview' : 'login');
-                  }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer"
-                >
-                  <span>{user ? 'Open app' : 'Log in'}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </>
+              {user ? 'Open app' : 'Get started'}
+            </button>
+          </nav>
         )}
       </header>
 
-      {/* Subtle Desktop Chapter Rail */}
-      <nav
-        aria-label="Section progress"
-        className="hidden xl:flex fixed right-6 top-1/2 -translate-y-1/2 z-20 flex-col items-end gap-3.5"
-      >
-        {CHAPTERS.map((chapter) => {
-          const active = activeChapter === chapter.id;
-          const onDark = activeChapter === 'ask-ai';
-          return (
-            <button
-              key={chapter.id}
-              type="button"
-              onClick={() => scrollToSection(chapter.id)}
-              aria-label={`Go to ${chapter.label}`}
-              aria-current={active ? 'location' : undefined}
-              className="group flex items-center gap-2 cursor-pointer py-0.5"
-            >
-              <span
-                className={`block h-0.5 rounded-full transition-all duration-200 ${
-                  active
-                    ? onDark
-                      ? 'w-7 bg-on-primary'
-                      : 'w-7 bg-primary'
-                    : onDark
-                    ? 'w-3 bg-on-primary/40 group-hover:w-5'
-                    : 'w-3 bg-outline-variant group-hover:w-5'
-                }`}
-              />
-            </button>
-          );
-        })}
-      </nav>
-
-      <main className="flex-1 flex flex-col">
-        {/* =================================================================
-            CHAPTER 1: HERO (Full Screen — Flat Solid Surface, Infinite Bars + Line)
-            ================================================================= */}
+      <main className="flex-1">
+        {/* 1. Centered Editorial Hero with Full-Bleed Misty Scene Backdrop */}
         <section
-          id="intro"
-          className="relative min-h-[100dvh] w-full flex flex-col justify-between bg-surface-container-lowest border-b border-outline-variant/70 pt-20 pb-6 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-x-clip"
+          id="overview"
+          className="relative overflow-hidden px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-16 sm:pb-24"
         >
-          <div className="max-w-[1200px] w-full mx-auto my-auto flex flex-col items-center text-center gap-6">
-            <div className="motion-hero-in flex flex-col items-center gap-3 max-w-2xl">
-              <h1
-                className="font-headline font-semibold text-on-surface text-balance tracking-tight"
-                style={{ fontSize: 'clamp(2.25rem, 4.6vw, 3.75rem)', lineHeight: 1.06 }}
+          {/* Full-bleed edge-to-edge misty landscape fading softly into surface at top and bottom */}
+          <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
+            <img
+              src={HERO_BACKDROP_URL}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center opacity-70 dark:opacity-35"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-surface via-surface/75 via-[34%] to-surface/10" />
+            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-surface to-transparent" />
+          </div>
+
+          <div className="relative z-10 max-w-[1200px] mx-auto flex flex-col items-center text-center">
+            <button
+              type="button"
+              onClick={() => scrollToSection('voice')}
+              className="inline-flex items-center gap-2 font-body text-[13px] text-primary hover:underline mb-5 cursor-pointer"
+            >
+              <span>Voice entry in English, Hindi, and Gujarati</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+
+            <h1
+              className="font-headline font-semibold text-on-surface tracking-tight text-balance max-w-[760px]"
+              style={{ fontSize: 'clamp(2.4rem, 5.2vw, 4.15rem)', lineHeight: 1.06 }}
+            >
+              See where every rupee actually goes.
+            </h1>
+
+            <p className="mt-5 font-body text-[16px] sm:text-[18px] text-on-surface-variant max-w-[600px] leading-relaxed">
+              Personal expense tracking with monthly saving reserves, category budgets, and voice logging. Private to your Google account and ready offline.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={primaryCtaAction}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Money tracked clearly.
-              </h1>
-              <p className="font-body text-title-md font-normal text-on-surface-variant text-balance">
-                Track expenses, budgets, recurring bills, reports, and Ask AI.
-              </p>
+                <span>{user ? 'Open app' : 'Start free'}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('savings')}
+                className="inline-flex items-center justify-center px-6 py-3 rounded border border-outline-variant bg-surface-container-lowest/90 backdrop-blur-sm text-on-surface font-body text-label-lg hover:border-primary/40 hover:bg-surface-container-lowest transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Explore features
+              </button>
             </div>
 
-            <div className="motion-hero-in flex flex-col items-center gap-2.5 w-full sm:w-auto">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(user ? 'overview' : 'login')}
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>{user ? 'Open app' : 'Log in'}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <PWAInstallButton variant="compact" />
-              </div>
-              <p className="font-body text-[12px] text-on-surface-variant">
-                Private to your account · Free · Works offline
+            <p className="mt-3.5 font-body text-[12px] text-on-surface-variant">
+              Free personal workspace · No credit card · Syncs across devices
+            </p>
+
+            <div className="w-full mt-12 sm:mt-16">
+              <HeroDashboardMock />
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Split Feature 1 — Monthly Savings Reserve */}
+        <section id="savings" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
+          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-5 flex flex-col gap-5">
+              <span className="font-body text-[13px] font-medium text-success">
+                Monthly savings
+              </span>
+              <h2
+                className="font-headline font-semibold text-on-surface tracking-tight text-balance"
+                style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.65rem)', lineHeight: 1.12 }}
+              >
+                Save first. Spend what is left.
+              </h2>
+              <p className="font-body text-[15px] text-on-surface-variant leading-relaxed">
+                Enter your salary once and lock aside an initial monthly saving. Clearflow automatically calculates your spendable pool and rolls every unspent rupee straight into your total saved.
               </p>
+
+              <div className="flex flex-col gap-4 pt-2">
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-success-container text-on-success-container shrink-0 mt-0.5">
+                    <PiggyBank className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                      Initial reserve protected first
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-0.5">
+                      Set ₹30,000 aside from a ₹1,00,000 salary and track your spending strictly against the remaining ₹70,000.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-95 text-primary shrink-0 mt-0.5">
+                    <Layers className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                      Leftover joins total savings
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-0.5">
+                      Every day you stay under budget increases your real monthly saving total automatically.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Calm Static Snapshot Preview */}
-            <div className="w-full max-w-[920px] rounded-lg bg-surface border border-outline-variant p-4 sm:p-5 text-left">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="font-body text-label-sm text-on-surface-variant">
-                  December 2026
-                </span>
-                <span className="font-body text-[12px] text-on-surface-variant">
-                  Sample preview
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
-                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-body text-label-sm text-on-surface-variant">Income</span>
-                    <TrendingUp className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
-                  </div>
-                  <span className="font-headline text-headline-md text-on-surface tabular-nums">
-                    {formatCurrency(PUBLIC_HOME_PREVIEW.income, true)}
-                  </span>
-                </div>
-
-                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Expenses
-                    </span>
-                    <WalletCards className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                  </div>
-                  <span className="font-headline text-headline-md text-on-surface tabular-nums">
-                    {formatCurrency(PUBLIC_HOME_PREVIEW.expenses, true)}
-                  </span>
-                </div>
-
-                <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-body text-label-sm text-on-surface-variant">Savings</span>
-                    <PiggyBank className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                  </div>
-                  <span className="font-headline text-headline-md text-primary tabular-nums">
-                    {formatCurrency(PUBLIC_HOME_PREVIEW.savings, true)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="relative bg-surface-container-lowest border border-outline-variant/80 rounded-md p-3.5 sm:p-4 overflow-hidden">
-                <div className="relative h-24 sm:h-28 grid grid-cols-7 items-end gap-2 sm:gap-4">
-                  {PUBLIC_HOME_PREVIEW.dailySeries.map((pt) => {
-                    const heightPct = Math.max(16, Math.round((pt.amount / maxDailyAmount) * 100));
-                    return (
-                      <div
-                        key={pt.date}
-                        className="relative z-10 h-full flex flex-col justify-end items-center gap-1.5"
+            <div className="lg:col-span-7 flex flex-col gap-3">
+              <div className="bg-surface-container-lowest border border-outline-variant rounded p-5 sm:p-6 flex flex-col gap-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-sm bg-surface-container-low border border-outline-variant/70">
+                    {(['overview', 'budget', 'reserve'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setSavingsTab(tab)}
+                        className={`px-3 py-1 rounded-xs font-body text-[12px] capitalize transition-colors cursor-pointer ${
+                          savingsTab === tab
+                            ? 'bg-surface-container-lowest text-on-surface font-medium'
+                            : 'text-on-surface-variant hover:text-on-surface'
+                        }`}
                       >
-                        <div className="w-full max-w-[36px] flex-1 flex items-end">
-                          <div
-                            className={`w-full rounded-t transition-colors duration-150 ${
-                              pt.isToday ? 'bg-primary' : 'bg-primary-90'
-                            }`}
-                            style={{ height: `${heightPct}%` }}
-                          />
-                        </div>
-                        <span
-                          className={`font-body text-label-sm whitespace-nowrap tabular-nums ${
-                            pt.isToday ? 'text-primary font-medium' : 'text-on-surface-variant'
-                          }`}
-                        >
-                          <span className="sm:hidden">{pt.mobileLabel}</span>
-                          <span className="hidden sm:inline">{pt.shortLabel}</span>
-                        </span>
-                      </div>
-                    );
-                  })}
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="font-body text-[12px] text-on-surface-variant tabular-nums">
+                    December 2026
+                  </span>
                 </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <span className="font-body text-[12px] text-on-surface-variant">
+                      {savingsTab === 'reserve' ? 'Salary' : 'Initial reserve'}
+                    </span>
+                    <div className="font-headline text-[20px] sm:text-[24px] font-semibold text-on-surface tabular-nums mt-0.5">
+                      {savingsTab === 'reserve' ? '₹1,00,000' : '₹30,000'}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="font-body text-[12px] text-on-surface-variant">
+                      {savingsTab === 'budget' ? 'Spent so far' : 'Expenses'}
+                    </span>
+                    <div className="font-headline text-[20px] sm:text-[24px] font-semibold text-error tabular-nums mt-0.5">
+                      −₹24,805
+                    </div>
+                  </div>
+                  <div>
+                    <span className="font-body text-[12px] text-on-surface-variant">
+                      {savingsTab === 'budget' ? 'Budget left' : 'Total saved'}
+                    </span>
+                    <div className="font-headline text-[20px] sm:text-[24px] font-semibold text-success tabular-nums mt-0.5">
+                      {savingsTab === 'budget' ? '₹45,195' : '₹75,195'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Single clean horizontal split bar */}
+                <div className="flex flex-col gap-2">
+                  <div className="w-full h-3 rounded-full overflow-hidden flex bg-surface-container">
+                    <div className="h-full bg-success" style={{ width: '30%' }} />
+                    <div className="h-full bg-primary" style={{ width: '25%' }} />
+                    <div className="h-full bg-success/35" style={{ width: '45%' }} />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-body text-[12px] text-on-surface-variant tabular-nums">
+                    <span>Reserved 30% · Spent 25% · Unspent budget 45%</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col divide-y divide-outline-variant/50 font-body text-[13px] tabular-nums">
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-on-surface-variant">Monthly income</span>
+                    <span className="font-mono text-on-surface">₹1,00,000</span>
+                  </div>
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-on-surface-variant">Kept aside first</span>
+                    <span className="font-mono text-success">₹30,000</span>
+                  </div>
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-on-surface-variant">Spending budget remaining</span>
+                    <span className="font-mono text-primary">₹45,195</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-surface-container-lowest border border-outline-variant rounded px-4 py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-body text-[13px] font-medium text-on-surface">
+                    Reserve updated
+                  </div>
+                  <div className="font-body text-[12px] text-on-surface-variant truncate">
+                    ₹30,000 protected · ₹70,000 spendable budget
+                  </div>
+                </div>
+                <span className="font-mono text-[13px] font-semibold text-success tabular-nums shrink-0">
+                  +₹45,195 left
+                </span>
               </div>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => scrollToSection('tracking')}
-            aria-label="Scroll down"
-            className="self-center mt-3 inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant/80 text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
-          >
-            <ArrowDown className="w-4 h-4" aria-hidden="true" />
-          </button>
         </section>
 
-        {/* =================================================================
-            CHAPTER 2: DAILY TRACKING (Full Screen — Infinite Live Row Sweep)
-            ================================================================= */}
-        <section
-          id="tracking"
-          ref={trackingReveal.ref}
-          className="min-h-[100dvh] w-full flex items-center bg-surface-container-low border-b border-outline-variant/70 pt-24 pb-16 px-gutter-md sm:px-gutter-lg lg:px-page-margin"
-        >
-          <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div
-              className={`lg:col-span-5 flex flex-col gap-3 motion-reveal ${
-                trackingReveal.inView ? 'motion-reveal-in' : ''
-              }`}
-            >
-              <h2
-                className="font-headline font-semibold text-on-surface text-balance tracking-tight"
-                style={{ fontSize: 'clamp(2rem, 3.6vw, 3rem)', lineHeight: 1.1 }}
-              >
-                Track every entry.
-              </h2>
-              <p className="font-body text-title-md font-normal text-on-surface-variant">
-                Search, filter by UPI, Cash, Card, or Bank, edit anytime, and undo deletes.
-              </p>
-            </div>
-
-            <div className="lg:col-span-7">
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-outline-variant/80">
-                  <span className="font-body text-title-md text-on-surface">Ledger</span>
-                  <div
-                    role="group"
-                    aria-label="Filter transactions"
-                    className="inline-flex p-0.5 rounded bg-surface-container-low border border-outline-variant/70"
-                  >
-                    {(['all', 'expense', 'income'] as DemoFilter[]).map((f) => {
-                      const active = demoFilter === f;
-                      const label = f === 'all' ? 'All' : f === 'expense' ? 'Out' : 'In';
-                      return (
-                        <button
-                          key={f}
-                          type="button"
-                          onClick={() => setDemoFilter(f)}
-                          aria-pressed={active}
-                          className={`px-3 py-1 rounded-sm font-body text-label-sm transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-                            active
-                              ? 'bg-primary text-on-primary'
-                              : 'text-on-surface-variant hover:text-on-surface'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="divide-y divide-outline-variant/60">
-                  {filteredDemo.map((tx) => (
-                    <div
-                      key={`${demoFilter}-${tx.id}`}
-                      className="h-[72px] px-5 flex items-center justify-between gap-4 motion-hero-in"
+        {/* 3. Split Feature 2 — Voice Logging */}
+        <section id="voice" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
+          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="order-2 lg:order-1 lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded p-5 sm:p-6 flex flex-col gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-body text-[12px] text-on-surface-variant">
+                  Live voice draft preview
+                </span>
+                <div className="inline-flex items-center gap-0.5 p-0.5 rounded-sm bg-surface-container-low border border-outline-variant/70">
+                  {VOICE_DEMO_ITEMS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveVoiceLang(item.id)}
+                      className={`px-3 py-1 rounded-xs font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
+                        activeVoiceLang === item.id
+                          ? 'bg-surface-container-lowest text-primary font-medium'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
                     >
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="font-body text-body-md font-medium text-on-surface truncate">
-                          {tx.merchant}
-                        </span>
-                        <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                          {tx.category} · {tx.payment} · {tx.date}
-                        </span>
-                      </div>
-                      <span
-                        className={`font-mono text-mono-md tabular-nums whitespace-nowrap ${
-                          tx.type === 'income' ? 'text-success' : 'text-on-surface'
-                        }`}
-                      >
-                        {tx.type === 'income' ? '+' : '-'}
-                        {formatCurrency(tx.amount, true)}
-                      </span>
-                    </div>
+                      {item.label}
+                    </button>
                   ))}
                 </div>
               </div>
+
+              <div className="rounded bg-surface-container-low border border-outline-variant/70 px-4 py-3.5 flex items-center gap-3">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shrink-0">
+                  <Mic className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-body text-[11px] text-on-surface-variant">
+                    Spoken phrase ({activeVoice.label})
+                  </div>
+                  <div className="font-headline text-[16px] font-medium text-on-surface">
+                    “{activeVoice.spoken}”
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col divide-y divide-outline-variant/50">
+                {activeVoice.breakdown.map((row) => (
+                  <div key={row.field} className="py-2.5 flex items-center justify-between gap-3">
+                    <span className="font-body text-[13px] text-on-surface-variant">
+                      {row.field}
+                    </span>
+                    <div className="flex items-center gap-3 tabular-nums">
+                      <span className="font-mono text-[11px] text-on-surface-variant">
+                        from “{row.source}”
+                      </span>
+                      <span className="font-headline text-[13px] font-semibold text-on-surface min-w-[78px] text-right">
+                        {row.value}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded bg-surface-container-low/70 px-4 py-2.5 font-body text-[12px] text-on-surface-variant">
+                {activeVoice.note}
+              </div>
+            </div>
+
+            <div className="order-1 lg:order-2 lg:col-span-5 flex flex-col gap-5">
+              <span className="font-body text-[13px] font-medium text-primary">
+                Multilingual voice entry
+              </span>
+              <h2
+                className="font-headline font-semibold text-on-surface tracking-tight text-balance"
+                style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.65rem)', lineHeight: 1.12 }}
+              >
+                Speak naturally. Logged cleanly.
+              </h2>
+              <p className="font-body text-[15px] text-on-surface-variant leading-relaxed">
+                Tap the mic on Overview and say what you spent in English, Hindi, or Gujarati. Clearflow extracts the item, amount, category, and payment method into an editable draft before saving.
+              </p>
+
+              <div className="flex flex-col gap-4 pt-2">
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-95 text-primary shrink-0 mt-0.5">
+                    <Globe className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                      Understands everyday phrasing
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-0.5">
+                      Handles code-mixed speech like “petrol mate 500 rupee” without forcing English keywords.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-95 text-primary shrink-0 mt-0.5">
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                      Always confirm before saving
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-0.5">
+                      Review or tweak any amount, date, or category before committing to your ledger.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* =================================================================
-            CHAPTER 3: BUDGETS (Full Screen — Rotating Minimal Ring + Live Slider)
-            ================================================================= */}
-        <section
-          id="budgets"
-          ref={budgetsReveal.ref}
-          className="relative min-h-[100dvh] w-full flex items-center bg-surface-container-lowest border-b border-outline-variant/70 pt-24 pb-16 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-hidden"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 420 420"
-            className="pointer-events-none hidden lg:block absolute -left-24 top-1/2 -translate-y-1/2 w-[420px] h-[420px]"
-          >
-            <circle
-              cx="210"
-              cy="210"
-              r="188"
-              fill="none"
-              stroke="var(--color-primary-90)"
-              strokeWidth="1.5"
-              strokeDasharray="14 14"
-              className="motion-spin-slow"
-            />
-            <circle
-              cx="210"
-              cy="210"
-              r="142"
-              fill="none"
-              stroke="var(--color-outline-variant)"
-              strokeWidth="1"
-              strokeDasharray="6 18"
-              className="motion-spin-reverse"
-            />
-          </svg>
+        {/* 4. Centered Feature Panel — Budgets & Recurring Bills */}
+        <section id="budgets" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
+          <div className="max-w-[1120px] mx-auto flex flex-col items-center">
+            <span className="font-body text-[13px] font-medium text-primary mb-3">
+              Budgets & bills
+            </span>
+            <h2
+              className="font-headline font-semibold text-on-surface tracking-tight text-center text-balance max-w-[680px]"
+              style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.12 }}
+            >
+              Every category bounded. Kept crystal clear.
+            </h2>
+            <p className="mt-4 font-body text-[15px] text-on-surface-variant text-center max-w-[560px]">
+              Set realistic monthly limits per category and log recurring bills with a single click when they come due.
+            </p>
 
-          <div className="relative z-10 max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="order-2 lg:order-1 lg:col-span-7">
-              <div className="bg-surface border border-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
-                {PUBLIC_HOME_PREVIEW.limits.slice(0, 2).map((cat, idx) => {
-                  const pct = Math.min(100, Math.round((cat.spent / cat.limit) * 100));
-                  return (
-                    <div key={cat.id} className="flex flex-col gap-2">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-body text-title-md text-on-surface">{cat.name}</span>
-                        <span className="font-mono text-mono-md text-on-surface-variant tabular-nums">
-                          {formatCurrency(cat.spent, false)} / {formatCurrency(cat.limit, false)}
-                        </span>
-                      </div>
-                      <div className="relative w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
-                        <div
-                          className={`h-full rounded-full motion-fill ${
-                            budgetsReveal.inView ? 'motion-fill-in' : ''
-                          } ${pct >= 100 ? 'bg-warning' : 'bg-primary'}`}
-                          style={{
-                            width: `${pct}%`,
-                            transitionDelay: `${140 + idx * 100}ms`,
-                          }}
-                        />
-                      </div>
+            <div className="w-full mt-10 bg-surface-container-lowest border border-outline-variant rounded overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant">
+              {/* Left: Live Dining Budget Slider */}
+              <div className="p-6 sm:p-8 flex flex-col gap-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <div>
+                    <div className="font-headline text-[16px] font-semibold text-on-surface">
+                      Dining budget simulator
                     </div>
-                  );
-                })}
-
-                <div className="pt-5 border-t border-outline-variant/80 flex flex-col gap-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-body text-title-md text-on-surface">Dining</span>
-                    <span className="font-mono text-mono-md text-on-surface tabular-nums">
-                      {formatCurrency(diningSpent, false)} / {formatCurrency(diningLimit, false)}
-                    </span>
+                    <div className="font-body text-[13px] text-on-surface-variant tabular-nums">
+                      Spent ₹2,680 so far in December
+                    </div>
                   </div>
+                  <span className={`font-body text-[13px] font-medium ${diningStatus.cls}`}>
+                    {diningStatus.label}
+                  </span>
+                </div>
 
-                  <div className="relative w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
+                <div className="flex items-baseline justify-between gap-2 pt-2">
+                  <label htmlFor="landing-dining-slider" className="font-body text-[13px] text-on-surface-variant">
+                    Monthly limit
+                  </label>
+                  <span className="font-headline text-[26px] font-semibold text-on-surface tabular-nums">
+                    {formatCurrency(diningLimit, false, 'INR')}
+                  </span>
+                </div>
+
+                <input
+                  id="landing-dining-slider"
+                  type="range"
+                  min={1500}
+                  max={6000}
+                  step={250}
+                  value={diningLimit}
+                  onChange={(e) => setDiningLimit(Number(e.target.value))}
+                  className="w-full accent-primary cursor-pointer"
+                />
+
+                <div className="flex flex-col gap-2">
+                  <div className="w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-200 ${
                         diningSpent > diningLimit
@@ -631,435 +551,645 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       style={{ width: `${diningPct}%` }}
                     />
                   </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`font-body text-label-sm font-semibold ${diningStatus.tone}`}>
-                      {diningStatus.label}
-                    </span>
-                    <span className="font-body text-[12px] text-on-surface-variant">
-                      Drag to adjust limit
-                    </span>
-                  </div>
-
-                  <input
-                    type="range"
-                    min={2000}
-                    max={5000}
-                    step={100}
-                    value={diningLimit}
-                    onChange={(e) => setDiningLimit(Number(e.target.value))}
-                    aria-label="Dining budget limit"
-                    className="w-full accent-primary cursor-pointer"
-                  />
-
-                  <div className="flex items-center justify-between font-mono text-[12px] text-on-surface-variant tabular-nums -mt-1.5">
-                    <span>{formatCurrency(2000, false)}</span>
-                    <span>{formatCurrency(5000, false)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`order-1 lg:order-2 lg:col-span-5 flex flex-col gap-3 motion-reveal ${
-                budgetsReveal.inView ? 'motion-reveal-in' : ''
-              }`}
-            >
-              <h2
-                className="font-headline font-semibold text-on-surface text-balance tracking-tight"
-                style={{ fontSize: 'clamp(2rem, 3.6vw, 3rem)', lineHeight: 1.1 }}
-              >
-                Set clear limits.
-              </h2>
-              <p className="font-body text-title-md font-normal text-on-surface-variant">
-                Adjust monthly caps, track recurring bills, and see what’s safe to spend today.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* =================================================================
-            CHAPTER 4: REPORTS (Full Screen — Dedicated Bank-Style PDF & CSV)
-            ================================================================= */}
-        <section
-          id="reports"
-          ref={reportsReveal.ref}
-          className="relative min-h-[100dvh] w-full flex items-center bg-surface-container-low border-b border-outline-variant/70 pt-24 pb-16 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-hidden"
-        >
-          <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div
-              className={`lg:col-span-5 flex flex-col gap-3 motion-reveal ${
-                reportsReveal.inView ? 'motion-reveal-in' : ''
-              }`}
-            >
-              <h2
-                className="font-headline font-semibold text-on-surface text-balance tracking-tight"
-                style={{ fontSize: 'clamp(2rem, 3.6vw, 3rem)', lineHeight: 1.1 }}
-              >
-                Clean PDF reports.
-              </h2>
-              <p className="font-body text-title-md font-normal text-on-surface-variant">
-                Monthly statements and CSV exports.
-              </p>
-
-              <div className="pt-3 flex flex-col items-start gap-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(user ? 'statement' : 'login')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-label-lg hover:border-primary/40 hover:text-primary transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>{user ? 'View statements' : 'Sign in for statements'}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7">
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
-                <div className="flex items-start justify-between gap-4 pb-4 border-b border-on-surface">
-                  <div className="flex flex-col gap-1">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Statement of Account · INR
-                    </span>
-                    <span className="font-headline text-headline-lg text-on-surface">
-                      December 2026
-                    </span>
-                  </div>
-                  <FileText className="w-5 h-5 text-primary shrink-0 mt-1" aria-hidden="true" />
-                </div>
-
-                {/* Calm Totals Strip */}
-                <div className="grid grid-cols-3 gap-4 py-4 px-5 rounded bg-surface-container-low">
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Money in
-                    </span>
-                    <span className="font-headline text-title-md sm:text-headline-md text-success tabular-nums truncate">
-                      54,200
-                    </span>
-                  </div>
-                  <div className="relative z-10 flex flex-col gap-0.5 min-w-0">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Money out
-                    </span>
-                    <span className="font-headline text-title-md sm:text-headline-md text-on-surface tabular-nums truncate">
-                      24,805
-                    </span>
-                  </div>
-                  <div className="relative z-10 flex flex-col gap-0.5 min-w-0">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Net balance
-                    </span>
-                    <span className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums truncate">
-                      29,395
+                  <div className="flex items-center justify-between font-body text-[12px] text-on-surface-variant tabular-nums">
+                    <span>{diningPct}% used</span>
+                    <span>
+                      {diningSpent > diningLimit
+                        ? `Over by ${formatCurrency(diningSpent - diningLimit, false, 'INR')}`
+                        : `${formatCurrency(diningLimit - diningSpent, false, 'INR')} remaining`}
                     </span>
                   </div>
                 </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-outline-variant text-label-sm text-on-surface-variant font-body">
-                        <th className="py-2 pr-3 font-medium">Date</th>
-                        <th className="py-2 px-3 font-medium">Description</th>
-                        <th className="py-2 px-3 font-medium text-right whitespace-nowrap">
-                          Out (INR)
-                        </th>
-                        <th className="py-2 pl-3 font-medium text-right whitespace-nowrap">
-                          In (INR)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant/60 font-body text-body-sm">
-                      {REPORT_ROWS.map((row) => (
-                        <tr key={`${row.date}-${row.merchant}`}>
-                          <td className="py-3 pr-3 text-on-surface-variant whitespace-nowrap tabular-nums">
-                            {row.date}
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="text-on-surface font-medium">{row.merchant}</div>
-                            <div className="text-label-sm text-on-surface-variant">
-                              {row.category}
-                            </div>
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono tabular-nums text-on-surface whitespace-nowrap">
-                            {row.type === 'out' ? row.amount : '—'}
-                          </td>
-                          <td className="py-3 pl-3 text-right font-mono tabular-nums text-success whitespace-nowrap">
-                            {row.type === 'in' ? row.amount : '—'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* =================================================================
-            CHAPTER 5: ASK AI HIGHLIGHT (Full Screen — Flat Solid Cobalt Spotlight)
-            ================================================================= */}
-        <section
-          id="ask-ai"
-          ref={askAiReveal.ref}
-          className="relative min-h-[100dvh] w-full flex items-center bg-primary dark:bg-[#192858] text-on-primary dark:text-[#EEF2FF] pt-24 pb-16 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-hidden"
-        >
-          {/* Minimal infinite orbital rings (solid white hairline strokes, zero gradients) */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 680 680"
-            className="pointer-events-none hidden lg:block absolute -right-40 top-1/2 -translate-y-1/2 w-[680px] h-[680px]"
-          >
-            <circle
-              cx="340"
-              cy="340"
-              r="300"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeOpacity="0.14"
-              strokeWidth="1"
-              strokeDasharray="12 14"
-              className="motion-spin-slow"
-            />
-            <circle
-              cx="340"
-              cy="340"
-              r="225"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeOpacity="0.16"
-              strokeWidth="1"
-              className="motion-ring-breathe"
-            />
-            <circle
-              cx="340"
-              cy="340"
-              r="150"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeOpacity="0.12"
-              strokeWidth="1"
-              strokeDasharray="5 12"
-              className="motion-spin-reverse"
-            />
-          </svg>
-
-          <div className="relative z-10 max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div
-              className={`lg:col-span-5 flex flex-col gap-5 motion-reveal ${
-                askAiReveal.inView ? 'motion-reveal-in' : ''
-              }`}
-            >
-              <div className="flex flex-col gap-3">
-                <h2
-                  className="font-headline font-semibold text-on-primary text-balance tracking-tight"
-                  style={{ fontSize: 'clamp(2.15rem, 4vw, 3.25rem)', lineHeight: 1.08 }}
-                >
-                  Ask AI anything.
-                </h2>
-                <p className="font-body text-title-md font-normal text-on-primary-container dark:text-[#C5D2FF]">
-                  Plain answers from your own entries.
-                </p>
               </div>
 
-              <div className="flex flex-col gap-2 pt-1">
-                {AI_DEMO_PROMPTS.map((item) => {
-                  const selected = item.id === activePrompt.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActivePromptId(item.id)}
-                      aria-pressed={selected}
-                      className={`w-full text-left px-4 py-3 rounded-md font-body text-body-md transition-colors duration-150 cursor-pointer flex items-center justify-between gap-3 border ${
-                        selected
-                          ? 'bg-on-primary dark:bg-white text-primary dark:text-[#192858] border-on-primary dark:border-white font-medium'
-                          : 'bg-primary-10/20 dark:bg-white/5 text-on-primary dark:text-[#EEF2FF] border-on-primary/25 dark:border-white/20 hover:bg-on-primary/15 dark:hover:bg-white/10'
-                      }`}
-                    >
-                      <span>{item.question}</span>
-                      <ArrowRight
-                        className={`w-4 h-4 shrink-0 ${
-                          selected
-                            ? 'text-primary dark:text-[#192858]'
-                            : 'text-on-primary/70 dark:text-white/70'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(user ? 'assistant' : 'login')}
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded bg-on-primary dark:bg-white text-primary dark:text-[#192858] font-body text-label-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
-                  <span>{user ? 'Open Ask AI' : 'Sign in to try Ask AI'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Calm Interactive Chat Preview Card */}
-            <div className="lg:col-span-7">
-              <div className="relative bg-surface-container-lowest text-on-surface rounded-lg overflow-hidden border border-on-primary/20">
-                <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-outline-variant/80">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-95 text-primary shrink-0">
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <span className="font-body text-title-md text-on-surface">Ask AI</span>
-                  </div>
-                  <span className="font-body text-label-sm text-on-surface-variant whitespace-nowrap">
-                    Sample preview · Dec 2026
+              {/* Right: Recurring Bills Checklist */}
+              <div className="p-6 sm:p-8 flex flex-col gap-4 bg-surface-container-low/30">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-headline text-[16px] font-semibold text-on-surface">
+                    Recurring bills
+                  </span>
+                  <span className="font-body text-[12px] text-on-surface-variant">
+                    December 2026
                   </span>
                 </div>
-
-                <div
-                  key={activePrompt.id}
-                  className="p-6 sm:p-8 flex flex-col gap-5 motion-hero-in"
-                >
-                  <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary text-on-primary px-4 py-2.5 font-body text-body-md">
-                      {activePrompt.question}
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-95 text-primary shrink-0">
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <div className="flex-1 flex flex-col gap-3">
-                      <div className="rounded-2xl rounded-tl-sm bg-surface-container-low px-5 py-3.5 font-body text-body-md text-on-surface leading-relaxed">
-                        {activePrompt.answer}
-                        <strong className="font-semibold text-primary tabular-nums">
-                          {activePrompt.highlight}
-                        </strong>
-                        {activePrompt.followUp}
+                <div className="flex flex-col divide-y divide-outline-variant/60">
+                  {RECURRING_BILLS_PREVIEW.map((bill) => (
+                    <div key={bill.name} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-body text-[14px] font-medium text-on-surface">
+                          {bill.name}
+                        </div>
+                        <div className="font-body text-[12px] text-on-surface-variant">
+                          {bill.due} · {bill.status}
+                        </div>
                       </div>
+                      <span className="font-mono text-[13px] text-on-surface tabular-nums shrink-0">
+                        {formatCurrency(bill.amount, false, 'INR')}
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 pt-3 border-t border-outline-variant/70">
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Select another question to preview an answer.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(user ? 'assistant' : 'login')}
-                      className="font-body text-label-sm text-primary hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      {user ? 'Ask yours' : 'Sign in'}
-                    </button>
-                  </div>
+                  ))}
                 </div>
+              </div>
+            </div>
+
+            {/* 3-column crisp takeaways */}
+            <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-8 pt-10">
+              <div>
+                <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                  Custom categories & icons
+                </h3>
+                <p className="font-body text-[13px] text-on-surface-variant mt-1.5 leading-relaxed">
+                  Organize spending your way with flexible limits that update live across Overview and Budgets.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                  Safe-to-spend daily pace
+                </h3>
+                <p className="font-body text-[13px] text-on-surface-variant mt-1.5 leading-relaxed">
+                  See exactly how much you can comfortably spend today based on remaining budget and days left.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                  One-tap recurring logs
+                </h3>
+                <p className="font-body text-[13px] text-on-surface-variant mt-1.5 leading-relaxed">
+                  Never miss rent, internet, or subscriptions—log monthly bills without retyping amounts.
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* =================================================================
-            CHAPTER 6: CLOSING CTA (Full Screen — Clean White + Subtle Orbital Rings)
-            ================================================================= */}
-        <section
-          id="start"
-          ref={startReveal.ref}
-          className="relative min-h-[100dvh] w-full flex flex-col justify-between bg-surface-container-lowest text-on-surface pt-28 pb-8 px-gutter-md sm:px-gutter-lg lg:px-page-margin overflow-hidden"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 640 640"
-            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] sm:w-[680px] sm:h-[680px]"
-          >
-            <circle
-              cx="320"
-              cy="320"
-              r="290"
-              fill="none"
-              stroke="var(--color-primary-90)"
-              strokeWidth="1.5"
-              strokeDasharray="10 14"
-              className="motion-spin-slow"
-            />
-            <circle
-              cx="320"
-              cy="320"
-              r="210"
-              fill="none"
-              stroke="var(--color-outline-variant)"
-              strokeWidth="1"
-              className="motion-ring-breathe"
-            />
-            <circle
-              cx="320"
-              cy="320"
-              r="140"
-              fill="none"
-              stroke="var(--color-primary-90)"
-              strokeWidth="1"
-              strokeDasharray="4 10"
-              className="motion-spin-reverse"
-            />
-          </svg>
-
-          <div
-            className={`relative z-10 max-w-[720px] w-full mx-auto my-auto flex flex-col items-center text-center gap-5 motion-reveal ${
-              startReveal.inView ? 'motion-reveal-in' : ''
-            }`}
-          >
+        {/* 5. Asymmetric Bento Grid (2 + 3 + 2 matching Highseat) */}
+        <section id="features" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
+          <div className="max-w-[1120px] mx-auto flex flex-col items-center">
+            <span className="font-body text-[13px] font-medium text-primary mb-3">
+              Workspace
+            </span>
             <h2
-              className="font-headline font-semibold text-on-surface text-balance tracking-tight"
-              style={{ fontSize: 'clamp(2.4rem, 5vw, 4rem)', lineHeight: 1.06 }}
+              className="font-headline font-semibold text-on-surface tracking-tight text-center text-balance max-w-[680px]"
+              style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.12 }}
             >
-              Start clear today.
+              Budgets, statements, reports. On every account.
             </h2>
-            <p className="font-body text-title-md font-normal text-on-surface-variant">
-              Track, budget, report, and ask in one place.
+            <p className="mt-4 font-body text-[15px] text-on-surface-variant text-center max-w-[560px]">
+              Everything you need to track cashflow clearly without clutter or paywalls.
             </p>
 
-            <button
-              type="button"
-              onClick={() => onNavigate(user ? 'overview' : 'login')}
-              className="mt-2 inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>{user ? 'Open app' : 'Log in'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+            <div className="w-full mt-10 flex flex-col gap-5">
+              {/* Row 1: 2 Wide Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col gap-5">
+                  <div className="grid grid-cols-4 gap-2 items-end h-[120px] pt-4 px-2 rounded bg-surface-container-low/70">
+                    {[
+                      { label: 'Income', val: '₹100k', pct: 100, cls: 'bg-primary' },
+                      { label: 'Reserve', val: '₹30k', pct: 38, cls: 'bg-success' },
+                      { label: 'Spent', val: '₹24.8k', pct: 32, cls: 'bg-warning' },
+                      { label: 'Saved', val: '₹75.2k', pct: 76, cls: 'bg-primary/80' },
+                    ].map((step) => (
+                      <div key={step.label} className="flex flex-col items-center justify-end h-full gap-1.5 pb-2">
+                        <span className="font-mono text-[10px] text-on-surface tabular-nums">
+                          {step.val}
+                        </span>
+                        <div className={`w-full rounded-t-xs ${step.cls}`} style={{ height: `${step.pct}%` }} />
+                        <span className="font-body text-[11px] text-on-surface-variant">
+                          {step.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <h3 className="font-headline text-[16px] font-semibold text-on-surface">
+                      Monthly cashflow breakdown
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      See income split cleanly across initial reserve, spending, and total saved at a glance.
+                    </p>
+                  </div>
+                </article>
 
-          <footer className="relative z-10 max-w-[1200px] w-full mx-auto pt-6 border-t border-outline-variant/70 flex flex-col sm:flex-row items-center justify-between gap-4 font-body text-body-sm text-on-surface-variant">
-            <div className="flex items-center gap-3">
-              <span className="font-medium text-on-surface">Clearflow</span>
-              <span aria-hidden="true">·</span>
-              <span>Private · Works offline</span>
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col gap-5">
+                  <div className="h-[120px] rounded bg-surface-container-low/70 p-4 flex flex-col justify-center gap-2.5">
+                    <div className="flex items-center justify-between font-body text-[13px]">
+                      <span className="text-on-surface-variant">Supported currencies</span>
+                      <span className="font-mono text-on-surface">₹ · $ · € · £</span>
+                    </div>
+                    <div className="flex items-center justify-between font-body text-[13px]">
+                      <span className="text-on-surface-variant">Date formats</span>
+                      <span className="font-mono text-on-surface">DD/MM/YYYY</span>
+                    </div>
+                    <div className="flex items-center justify-between font-body text-[13px]">
+                      <span className="text-on-surface-variant">Appearance</span>
+                      <span className="font-mono text-on-surface">Light · Dark · System</span>
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="font-headline text-[16px] font-semibold text-on-surface">
+                      Built for your currency & format
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      Switch between INR, USD, EUR, or GBP and choose your preferred date style in Profile.
+                    </p>
+                  </div>
+                </article>
+              </div>
+
+              {/* Row 2: 3 Compact Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-5 flex flex-col gap-4">
+                  <div className="h-[116px] rounded bg-surface-container-low/70 p-3.5 flex flex-col justify-center gap-2 font-body text-[12px]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-on-surface">Fresh Market</span>
+                      <span className="font-mono text-on-surface-variant">UPI</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-on-surface">City Metro</span>
+                      <span className="font-mono text-on-surface-variant">Cash</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-on-surface">Roast & Co.</span>
+                      <span className="font-mono text-on-surface-variant">Card</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 font-headline text-[15px] font-semibold text-on-surface">
+                      <CalendarClock className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                      <span>Searchable ledger</span>
+                    </div>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      Filter by category, payment method, date, or type in seconds.
+                    </p>
+                  </div>
+                </article>
+
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-5 flex flex-col gap-4">
+                  <div className="h-[116px] rounded bg-surface-container-low/70 p-3.5 flex items-end gap-1.5">
+                    {[35, 58, 28, 72, 44, 88, 62].map((h, idx) => (
+                      <div
+                        key={idx}
+                        className={`flex-1 rounded-t-xs ${idx === 5 ? 'bg-primary' : 'bg-primary-90 dark:bg-primary/40'}`}
+                        style={{ height: `${h}%` }}
+                      />
+                    ))}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 font-headline text-[15px] font-semibold text-on-surface">
+                      <Download className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                      <span>Instant month picker</span>
+                    </div>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      Jump straight to any month or year across Overview, Budgets, and Statements.
+                    </p>
+                  </div>
+                </article>
+
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-5 flex flex-col gap-4">
+                  <div className="h-[116px] rounded bg-surface-container-low/70 p-3 flex flex-col justify-between gap-2">
+                    <div className="flex items-center gap-1 overflow-x-auto">
+                      {AI_PROMPTS_PREVIEW.map((p, idx) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setActiveAiPromptId(p.id)}
+                          className={`px-2 py-0.5 rounded-xs font-body text-[11px] whitespace-nowrap cursor-pointer transition-colors ${
+                            activeAiPromptId === p.id
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          Q{idx + 1}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="font-body text-[12px] text-on-surface leading-snug">
+                      {activeAiPrompt.answer}
+                      <strong className="font-semibold text-primary">{activeAiPrompt.metric}</strong>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 font-headline text-[15px] font-semibold text-on-surface">
+                      <Sparkles className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                      <span>Ask your finances</span>
+                    </div>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      Ask plain-language questions about your spending trends and savings.
+                    </p>
+                  </div>
+                </article>
+              </div>
+
+              {/* Row 3: 2 Wide Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col gap-5">
+                  <div className="rounded bg-surface-container-low/70 p-4 flex flex-col gap-2.5">
+                    {[
+                      { file: 'statement-2026-12.pdf', desc: 'Formatted monthly summary' },
+                      { file: 'transactions-2026-12.csv', desc: 'Full spreadsheet export' },
+                    ].map((item) => (
+                      <div
+                        key={item.file}
+                        className="flex items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant/70 rounded-sm px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono text-[12px] text-on-surface truncate">
+                            {item.file}
+                          </div>
+                          <div className="font-body text-[11px] text-on-surface-variant">
+                            {item.desc}
+                          </div>
+                        </div>
+                        <FileSpreadsheet className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <h3 className="font-headline text-[16px] font-semibold text-on-surface">
+                      PDF & CSV exports anytime
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      Generate clean monthly statements or download raw CSV backups whenever you need them.
+                    </p>
+                  </div>
+                </article>
+
+                <article className="bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col gap-5">
+                  <div className="h-[112px] rounded bg-surface-container-low/70 px-3 pt-4 pb-2 flex items-end gap-1.5">
+                    {MONTHLY_HISTORY_BARS.map((bar, idx) => (
+                      <div key={bar.month} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                        <div
+                          className={`w-full rounded-t-xs ${
+                            idx === MONTHLY_HISTORY_BARS.length - 1
+                              ? 'bg-primary'
+                              : 'bg-primary-90 dark:bg-primary/45'
+                          }`}
+                          style={{ height: `${bar.savedPct}%` }}
+                        />
+                        <span className="font-mono text-[9px] text-on-surface-variant">
+                          {bar.month[0]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 font-headline text-[16px] font-semibold text-on-surface">
+                      <WifiOff className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                      <span>Installable offline PWA</span>
+                    </div>
+                    <p className="font-body text-[13px] text-on-surface-variant mt-1">
+                      Install Clearflow on phone or desktop and keep full history synced smoothly across devices.
+                    </p>
+                  </div>
+                </article>
+              </div>
             </div>
-            <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-              {CHAPTERS.slice(1, 5).map((chapter) => (
+          </div>
+        </section>
+
+        {/* 6. Interactive Savings Planner (Highseat Pricing Slider Layout) */}
+        <section id="planner" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
+          <div className="max-w-[1000px] mx-auto flex flex-col items-center">
+            <span className="font-body text-[13px] font-medium text-primary mb-3">
+              Savings planner
+            </span>
+            <h2
+              className="font-headline font-semibold text-on-surface tracking-tight text-center text-balance"
+              style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.12 }}
+            >
+              Plan your reserve. Know your real budget.
+            </h2>
+            <p className="mt-4 font-body text-[15px] text-on-surface-variant text-center max-w-[560px]">
+              Slide your monthly income to preview how much stays protected versus available to spend.
+            </p>
+
+            <div className="w-full mt-10 bg-surface-container-lowest border border-outline-variant rounded overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant">
+              {/* Left: Slider */}
+              <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-headline text-[34px] sm:text-[40px] font-semibold text-on-surface tabular-nums tracking-tight">
+                      {formatCurrency(calcIncome, false, 'INR')}
+                    </span>
+                    <span className="font-body text-[14px] text-on-surface-variant">
+                      monthly income
+                    </span>
+                  </div>
+                  <p className="font-body text-[13px] text-on-surface-variant">
+                    Spendable budget: {formatCurrency(monthlySpendable, false, 'INR')} / month
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <input
+                    type="range"
+                    aria-label="Monthly income"
+                    min={20000}
+                    max={300000}
+                    step={5000}
+                    value={calcIncome}
+                    onChange={(e) => setCalcIncome(Number(e.target.value))}
+                    className="w-full accent-primary cursor-pointer"
+                  />
+                  <div className="flex justify-between font-mono text-[11px] text-on-surface-variant tabular-nums">
+                    <span>₹20k</span>
+                    <span>₹100k</span>
+                    <span>₹200k</span>
+                    <span>₹300k</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-body text-[12px] text-on-surface-variant mr-1">
+                    Save first:
+                  </span>
+                  {[10, 20, 30, 40].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setCalcReservePct(pct)}
+                      className={`px-3 py-1 rounded-sm font-mono text-[12px] border transition-colors cursor-pointer ${
+                        calcReservePct === pct
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right: Summary & CTA */}
+              <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-5 bg-surface-container-low/30">
+                <div className="inline-flex items-center gap-0.5 p-0.5 rounded-sm bg-surface-container border border-outline-variant/70">
+                  {(['monthly', 'yearly'] as const).map((cycle) => (
+                    <button
+                      key={cycle}
+                      type="button"
+                      onClick={() => setCalcCycle(cycle)}
+                      className={`px-3 py-1 rounded-xs font-body text-[12px] capitalize transition-colors cursor-pointer ${
+                        calcCycle === cycle
+                          ? 'bg-surface-container-lowest text-on-surface font-medium'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {cycle}
+                    </button>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="font-headline text-[36px] font-semibold text-on-surface tabular-nums leading-none">
+                    {formatCurrency(displayedSaving, false, 'INR')}
+                  </div>
+                  <div className="font-body text-[13px] text-on-surface-variant mt-2">
+                    protected {calcCycle === 'yearly' ? 'every year' : 'every month'} ({calcReservePct}% reserve)
+                  </div>
+                </div>
+
                 <button
-                  key={chapter.id}
                   type="button"
-                  onClick={() => scrollToSection(chapter.id)}
-                  className="hover:text-on-surface transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={primaryCtaAction}
+                  className="w-full py-3 px-5 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer"
                 >
-                  {chapter.label}
+                  {user ? 'Open my workspace' : 'Start tracking free'}
                 </button>
+
+                <span className="font-body text-[12px] text-on-surface-variant">
+                  Free forever · Private Google sign-in
+                </span>
+              </div>
+            </div>
+
+            <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 pt-8 font-body text-[13px] text-on-surface-variant">
+              {[
+                'Unlimited categories',
+                'Monthly saving reserve',
+                'English, Hindi & Gujarati voice',
+                'PDF & CSV statements',
+                'Recurring bill tracker',
+                'Offline-ready PWA',
+              ].map((perk) => (
+                <div key={perk} className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                  <span>{perk}</span>
+                </div>
               ))}
-              <button
-                type="button"
-                onClick={() => onNavigate(user ? 'overview' : 'login')}
-                className="text-primary hover:underline font-medium whitespace-nowrap shrink-0 cursor-pointer"
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Comparison Table (Highseat Highlighted Column Style) */}
+        <section id="compare" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
+          <div className="max-w-[1040px] mx-auto flex flex-col items-center">
+            <span className="font-body text-[13px] font-medium text-primary mb-3">
+              Compare
+            </span>
+            <h2
+              className="font-headline font-semibold text-on-surface tracking-tight text-center text-balance"
+              style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.12 }}
+            >
+              How Clearflow compares.
+            </h2>
+            <p className="mt-4 font-body text-[15px] text-on-surface-variant text-center max-w-[540px]">
+              Built specifically for clear personal cashflow—without manual spreadsheets or noisy bank feeds.
+            </p>
+
+            <div className="w-full mt-10 bg-surface-container-lowest border border-outline-variant rounded overflow-x-auto">
+              <table className="w-full min-w-[680px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-outline-variant">
+                    <th className="py-4 px-5 font-headline text-[13px] font-medium text-on-surface-variant w-[28%]">
+                      Capability
+                    </th>
+                    <th className="py-4 px-4 font-headline text-[14px] font-semibold text-primary bg-primary-95/70 text-center w-[18%]">
+                      Clearflow
+                    </th>
+                    <th className="py-4 px-4 font-headline text-[13px] font-medium text-on-surface text-center w-[18%]">
+                      Spreadsheets
+                    </th>
+                    <th className="py-4 px-4 font-headline text-[13px] font-medium text-on-surface text-center w-[18%]">
+                      Notes app
+                    </th>
+                    <th className="py-4 px-4 font-headline text-[13px] font-medium text-on-surface text-center w-[18%]">
+                      Bank apps
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/60 font-body text-[12px]">
+                  {COMPARE_ROWS.map((row) => (
+                    <tr key={row.feature}>
+                      <td className="py-3.5 px-5 font-medium text-on-surface">
+                        {row.feature}
+                      </td>
+                      {[
+                        { col: row.clearflow, isPrimary: true },
+                        { col: row.spreadsheets, isPrimary: false },
+                        { col: row.notes, isPrimary: false },
+                        { col: row.bankApps, isPrimary: false },
+                      ].map(({ col, isPrimary }, idx) => (
+                        <td
+                          key={idx}
+                          className={`py-3.5 px-3 text-center align-middle ${
+                            isPrimary ? 'bg-primary-95/50' : ''
+                          }`}
+                        >
+                          <div className="flex flex-col items-center gap-1">
+                            {col.ok ? (
+                              <Check
+                                className={`w-4 h-4 ${isPrimary ? 'text-primary' : 'text-success'}`}
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Minus className="w-4 h-4 text-on-surface-variant/60" aria-hidden="true" />
+                            )}
+                            <span
+                              className={
+                                isPrimary ? 'text-on-surface font-medium' : 'text-on-surface-variant'
+                              }
+                            >
+                              {col.text}
+                            </span>
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* 8. Scenic Framed Final CTA Banner */}
+        <section id="start" className="px-4 sm:px-6 lg:px-8 pt-6 pb-16 sm:pb-24">
+          <div className="relative max-w-[1120px] mx-auto rounded overflow-hidden border border-outline-variant/80 px-4 py-14 sm:py-20 bg-surface-container">
+            <img
+              src={CTA_BACKDROP_URL}
+              alt="Serene misty highland meadow and mountains"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-white/10 dark:bg-[#0F1117]/55 pointer-events-none"
+            />
+
+            <div className="relative z-10 max-w-[520px] mx-auto bg-surface-container-lowest/95 backdrop-blur-sm border border-outline-variant rounded p-7 sm:p-10 text-center flex flex-col items-center gap-4 shadow-[0_20px_50px_rgba(16,24,40,0.16)]">
+              <h2
+                className="font-headline font-semibold text-on-surface tracking-tight text-balance"
+                style={{ fontSize: 'clamp(1.65rem, 3vw, 2.25rem)', lineHeight: 1.15 }}
               >
-                {user ? 'Open app' : 'Log in'}
-              </button>
-            </nav>
-          </footer>
+                Start clear today. Own every month.
+              </h2>
+              <p className="font-body text-[14px] text-on-surface-variant max-w-[400px] leading-relaxed">
+                Sign in with Google, set your monthly saving reserve, and log your first entry in seconds.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={primaryCtaAction}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{user ? 'Open app' : 'Start free'}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('overview')}
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-label-lg hover:bg-surface-container-low transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Back to top
+                </button>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
+
+      {/* Clean 4-Column Footer with Oversized Cropped Brand Wordmark */}
+      <footer className="relative overflow-hidden border-t border-outline-variant/70 bg-surface-container-lowest px-4 sm:px-6 lg:px-8 pt-14 pb-0">
+        <div className="max-w-[1120px] mx-auto flex flex-col gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-4 flex flex-col gap-3">
+              <BrandMark onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+              <p className="font-body text-[13px] text-on-surface-variant max-w-[260px] leading-relaxed">
+                Personal expense tracking with monthly saving reserves, budgets, and voice logging.
+              </p>
+            </div>
+
+            <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-6 font-body text-[13px]">
+              <div className="flex flex-col gap-2.5">
+                <h3 className="font-headline font-semibold text-on-surface">Product</h3>
+                <button type="button" onClick={() => scrollToSection('savings')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Monthly savings
+                </button>
+                <button type="button" onClick={() => scrollToSection('voice')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Voice entry
+                </button>
+                <button type="button" onClick={() => scrollToSection('budgets')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Budgets
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <h3 className="font-headline font-semibold text-on-surface">Explore</h3>
+                <button type="button" onClick={() => scrollToSection('features')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Workspace
+                </button>
+                <button type="button" onClick={() => scrollToSection('planner')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Savings planner
+                </button>
+                <button type="button" onClick={() => scrollToSection('compare')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Compare
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <h3 className="font-headline font-semibold text-on-surface">App</h3>
+                <button type="button" onClick={() => onNavigate('overview')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Overview
+                </button>
+                <button type="button" onClick={() => onNavigate('transactions')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Transactions
+                </button>
+                <button type="button" onClick={() => onNavigate('statement')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Statements
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <h3 className="font-headline font-semibold text-on-surface">Account</h3>
+                <button type="button" onClick={primaryCtaAction} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  {user ? 'Open app' : 'Sign in'}
+                </button>
+                <button type="button" onClick={() => onNavigate('profile')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Preferences
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-outline-variant/60 flex flex-col sm:flex-row items-center justify-between gap-2 font-body text-[12px] text-on-surface-variant">
+            <span>© 2026 Clearflow. All rights reserved.</span>
+            <span>Private · Works offline · Export anytime</span>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="select-none pointer-events-none flex justify-center overflow-hidden leading-none -mt-3 sm:-mt-5"
+          >
+            <span
+              className="font-headline font-semibold tracking-[-0.045em] text-on-surface/[0.08] dark:text-on-surface/[0.09] whitespace-nowrap translate-y-[22%]"
+              style={{ fontSize: 'clamp(4.2rem, 18vw, 15.5rem)', lineHeight: 0.85 }}
+            >
+              Clearflow
+            </span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

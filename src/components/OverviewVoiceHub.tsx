@@ -754,7 +754,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
             aria-hidden="true"
           />
 
-          <div className="relative w-full lg:max-w-[420px] max-h-[90dvh] overflow-y-auto rounded-t-[28px] lg:rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-2xl p-5 sm:p-6 flex flex-col gap-5">
+          <div className="relative w-full lg:max-w-[420px] max-h-[90dvh] overflow-y-auto rounded-t-lg lg:rounded-lg bg-surface-container-lowest border border-outline-variant/80 shadow-2xl p-5 sm:p-6 flex flex-col gap-5">
             {/* Mobile drag handle */}
             <div
               className="lg:hidden w-9 h-1 rounded-full bg-outline-variant/80 mx-auto -mt-2"
