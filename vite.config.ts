@@ -12,7 +12,16 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: [
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+          'assets/aistudio/clearflow_favicon_16_2269f634.png',
+          'assets/aistudio/clearflow_favicon_32_51551e5b.png',
+          'assets/aistudio/clearflow_favicon_48_d5f17d6e.png',
+          'assets/aistudio/clearflow_favicon_128_c454255c.png',
+        ],
         manifest: {
           id: '/',
           name: 'Clearflow Expense Tracker',

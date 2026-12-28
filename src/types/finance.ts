@@ -60,6 +60,7 @@ export interface UserProfile {
   occupation?: string;
   bio?: string;
   monthlyIncomeGoal?: number;
+  monthlyInitialSaving?: number;
   seededSampleData: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -73,6 +74,7 @@ export interface UpdateUserProfileInput {
   occupation?: string;
   bio?: string;
   monthlyIncomeGoal?: number | null;
+  monthlyInitialSaving?: number | null;
 }
 
 export interface Transaction {

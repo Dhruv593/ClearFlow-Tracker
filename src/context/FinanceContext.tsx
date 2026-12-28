@@ -56,6 +56,7 @@ interface FinanceContextValue {
   signInWithGoogle: () => Promise<AuthUser>;
   signOut: () => Promise<void>;
   updateProfile: (input: UpdateUserProfileInput) => Promise<UserProfile>;
+  updateMonthlyInitialSaving: (amount: number | null) => Promise<void>;
   addTransaction: (input: NewTransactionInput) => Promise<Transaction>;
   updateTransaction: (id: string, input: NewTransactionInput) => Promise<Transaction>;
   deleteTransaction: (id: string) => Promise<void>;
@@ -263,6 +264,31 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       return updated;
     },
     [uid, showAlert]
+  );
+
+  const updateMonthlyInitialSaving = useCallback(
+    async (amount: number | null) => {
+      if (!uid) throw new Error('You must be signed in to update your saving reserve.');
+      setDataError(null);
+      const clean = amount !== null && amount > 0 ? Math.round(amount * 100) / 100 : null;
+      await financeBackend.profiles.updateMonthlyInitialSaving(uid, clean);
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              monthlyInitialSaving: clean ?? undefined,
+            }
+          : prev
+      );
+      showAlert({
+        tone: 'success',
+        title: clean ? 'Initial saving updated' : 'Initial saving cleared',
+        description: clean
+          ? `${formatCurrency(clean, false, currency)} set aside each month`
+          : 'Your full income is counted as spendable.',
+      });
+    },
+    [uid, currency, showAlert]
   );
 
   const addTransaction = useCallback(
@@ -555,6 +581,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
             occupation: profile.occupation ?? null,
             bio: profile.bio ?? null,
             monthlyIncomeGoal: profile.monthlyIncomeGoal ?? null,
+            monthlyInitialSaving: profile.monthlyInitialSaving ?? null,
             createdAt: profile.createdAt ?? null,
           }
         : null,
@@ -662,6 +689,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signOut,
       updateProfile,
+      updateMonthlyInitialSaving,
       addTransaction,
       updateTransaction,
       deleteTransaction,
@@ -700,6 +728,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signOut,
       updateProfile,
+      updateMonthlyInitialSaving,
       addTransaction,
       updateTransaction,
       deleteTransaction,

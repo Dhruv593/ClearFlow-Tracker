@@ -318,3 +318,76 @@ export function getSafeToSpendToday(
   };
 }
 
+export type MonthlySavingStatus =
+  | 'unset'
+  | 'no_income'
+  | 'healthy'
+  | 'shortfall'
+  | 'dipped'
+  | 'deficit';
+
+export interface MonthlySavingPlan {
+  status: MonthlySavingStatus;
+  totalIncome: number;
+  totalExpenses: number;
+  initialSaving: number;
+  effectiveInitial: number;
+  spendablePool: number;
+  remainingSpendable: number;
+  leftoverSpendable: number;
+  dippedFromInitial: number;
+  initialStillIntact: number;
+  shortfallForReserve: number;
+  totalSaved: number;
+  savingRatePct: number | null;
+}
+
+export function getMonthlySavingPlan(
+  totalIncome: number,
+  totalExpenses: number,
+  rawInitialSaving = 0
+): MonthlySavingPlan {
+  const income = Math.max(0, totalIncome);
+  const expenses = Math.max(0, totalExpenses);
+  const initialSaving = Math.max(0, Number.isFinite(rawInitialSaving) ? rawInitialSaving : 0);
+  const totalSaved = totalIncome - totalExpenses;
+  const savingRatePct = income > 0 ? Math.round((totalSaved / income) * 100) : null;
+
+  const effectiveInitial = Math.min(initialSaving, income);
+  const spendablePool = Math.max(0, income - initialSaving);
+  const remainingSpendable = spendablePool - expenses;
+  const leftoverSpendable = Math.max(0, remainingSpendable);
+  const dippedFromInitial =
+    expenses > spendablePool ? Math.min(effectiveInitial, expenses - spendablePool) : 0;
+  const initialStillIntact = Math.max(0, effectiveInitial - dippedFromInitial);
+  const shortfallForReserve = Math.max(0, initialSaving - income);
+
+  let status: MonthlySavingStatus = 'healthy';
+  if (initialSaving <= 0) {
+    status = 'unset';
+  } else if (income <= 0) {
+    status = 'no_income';
+  } else if (totalSaved < 0) {
+    status = 'deficit';
+  } else if (income < initialSaving) {
+    status = 'shortfall';
+  } else if (expenses > spendablePool) {
+    status = 'dipped';
+  }
+
+  return {
+    status,
+    totalIncome: income,
+    totalExpenses: expenses,
+    initialSaving,
+    effectiveInitial,
+    spendablePool,
+    remainingSpendable,
+    leftoverSpendable,
+    dippedFromInitial,
+    initialStillIntact,
+    shortfallForReserve,
+    totalSaved,
+    savingRatePct,
+  };
+}

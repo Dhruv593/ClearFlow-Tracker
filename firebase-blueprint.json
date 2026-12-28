@@ -66,6 +66,10 @@
           "type": "number",
           "description": "Optional monthly income target (0 to 100000000)."
         },
+        "monthlyInitialSaving": {
+          "type": "number",
+          "description": "Optional fixed amount kept aside as initial monthly saving before spendable budget (0 to 100000000)."
+        },
         "seededSampleData": {
           "type": "boolean",
           "description": "Flag tracking whether the user opted in to starter sample records."

@@ -82,6 +82,10 @@ function mapProfileDoc(data: Record<string, unknown>, uid: string): UserProfile 
       typeof data.monthlyIncomeGoal === 'number' && Number.isFinite(data.monthlyIncomeGoal)
         ? data.monthlyIncomeGoal
         : undefined,
+    monthlyInitialSaving:
+      typeof data.monthlyInitialSaving === 'number' && Number.isFinite(data.monthlyInitialSaving)
+        ? data.monthlyInitialSaving
+        : undefined,
     seededSampleData: Boolean(data.seededSampleData),
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
@@ -249,6 +253,15 @@ export class FirebaseUserProfileRepository implements UserProfileRepository {
       updatedAt: serverTimestamp(),
     };
 
+    if (input.monthlyInitialSaving !== undefined) {
+      const parsedInitial =
+        input.monthlyInitialSaving !== null
+          ? assertValidAmount(input.monthlyInitialSaving, true, 'Initial monthly saving')
+          : null;
+      updatePayload.monthlyInitialSaving =
+        parsedInitial !== null ? parsedInitial : deleteField();
+    }
+
     try {
       await updateDoc(ref, updatePayload);
       const snap = await getDoc(ref);
@@ -265,8 +278,27 @@ export class FirebaseUserProfileRepository implements UserProfileRepository {
         occupation: occupation || undefined,
         bio: bio || undefined,
         monthlyIncomeGoal: monthlyIncomeGoal ?? undefined,
+        monthlyInitialSaving:
+          typeof updatePayload.monthlyInitialSaving === 'number'
+            ? updatePayload.monthlyInitialSaving
+            : undefined,
         seededSampleData: false,
       };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+
+  async updateMonthlyInitialSaving(userId: string, amount: number | null): Promise<void> {
+    const cleanAmount =
+      amount !== null ? assertValidAmount(amount, true, 'Initial monthly saving') : null;
+    const path = `${USERS_COL}/${userId}`;
+    try {
+      await updateDoc(doc(db, USERS_COL, userId), {
+        monthlyInitialSaving:
+          cleanAmount !== null && cleanAmount > 0 ? cleanAmount : deleteField(),
+        updatedAt: serverTimestamp(),
+      });
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, path);
     }

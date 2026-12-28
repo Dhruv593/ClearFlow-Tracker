@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
 import { RoutePath } from '../types/finance';
@@ -60,9 +60,13 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
       <main className="flex-1 flex items-center justify-center p-gutter-md sm:p-gutter-lg">
         <article className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col items-center text-center gap-gutter-sm">
-            <span className="inline-flex items-center justify-center w-11 h-11 rounded bg-primary text-on-primary">
-              <Wallet className="w-6 h-6" aria-hidden="true" strokeWidth={1.9} />
-            </span>
+            <img
+              src="/assets/aistudio/clearflow_app_icon_primary_512_d8676ee5.png"
+              alt="Clearflow"
+              width={48}
+              height={48}
+              className="w-12 h-12 rounded-[10px] object-contain select-none"
+            />
             <h1 className="font-headline text-headline-md sm:text-headline-lg text-on-surface pt-gutter-xs">
               Log in to Clearflow
             </h1>

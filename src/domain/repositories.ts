@@ -33,6 +33,7 @@ export interface UserProfileRepository {
   ensureProfile(user: AuthUser): Promise<UserProfile>;
   getProfile(userId: string): Promise<UserProfile | null>;
   updateProfile(userId: string, input: UpdateUserProfileInput): Promise<UserProfile>;
+  updateMonthlyInitialSaving(userId: string, amount: number | null): Promise<void>;
   markSampleDataSeeded(userId: string): Promise<void>;
 }
 

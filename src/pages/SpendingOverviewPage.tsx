@@ -12,6 +12,7 @@ import {
 import { AppShell } from '../components/AppShell';
 import { BudgetProgressRow } from '../components/BudgetProgressRow';
 import { DailySpendingChart } from '../components/DailySpendingChart';
+import { MonthlySavingCard } from '../components/MonthlySavingCard';
 import { OverviewVoiceHub } from '../components/OverviewVoiceHub';
 import { getBillDueStatus } from '../components/RecurringBillsSection';
 import { TransactionTable } from '../components/TransactionTable';
@@ -309,6 +310,14 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           </p>
         </article>
       </section>
+
+      {/* Monthly Saving Plan (Initial Reserve + Spendable Pool + Total Saved) */}
+      <MonthlySavingCard
+        totalIncome={totalIncome}
+        totalExpenses={totalExpenses}
+        monthLabel={monthMeta.label}
+        loading={loadingTransactions}
+      />
 
       {/* Pending Recurring Bills Strip */}
       {pendingBills.length > 0 && (

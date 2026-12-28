@@ -111,6 +111,7 @@ service cloud.firestore {
         (!('occupation' in data) || (data.occupation is string && data.occupation.size() <= 80 && hasNoHtmlBrackets(data.occupation))) &&
         (!('bio' in data) || (data.bio is string && data.bio.size() <= 200 && hasNoHtmlBrackets(data.bio))) &&
         (!('monthlyIncomeGoal' in data) || ((data.monthlyIncomeGoal is int || data.monthlyIncomeGoal is float) && data.monthlyIncomeGoal >= 0 && data.monthlyIncomeGoal <= 100000000)) &&
+        (!('monthlyInitialSaving' in data) || ((data.monthlyInitialSaving is int || data.monthlyInitialSaving is float) && data.monthlyInitialSaving >= 0 && data.monthlyInitialSaving <= 100000000)) &&
         data.seededSampleData is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp
@@ -256,6 +257,7 @@ service cloud.firestore {
           'occupation',
           'bio',
           'monthlyIncomeGoal',
+          'monthlyInitialSaving',
           'seededSampleData',
           'createdAt',
           'updatedAt'
@@ -284,6 +286,7 @@ service cloud.firestore {
             'occupation',
             'bio',
             'monthlyIncomeGoal',
+            'monthlyInitialSaving',
             'seededSampleData',
             'updatedAt'
           ])

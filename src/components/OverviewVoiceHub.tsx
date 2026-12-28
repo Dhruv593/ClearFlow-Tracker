@@ -99,28 +99,34 @@ const ROUTE_LABELS: Record<string, string> = {
 
 const GENERAL_FALLBACK_ID = 'general';
 
-function getExamplesForLanguage(lang: VoiceLanguage): Array<{ label: string; sample: string }> {
+const FIELD_LABEL_CLS = 'font-body text-[12px] text-on-surface-variant';
+const INPUT_CLS =
+  'w-full px-3 py-2.5 rounded-lg bg-surface-container-low/60 border border-outline-variant text-body-sm text-on-surface focus:bg-surface-container-lowest focus:border-primary focus:outline-none transition-colors disabled:opacity-50';
+const SECONDARY_BTN_CLS =
+  'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50';
+
+function getExamplesForLanguage(lang: VoiceLanguage): string[] {
   if (lang === 'gu-IN') {
     return [
-      { label: 'Add entry', sample: 'ચા ના 50 રૂપિયા UPI થી' },
-      { label: 'New category', sample: 'નવી કેટેગરી બનાવો ચા માટે 500' },
-      { label: 'Update budget', sample: 'પેટ્રોલ નું બજેટ 3000 કરો' },
-      { label: 'Ask AI', sample: 'આ મહિને કેટલો ખર્ચ થયો?' },
+      'ચા ના 50 રૂપિયા UPI થી',
+      'નવી કેટેગરી ચા 500',
+      'પેટ્રોલ બજેટ 3000 કરો',
+      'આ મહિને કેટલો ખર્ચ થયો?',
     ];
   }
   if (lang === 'hi-IN') {
     return [
-      { label: 'Add entry', sample: 'चाय के 50 रुपये UPI से' },
-      { label: 'New category', sample: 'चाय की नई कैटेगरी बनाओ 500 बजट' },
-      { label: 'Update budget', sample: 'ग्रोसरी बजट 8000 करो' },
-      { label: 'Ask AI', sample: 'इस महीने कितना खर्च हुआ?' },
+      'चाय के 50 रुपये UPI से',
+      'नई कैटेगरी चाय 500',
+      'ग्रोसरी बजट 8000 करो',
+      'इस महीने कितना खर्च हुआ?',
     ];
   }
   return [
-    { label: 'Add entry', sample: 'Tea 50 rupees via UPI' },
-    { label: 'New category', sample: 'Create a Travel category with 5000 budget' },
-    { label: 'Monthly bill', sample: 'Add monthly rent 12000 due on 5th' },
-    { label: 'Ask AI', sample: 'How much did I spend this month?' },
+    'Tea 50 via UPI',
+    'New category Travel 5000',
+    'Rent 12000 due on 5th',
+    'How much did I spend?',
   ];
 }
 
@@ -243,8 +249,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
             const event = JSON.parse(cleaned) as { type?: string; text?: string; error?: string };
             if (event.type === 'delta' && event.text) {
               accumulated += event.text;
-              const snapshot = accumulated;
-              setResult({ kind: 'ai_answer', question, answer: snapshot, streaming: true });
+              setResult({ kind: 'ai_answer', question, answer: accumulated, streaming: true });
             } else if (event.type === 'error' && event.error) {
               streamError = event.error;
             }
@@ -417,7 +422,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
           return;
         }
 
-        // add_transaction — NEVER blindly fall back to categories[0] (e.g. Petrol)
+        // add_transaction — never blindly fall back to categories[0] (e.g. Petrol)
         const entry = action.entry;
         const type: TransactionType = entry.type === 'income' ? 'income' : 'expense';
         const validIds =
@@ -457,7 +462,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
         });
       } catch (err) {
         setActionError(
-          err instanceof Error ? err.message : 'Something went wrong. Please try speaking again.'
+          err instanceof Error ? err.message : 'Something went wrong. Please try again.'
         );
       } finally {
         setProcessing(false);
@@ -514,6 +519,20 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, closeHub]);
 
+  const resolveExpenseCategory = async (
+    categoryId: string,
+    createSuggestedCategory: boolean,
+    suggestedCategoryName: string,
+    suggestedCategoryIcon: BudgetIconName
+  ) => {
+    if (createSuggestedCategory && suggestedCategoryName) {
+      const created = await addCategory(suggestedCategoryName, 0, suggestedCategoryIcon);
+      return { id: created.id, label: created.name };
+    }
+    const chosen = expenseSelectOptions.find((o) => o.id === categoryId);
+    return { id: chosen?.id ?? GENERAL_FALLBACK_ID, label: chosen?.label ?? 'General' };
+  };
+
   const handleSaveEntry = async (e: FormEvent) => {
     e.preventDefault();
     if (result.kind !== 'confirm_entry') return;
@@ -544,33 +563,25 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
 
     setSaving(true);
     try {
-      let finalCategoryId = draft.categoryId;
-      let finalCategoryLabel = 'General';
-
-      if (draft.type === 'income') {
-        const chosen =
-          INCOME_SOURCES.find((s) => s.id === draft.categoryId) ?? INCOME_SOURCES[0];
-        finalCategoryId = chosen.id;
-        finalCategoryLabel = chosen.label;
-      } else if (draft.createSuggestedCategory && draft.suggestedCategoryName) {
-        const created = await addCategory(
-          draft.suggestedCategoryName,
-          0,
-          draft.suggestedCategoryIcon
-        );
-        finalCategoryId = created.id;
-        finalCategoryLabel = created.name;
-      } else {
-        const chosen = expenseSelectOptions.find((o) => o.id === draft.categoryId);
-        finalCategoryId = chosen?.id ?? GENERAL_FALLBACK_ID;
-        finalCategoryLabel = chosen?.label ?? 'General';
-      }
+      const category =
+        draft.type === 'income'
+          ? (() => {
+              const chosen =
+                INCOME_SOURCES.find((s) => s.id === draft.categoryId) ?? INCOME_SOURCES[0];
+              return { id: chosen.id, label: chosen.label };
+            })()
+          : await resolveExpenseCategory(
+              draft.categoryId,
+              draft.createSuggestedCategory,
+              draft.suggestedCategoryName,
+              draft.suggestedCategoryIcon
+            );
 
       await addTransaction({
         type: draft.type,
         merchant: cleanMerchant,
-        categoryId: finalCategoryId,
-        categoryLabel: finalCategoryLabel,
+        categoryId: category.id,
+        categoryLabel: category.label,
         amount: parsedAmount,
         date: cleanDate,
         paymentMethod: draft.paymentMethod || undefined,
@@ -665,32 +676,25 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
 
     setSaving(true);
     try {
-      let finalCategoryId = draft.categoryId;
-      let finalCategoryLabel = 'General';
-      if (draft.type === 'income') {
-        const chosen =
-          INCOME_SOURCES.find((s) => s.id === draft.categoryId) ?? INCOME_SOURCES[0];
-        finalCategoryId = chosen.id;
-        finalCategoryLabel = chosen.label;
-      } else if (draft.createSuggestedCategory && draft.suggestedCategoryName) {
-        const created = await addCategory(
-          draft.suggestedCategoryName,
-          0,
-          draft.suggestedCategoryIcon
-        );
-        finalCategoryId = created.id;
-        finalCategoryLabel = created.name;
-      } else {
-        const chosen = expenseSelectOptions.find((o) => o.id === draft.categoryId);
-        finalCategoryId = chosen?.id ?? GENERAL_FALLBACK_ID;
-        finalCategoryLabel = chosen?.label ?? 'General';
-      }
+      const category =
+        draft.type === 'income'
+          ? (() => {
+              const chosen =
+                INCOME_SOURCES.find((s) => s.id === draft.categoryId) ?? INCOME_SOURCES[0];
+              return { id: chosen.id, label: chosen.label };
+            })()
+          : await resolveExpenseCategory(
+              draft.categoryId,
+              draft.createSuggestedCategory,
+              draft.suggestedCategoryName,
+              draft.suggestedCategoryIcon
+            );
 
       await addRecurringBill({
         type: draft.type,
         name: cleanName,
-        categoryId: finalCategoryId,
-        categoryLabel: finalCategoryLabel,
+        categoryId: category.id,
+        categoryLabel: category.label,
         amount: parsedAmount,
         dueDay: validDueDay,
         paymentMethod: draft.paymentMethod || undefined,
@@ -703,16 +707,27 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
     }
   };
 
-  const activeLangMeta =
-    VOICE_LANGUAGE_OPTIONS.find((o) => o.code === liveVoice.language) ?? VOICE_LANGUAGE_OPTIONS[0];
   const hasSpokenWords = Boolean(liveVoice.transcript.trim() || liveVoice.interimTranscript.trim());
+  const orbScaleOuter = liveVoice.isListening ? 1 + liveVoice.audioLevel * 0.44 : 1;
+  const orbScaleMid = liveVoice.isListening ? 1 + liveVoice.audioLevel * 0.24 : 1;
 
-  const orbScaleOuter = liveVoice.isListening ? 1 + liveVoice.audioLevel * 0.42 : 1;
-  const orbScaleMid = liveVoice.isListening ? 1 + liveVoice.audioLevel * 0.22 : 1;
+  const statusText = processing
+    ? 'Understanding…'
+    : liveVoice.isConnecting
+    ? 'Starting mic…'
+    : liveVoice.isListening
+    ? hasSpokenWords
+      ? liveVoice.silenceRemainingSec !== null && liveVoice.silenceRemainingSec <= 3
+        ? `Done in ${liveVoice.silenceRemainingSec}s`
+        : 'Listening…'
+      : liveVoice.silenceRemainingSec !== null && liveVoice.silenceRemainingSec <= 3
+      ? `Closing in ${liveVoice.silenceRemainingSec}s`
+      : 'Speak now'
+    : 'Tap mic to speak';
 
   return (
     <>
-      {/* Single Floating Voice Agent Button on Overview */}
+      {/* Single Floating Voice Action on Overview */}
       <button
         type="button"
         onClick={() => {
@@ -720,7 +735,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
           startFreshListening();
         }}
         aria-label="Open live voice agent"
-        className="fixed right-4 bottom-20 lg:right-7 lg:bottom-7 z-40 inline-flex items-center justify-center gap-2 h-12 w-12 lg:h-12 lg:w-auto lg:px-5 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(0,55,176,0.28)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:bg-primary-container transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+        className="fixed right-4 bottom-20 lg:right-7 lg:bottom-7 z-40 inline-flex items-center justify-center gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(0,55,176,0.26)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:bg-primary-container transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
       >
         <Mic className="w-5 h-5 shrink-0" aria-hidden="true" />
         <span className="hidden lg:inline font-body text-label-lg whitespace-nowrap">Voice</span>
@@ -734,81 +749,49 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
           aria-label="Live voice agent"
         >
           <div
-            className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-[3px]"
             onClick={closeHub}
             aria-hidden="true"
           />
 
-          <div className="relative w-full lg:max-w-[460px] max-h-[90dvh] overflow-y-auto rounded-t-3xl lg:rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-2xl p-5 sm:p-6 flex flex-col gap-5">
-            {/* Mobile drag handle indicator */}
-            <div className="lg:hidden w-10 h-1 rounded-full bg-outline-variant/80 mx-auto -mt-2 mb-1" aria-hidden="true" />
+          <div className="relative w-full lg:max-w-[420px] max-h-[90dvh] overflow-y-auto rounded-t-[28px] lg:rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-2xl p-5 sm:p-6 flex flex-col gap-5">
+            {/* Mobile drag handle */}
+            <div
+              className="lg:hidden w-9 h-1 rounded-full bg-outline-variant/80 mx-auto -mt-2"
+              aria-hidden="true"
+            />
 
-            {/* Top Header */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-col">
-                <h2 className="font-headline text-title-lg text-on-surface leading-tight">
-                  Voice agent
-                </h2>
-                <span className="font-body text-[12px] text-on-surface-variant">
-                  {activeLangMeta.label} · Auto-closes after 5s quiet
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <div
-                  className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-container-low border border-outline-variant"
-                  role="group"
-                  aria-label="Voice language"
-                >
-                  {VOICE_LANGUAGE_OPTIONS.map((opt) => {
-                    const active = liveVoice.language === opt.code;
-                    return (
-                      <button
-                        key={opt.code}
-                        type="button"
-                        disabled={liveVoice.isListening || liveVoice.isConnecting || processing}
-                        onClick={() => liveVoice.setLanguage(opt.code)}
-                        aria-pressed={active}
-                        title={opt.label}
-                        className={`px-2 py-1 rounded-md font-body text-[11px] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                          active
-                            ? 'bg-surface-container-lowest text-primary font-semibold shadow-sm'
-                            : 'text-on-surface-variant hover:text-on-surface'
-                        }`}
-                      >
-                        {opt.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={closeHub}
-                  aria-label="Close voice agent"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
+            {/* Minimal Header */}
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-headline text-title-lg text-on-surface tracking-tight">
+                Voice
+              </h2>
+              <button
+                type="button"
+                onClick={closeHub}
+                aria-label="Close voice agent"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
 
-            {/* Modern Listening Stage */}
+            {/* Clean Listening Stage */}
             {result.kind === 'none' && (
-              <div className="flex flex-col items-center text-center gap-4 py-2">
-                {/* Audio-Reactive Voice Orb */}
+              <div className="flex flex-col items-center text-center gap-5 pt-1 pb-2">
+                {/* Audio-Reactive Orb */}
                 <div className="relative flex items-center justify-center w-32 h-32">
                   <div
                     className={`absolute inset-0 rounded-full transition-transform duration-100 ease-out ${
                       liveVoice.isListening
-                        ? 'bg-primary/12 dark:bg-primary/20'
+                        ? 'bg-primary/10 dark:bg-primary/20'
                         : 'bg-surface-container-low'
                     }`}
                     style={{ transform: `scale(${orbScaleOuter})` }}
                     aria-hidden="true"
                   />
                   <div
-                    className={`absolute inset-3.5 rounded-full transition-transform duration-100 ease-out ${
+                    className={`absolute inset-4 rounded-full transition-transform duration-100 ease-out ${
                       liveVoice.isListening
                         ? 'bg-primary/20 dark:bg-primary/30'
                         : 'bg-surface-container'
@@ -827,9 +810,9 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                       }
                     }}
                     aria-label={liveVoice.isListening ? 'Stop listening' : 'Start live voice'}
-                    className={`relative z-10 inline-flex items-center justify-center w-16 h-16 rounded-full shadow-lg transition-colors duration-150 cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                    className={`relative z-10 inline-flex items-center justify-center w-16 h-16 rounded-full shadow-lg transition-all duration-150 cursor-pointer active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
                       liveVoice.isListening
-                        ? 'bg-error text-on-primary hover:opacity-90'
+                        ? 'bg-error text-on-primary'
                         : 'bg-primary text-on-primary hover:bg-primary-container'
                     }`}
                   >
@@ -843,76 +826,89 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                   </button>
                 </div>
 
-                {/* Live Status & Silence Countdown */}
-                <div className="flex flex-col items-center gap-1 min-h-[42px]">
-                  <p aria-live="polite" className="font-body text-label-lg text-on-surface">
-                    {processing
-                      ? 'Understanding…'
-                      : liveVoice.isConnecting
-                      ? 'Connecting microphone…'
-                      : liveVoice.isListening
-                      ? hasSpokenWords
-                        ? liveVoice.silenceRemainingSec
-                          ? `Finishing in ${liveVoice.silenceRemainingSec}s…`
-                          : 'Listening… tap stop when done'
-                        : liveVoice.silenceRemainingSec
-                        ? `Closing in ${liveVoice.silenceRemainingSec}s if quiet…`
-                        : 'Go ahead, I’m listening'
-                      : 'Tap the mic to speak'}
+                {/* Single Calm Status Line */}
+                <div className="flex flex-col items-center gap-2 min-h-[34px]">
+                  <p
+                    aria-live="polite"
+                    className="font-body text-title-md text-on-surface tracking-tight"
+                  >
+                    {statusText}
                   </p>
-                  {liveVoice.isListening && liveVoice.silenceRemainingSec !== null && (
-                    <div className="w-32 h-1 rounded-full bg-surface-container overflow-hidden">
-                      <div
-                        className="h-full bg-primary transition-all duration-200"
-                        style={{
-                          width: `${Math.min(100, (liveVoice.silenceRemainingSec / 5) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  )}
+                  {liveVoice.isListening &&
+                    liveVoice.silenceRemainingSec !== null &&
+                    liveVoice.silenceRemainingSec <= 3 && (
+                      <div className="w-24 h-1 rounded-full bg-surface-container overflow-hidden">
+                        <div
+                          className="h-full bg-primary transition-all duration-200"
+                          style={{
+                            width: `${Math.min(100, (liveVoice.silenceRemainingSec / 5) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    )}
                 </div>
 
-                {/* Live Transcript Surface */}
+                {/* Live Transcript */}
                 {(hasSpokenWords || lastSpoken) && (
-                  <div className="w-full rounded-xl bg-surface-container-low/80 border border-outline-variant/60 px-4 py-3 font-body text-body-md text-on-surface leading-relaxed">
+                  <p className="w-full px-2 font-body text-body-md text-on-surface leading-relaxed">
                     {hasSpokenWords ? (
                       <>
                         {liveVoice.transcript && <span>{liveVoice.transcript} </span>}
                         {liveVoice.interimTranscript && (
-                          <span className="text-on-surface-variant italic">
+                          <span className="text-on-surface-variant">
                             {liveVoice.interimTranscript}
                           </span>
                         )}
                       </>
                     ) : (
-                      <span>{lastSpoken}</span>
+                      lastSpoken
                     )}
-                  </div>
+                  </p>
                 )}
 
-                {/* Quiet Interactive Capability Hints */}
-                {!hasSpokenWords && !processing && !actionError && !liveVoice.error && (
-                  <div className="w-full border-t border-outline-variant/60 pt-3 flex flex-col divide-y divide-outline-variant/40 text-left">
-                    {getExamplesForLanguage(liveVoice.language).map((item) => (
+                {/* Compact Language Switcher */}
+                <div
+                  className="inline-flex items-center gap-0.5 p-1 rounded-full bg-surface-container-low border border-outline-variant/80"
+                  role="group"
+                  aria-label="Voice language"
+                >
+                  {VOICE_LANGUAGE_OPTIONS.map((opt) => {
+                    const active = liveVoice.language === opt.code;
+                    return (
                       <button
-                        key={item.sample}
+                        key={opt.code}
+                        type="button"
+                        disabled={liveVoice.isListening || liveVoice.isConnecting || processing}
+                        onClick={() => liveVoice.setLanguage(opt.code)}
+                        aria-pressed={active}
+                        title={opt.label}
+                        className={`px-3 py-1 rounded-full font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                          active
+                            ? 'bg-surface-container-lowest text-primary font-semibold shadow-sm'
+                            : 'text-on-surface-variant hover:text-on-surface'
+                        }`}
+                      >
+                        {opt.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Light Quick-Try Chips */}
+                {!hasSpokenWords && !processing && !actionError && !liveVoice.error && (
+                  <div className="w-full pt-2 flex flex-wrap justify-center gap-2">
+                    {getExamplesForLanguage(liveVoice.language).map((sample) => (
+                      <button
+                        key={sample}
                         type="button"
                         disabled={processing}
                         onClick={() => {
                           liveVoice.reset();
-                          void handleVoiceComplete(item.sample);
+                          void handleVoiceComplete(sample);
                         }}
-                        className="flex items-center justify-between gap-3 py-2.5 px-1 hover:bg-surface-container-low/60 rounded-md transition-colors cursor-pointer text-left"
+                        className="px-3 py-1.5 rounded-full border border-outline-variant/80 bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:border-primary/40 font-body text-[12px] transition-colors cursor-pointer"
                       >
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-body text-[11px] text-on-surface-variant">
-                            {item.label}
-                          </span>
-                          <span className="font-body text-body-sm text-on-surface truncate">
-                            “{item.sample}”
-                          </span>
-                        </div>
-                        <ArrowRight className="w-3.5 h-3.5 text-outline shrink-0" aria-hidden="true" />
+                        {sample}
                       </button>
                     ))}
                   </div>
@@ -920,16 +916,16 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
               </div>
             )}
 
-            {/* Confirm Transaction (with Smart Category Fallback) */}
+            {/* Confirm Transaction */}
             {result.kind === 'confirm_entry' && (
               <form onSubmit={handleSaveEntry} className="flex flex-col gap-3.5">
                 {lastSpoken && (
-                  <p className="font-body text-[12px] text-on-surface-variant">
-                    Heard: “{lastSpoken}”
+                  <p className="font-body text-[12px] text-on-surface-variant truncate">
+                    “{lastSpoken}”
                   </p>
                 )}
 
-                <div className="inline-flex self-start p-0.5 rounded-lg bg-surface-container-low border border-outline-variant">
+                <div className="inline-flex self-start p-0.5 rounded-full bg-surface-container-low border border-outline-variant/80">
                   {(['expense', 'income'] as TransactionType[]).map((t) => {
                     const active = result.draft.type === t;
                     return (
@@ -951,7 +947,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                             },
                           });
                         }}
-                        className={`px-3 py-1 rounded-md font-body text-label-sm cursor-pointer transition-colors ${
+                        className={`px-3.5 py-1 rounded-full font-body text-label-sm cursor-pointer transition-colors ${
                           active
                             ? t === 'income'
                               ? 'bg-success text-on-primary'
@@ -966,9 +962,9 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                 </div>
 
                 {result.draft.unmatched && (
-                  <div className="rounded-lg bg-surface-container-low border border-outline-variant px-3 py-2.5 flex flex-col gap-2">
+                  <div className="rounded-xl bg-surface-container-low border border-outline-variant/80 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-body text-[12px] text-on-surface-variant">
-                      No matching category found — saved under <strong>General</strong> instead of guessing.
+                      Assigned to <strong className="text-on-surface">General</strong>
                     </span>
                     {result.draft.suggestedCategoryName && (
                       <button
@@ -983,7 +979,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           })
                         }
                         aria-pressed={result.draft.createSuggestedCategory}
-                        className={`inline-flex items-center gap-2 self-start px-2.5 py-1.5 rounded-md border font-body text-[12px] transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-body text-[12px] transition-colors cursor-pointer ${
                           result.draft.createSuggestedCategory
                             ? 'border-primary bg-primary-95 text-primary font-medium'
                             : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary/40'
@@ -994,9 +990,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         ) : (
                           <FolderPlus className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
-                        <span>
-                          Create “{result.draft.suggestedCategoryName}” category
-                        </span>
+                        <span>Create “{result.draft.suggestedCategoryName}”</span>
                       </button>
                     )}
                   </div>
@@ -1004,9 +998,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">
-                      Amount ({symbol})
-                    </span>
+                    <span className={FIELD_LABEL_CLS}>Amount ({symbol})</span>
                     <input
                       type="number"
                       step="0.01"
@@ -1018,11 +1010,11 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           draft: { ...result.draft, amount: e.target.value },
                         })
                       }
-                      className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                      className={`${INPUT_CLS} tabular-nums font-medium`}
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">Date</span>
+                    <span className={FIELD_LABEL_CLS}>Date</span>
                     <input
                       type="date"
                       value={result.draft.date}
@@ -1032,14 +1024,14 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           draft: { ...result.draft, date: e.target.value },
                         })
                       }
-                      className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                      className={`${INPUT_CLS} tabular-nums`}
                     />
                   </label>
                 </div>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-body text-[12px] text-on-surface-variant">
-                    {result.draft.type === 'income' ? 'Source' : 'Merchant'}
+                  <span className={FIELD_LABEL_CLS}>
+                    {result.draft.type === 'income' ? 'Source' : 'Item / Merchant'}
                   </span>
                   <input
                     type="text"
@@ -1051,13 +1043,13 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         draft: { ...result.draft, merchant: e.target.value },
                       })
                     }
-                    className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:outline-none"
+                    className={INPUT_CLS}
                   />
                 </label>
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">
+                    <span className={FIELD_LABEL_CLS}>
                       {result.draft.type === 'income' ? 'Source type' : 'Category'}
                     </span>
                     <select
@@ -1069,7 +1061,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           draft: { ...result.draft, categoryId: e.target.value },
                         })
                       }
-                      className="px-2.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none disabled:opacity-50"
+                      className={INPUT_CLS}
                     >
                       {(result.draft.type === 'income'
                         ? INCOME_SOURCES.map((s) => ({ id: s.id, label: s.label }))
@@ -1082,7 +1074,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                     </select>
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">Payment</span>
+                    <span className={FIELD_LABEL_CLS}>Payment</span>
                     <select
                       value={result.draft.paymentMethod}
                       onChange={(e) =>
@@ -1094,7 +1086,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           },
                         })
                       }
-                      className="px-2.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                      className={INPUT_CLS}
                     >
                       <option value="">None</option>
                       {ALLOWED_PAYMENT_METHODS.map((pm) => (
@@ -1107,9 +1099,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                 </div>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-body text-[12px] text-on-surface-variant">
-                    Note (optional)
-                  </span>
+                  <span className={FIELD_LABEL_CLS}>Note (optional)</span>
                   <input
                     type="text"
                     maxLength={VALIDATION_LIMITS.NOTE_MAX}
@@ -1120,24 +1110,24 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         draft: { ...result.draft, note: e.target.value },
                       })
                     }
-                    className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                    className={INPUT_CLS}
                   />
                 </label>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant/60">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={startFreshListening}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary font-body text-label-sm cursor-pointer disabled:opacity-50"
+                    className={SECONDARY_BTN_CLS}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Speak again</span>
+                    <span>Retry</span>
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className={`px-4 py-2 rounded-lg font-body text-label-lg text-on-primary cursor-pointer disabled:opacity-60 ${
+                    className={`px-5 py-2.5 rounded-lg font-body text-label-lg text-on-primary cursor-pointer disabled:opacity-60 transition-colors ${
                       result.draft.type === 'income'
                         ? 'bg-success hover:opacity-90'
                         : 'bg-primary hover:bg-primary-container'
@@ -1147,9 +1137,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                       ? 'Saving…'
                       : result.draft.createSuggestedCategory
                       ? 'Create & save'
-                      : result.draft.type === 'income'
-                      ? 'Save income'
-                      : 'Save expense'}
+                      : 'Save'}
                   </button>
                 </div>
               </form>
@@ -1160,13 +1148,11 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
               <form onSubmit={handleSaveCategory} className="flex flex-col gap-3.5">
                 <div className="flex items-center gap-2 text-primary">
                   <FolderPlus className="w-4 h-4" aria-hidden="true" />
-                  <span className="font-body text-label-lg">Create new category</span>
+                  <span className="font-body text-label-lg">New category</span>
                 </div>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-body text-[12px] text-on-surface-variant">
-                    Category name
-                  </span>
+                  <span className={FIELD_LABEL_CLS}>Name</span>
                   <input
                     type="text"
                     maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
@@ -1177,14 +1163,12 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         draft: { ...result.draft, name: e.target.value },
                       })
                     }
-                    className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:outline-none"
+                    className={INPUT_CLS}
                   />
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-body text-[12px] text-on-surface-variant">
-                    Monthly budget limit ({symbol})
-                  </span>
+                  <span className={FIELD_LABEL_CLS}>Monthly limit ({symbol})</span>
                   <input
                     type="number"
                     min="0"
@@ -1196,12 +1180,12 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         draft: { ...result.draft, limit: e.target.value },
                       })
                     }
-                    className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                    className={`${INPUT_CLS} tabular-nums`}
                   />
                 </label>
 
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-body text-[12px] text-on-surface-variant">Icon</span>
+                  <span className={FIELD_LABEL_CLS}>Icon</span>
                   <div className="grid grid-cols-6 gap-1.5">
                     {ALLOWED_BUDGET_ICONS.map((icon) => {
                       const active = result.draft.icon === icon;
@@ -1216,7 +1200,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                             })
                           }
                           aria-pressed={active}
-                          className={`inline-flex items-center justify-center h-10 rounded-lg border transition-colors cursor-pointer ${
+                          className={`inline-flex items-center justify-center h-9 rounded-lg border transition-colors cursor-pointer ${
                             active
                               ? 'border-primary bg-primary-95 text-primary'
                               : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
@@ -1229,22 +1213,22 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant/60">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={startFreshListening}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary font-body text-label-sm cursor-pointer"
+                    className={SECONDARY_BTN_CLS}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Speak again</span>
+                    <span>Retry</span>
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container cursor-pointer disabled:opacity-60"
+                    className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container cursor-pointer disabled:opacity-60"
                   >
-                    {saving ? 'Creating…' : 'Create category'}
+                    {saving ? 'Creating…' : 'Create'}
                   </button>
                 </div>
               </form>
@@ -1256,18 +1240,16 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                 <div className="flex items-center gap-2 text-primary">
                   <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                   <span className="font-body text-label-lg">
-                    Update {result.draft.categoryName} budget
+                    {result.draft.categoryName} budget
                   </span>
                 </div>
 
                 <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                  Current limit: {formatCurrency(result.draft.currentLimit, true, currency)}
+                  Current: {formatCurrency(result.draft.currentLimit, true, currency)}
                 </p>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-body text-[12px] text-on-surface-variant">
-                    New monthly limit ({symbol})
-                  </span>
+                  <span className={FIELD_LABEL_CLS}>New limit ({symbol})</span>
                   <input
                     type="number"
                     min="0"
@@ -1279,26 +1261,26 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         draft: { ...result.draft, newLimit: e.target.value },
                       })
                     }
-                    className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                    className={`${INPUT_CLS} tabular-nums font-medium`}
                   />
                 </label>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant/60">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={startFreshListening}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary font-body text-label-sm cursor-pointer"
+                    className={SECONDARY_BTN_CLS}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Speak again</span>
+                    <span>Retry</span>
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container cursor-pointer disabled:opacity-60"
+                    className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container cursor-pointer disabled:opacity-60"
                   >
-                    {saving ? 'Updating…' : 'Update budget'}
+                    {saving ? 'Updating…' : 'Update'}
                   </button>
                 </div>
               </form>
@@ -1309,11 +1291,11 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
               <form onSubmit={handleSaveBill} className="flex flex-col gap-3.5">
                 <div className="flex items-center gap-2 text-primary">
                   <CalendarClock className="w-4 h-4" aria-hidden="true" />
-                  <span className="font-body text-label-lg">Add recurring monthly entry</span>
+                  <span className="font-body text-label-lg">Monthly recurring</span>
                 </div>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-body text-[12px] text-on-surface-variant">Name</span>
+                  <span className={FIELD_LABEL_CLS}>Name</span>
                   <input
                     type="text"
                     maxLength={VALIDATION_LIMITS.BILL_NAME_MAX}
@@ -1324,15 +1306,13 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                         draft: { ...result.draft, name: e.target.value },
                       })
                     }
-                    className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:outline-none"
+                    className={INPUT_CLS}
                   />
                 </label>
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">
-                      Amount ({symbol})
-                    </span>
+                    <span className={FIELD_LABEL_CLS}>Amount ({symbol})</span>
                     <input
                       type="number"
                       min="0.01"
@@ -1344,13 +1324,11 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           draft: { ...result.draft, amount: e.target.value },
                         })
                       }
-                      className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                      className={`${INPUT_CLS} tabular-nums`}
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">
-                      Due day (1–31)
-                    </span>
+                    <span className={FIELD_LABEL_CLS}>Due day (1–31)</span>
                     <input
                       type="number"
                       min="1"
@@ -1362,14 +1340,14 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           draft: { ...result.draft, dueDay: e.target.value },
                         })
                       }
-                      className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                      className={`${INPUT_CLS} tabular-nums`}
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">Category</span>
+                    <span className={FIELD_LABEL_CLS}>Category</span>
                     <select
                       value={result.draft.categoryId}
                       onChange={(e) =>
@@ -1378,7 +1356,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           draft: { ...result.draft, categoryId: e.target.value },
                         })
                       }
-                      className="px-2.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                      className={INPUT_CLS}
                     >
                       {(result.draft.type === 'income'
                         ? INCOME_SOURCES.map((s) => ({ id: s.id, label: s.label }))
@@ -1391,7 +1369,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                     </select>
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-body text-[12px] text-on-surface-variant">Payment</span>
+                    <span className={FIELD_LABEL_CLS}>Payment</span>
                     <select
                       value={result.draft.paymentMethod}
                       onChange={(e) =>
@@ -1403,7 +1381,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                           },
                         })
                       }
-                      className="px-2.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                      className={INPUT_CLS}
                     >
                       <option value="">None</option>
                       {ALLOWED_PAYMENT_METHODS.map((pm) => (
@@ -1415,20 +1393,20 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                   </label>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant/60">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={startFreshListening}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary font-body text-label-sm cursor-pointer"
+                    className={SECONDARY_BTN_CLS}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Speak again</span>
+                    <span>Retry</span>
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container cursor-pointer disabled:opacity-60"
+                    className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container cursor-pointer disabled:opacity-60"
                   >
                     {saving ? 'Adding…' : 'Add bill'}
                   </button>
@@ -1440,9 +1418,9 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
             {result.kind === 'ai_answer' && (
               <div className="flex flex-col gap-3">
                 <p className="font-body text-[12px] text-on-surface-variant">
-                  Asked: “{result.question}”
+                  “{result.question}”
                 </p>
-                <div className="rounded-xl bg-surface-container-low border border-outline-variant/60 p-4 font-body text-body-sm text-on-surface whitespace-pre-wrap leading-relaxed tabular-nums">
+                <div className="rounded-xl bg-surface-container-low/70 p-4 font-body text-body-sm text-on-surface whitespace-pre-wrap leading-relaxed tabular-nums">
                   {result.answer ? renderFormattedInline(result.answer) : 'Thinking…'}
                 </div>
 
@@ -1450,10 +1428,10 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                   <button
                     type="button"
                     onClick={startFreshListening}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary font-body text-label-sm cursor-pointer"
+                    className={SECONDARY_BTN_CLS}
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Speak again</span>
+                    <span>Ask again</span>
                   </button>
                   <button
                     type="button"
@@ -1461,7 +1439,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
                       closeHub();
                       onNavigate('assistant');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container cursor-pointer"
                   >
                     <span>Open Ask AI</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1471,7 +1449,7 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
             )}
 
             {(actionError || liveVoice.error) && (
-              <p role="alert" className="font-body text-[12px] text-error">
+              <p role="alert" className="font-body text-[12px] text-error text-center">
                 {actionError || liveVoice.error}
               </p>
             )}

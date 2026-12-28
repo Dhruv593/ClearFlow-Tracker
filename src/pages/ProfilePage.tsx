@@ -9,6 +9,7 @@ import {
   Monitor,
   Moon,
   Phone,
+  PiggyBank,
   ShieldCheck,
   Sun,
   Trash2,
@@ -37,7 +38,16 @@ interface ProfilePageProps {
 }
 
 type ProfileFieldErrors = Partial<
-  Record<'displayName' | 'phone' | 'country' | 'occupation' | 'bio' | 'monthlyIncomeGoal', string>
+  Record<
+    | 'displayName'
+    | 'phone'
+    | 'country'
+    | 'occupation'
+    | 'bio'
+    | 'monthlyIncomeGoal'
+    | 'monthlyInitialSaving',
+    string
+  >
 >;
 
 export function ProfilePage({ onNavigate }: ProfilePageProps) {
@@ -63,6 +73,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
   const [occupation, setOccupation] = useState('');
   const [bio, setBio] = useState('');
   const [monthlyIncomeGoal, setMonthlyIncomeGoal] = useState('');
+  const [monthlyInitialSaving, setMonthlyInitialSaving] = useState('');
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -83,6 +94,11 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
           ? String(profile.monthlyIncomeGoal)
           : ''
       );
+      setMonthlyInitialSaving(
+        profile.monthlyInitialSaving !== undefined && profile.monthlyInitialSaving > 0
+          ? String(profile.monthlyInitialSaving)
+          : ''
+      );
       setFieldErrors({});
     } else if (user) {
       setDisplayName(user.displayName || '');
@@ -100,6 +116,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
       occupation: string;
       bio: string;
       monthlyIncomeGoal: number | null;
+      monthlyInitialSaving: number | null;
     };
   } => {
     const errors: ProfileFieldErrors = {};
@@ -109,6 +126,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     let cleanOccupation = '';
     let cleanBio = '';
     let parsedGoal: number | null = null;
+    let parsedInitialSaving: number | null = null;
 
     try {
       cleanName = sanitizeSafeText(displayName, 'Full name', {
@@ -161,6 +179,18 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
       }
     }
 
+    const trimmedInitialSaving = monthlyInitialSaving.trim();
+    if (trimmedInitialSaving) {
+      const numeric = Number(trimmedInitialSaving);
+      try {
+        parsedInitialSaving = assertValidAmount(numeric, true, 'Initial monthly saving');
+        if (parsedInitialSaving === 0) parsedInitialSaving = null;
+      } catch (err) {
+        errors.monthlyInitialSaving =
+          err instanceof Error ? err.message : 'Enter a valid initial saving amount.';
+      }
+    }
+
     const valid = Object.keys(errors).length === 0;
     return {
       valid,
@@ -174,6 +204,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
             occupation: cleanOccupation,
             bio: cleanBio,
             monthlyIncomeGoal: parsedGoal,
+            monthlyInitialSaving: parsedInitialSaving,
           }
         : undefined,
     };
@@ -277,6 +308,10 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     profile?.monthlyIncomeGoal !== undefined && profile.monthlyIncomeGoal > 0
       ? String(profile.monthlyIncomeGoal)
       : '';
+  const baselineInitialSaving =
+    profile?.monthlyInitialSaving !== undefined && profile.monthlyInitialSaving > 0
+      ? String(profile.monthlyInitialSaving)
+      : '';
 
   const isDirty =
     displayName !== baselineName ||
@@ -285,7 +320,8 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     country !== baselineCountry ||
     occupation !== baselineOccupation ||
     bio !== baselineBio ||
-    monthlyIncomeGoal !== baselineGoal;
+    monthlyIncomeGoal !== baselineGoal ||
+    monthlyInitialSaving !== baselineInitialSaving;
 
   const handleReset = () => {
     setDisplayName(baselineName);
@@ -295,6 +331,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     setOccupation(baselineOccupation);
     setBio(baselineBio);
     setMonthlyIncomeGoal(baselineGoal);
+    setMonthlyInitialSaving(baselineInitialSaving);
     setFieldErrors({});
   };
 
@@ -565,6 +602,47 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               {fieldErrors.monthlyIncomeGoal && (
                 <span role="alert" className="font-body text-label-sm text-error">
                   {fieldErrors.monthlyIncomeGoal}
+                </span>
+              )}
+            </label>
+
+            {/* Initial Monthly Saving */}
+            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
+                <PiggyBank className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Initial monthly saving ({selectedCurrency})</span>
+              </span>
+              <div className="relative flex items-center">
+                <span className="absolute left-3 text-on-surface-variant font-body text-body-md pointer-events-none">
+                  {symbol}
+                </span>
+                <input
+                  type="number"
+                  step="100"
+                  min="0"
+                  max={VALIDATION_LIMITS.MAX_INCOME_GOAL}
+                  value={monthlyInitialSaving}
+                  onChange={(e) => {
+                    setMonthlyInitialSaving(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, monthlyInitialSaving: undefined }));
+                  }}
+                  placeholder="Amount kept aside first before spending"
+                  disabled={saving}
+                  aria-invalid={Boolean(fieldErrors.monthlyInitialSaving)}
+                  className={`w-full pl-8 pr-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface tabular-nums placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
+                    fieldErrors.monthlyInitialSaving
+                      ? 'border-error focus:border-error focus:ring-error-container'
+                      : 'border-outline-variant focus:border-primary focus:ring-primary-90'
+                  }`}
+                />
+              </div>
+              {fieldErrors.monthlyInitialSaving ? (
+                <span role="alert" className="font-body text-label-sm text-error">
+                  {fieldErrors.monthlyInitialSaving}
+                </span>
+              ) : (
+                <span className="font-body text-[12px] text-on-surface-variant">
+                  Kept aside before spending; any leftover from your remaining income adds to total monthly savings.
                 </span>
               )}
             </label>
