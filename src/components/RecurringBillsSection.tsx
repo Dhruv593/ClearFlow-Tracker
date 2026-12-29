@@ -161,29 +161,29 @@ export function RecurringBillsSection({
       )}
 
       {!loading && bills.length > 0 && (
-        <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-3 flex flex-col gap-0.5 min-w-0">
-            <span className="font-body text-[12px] text-on-surface-variant truncate">
-              <span className="sm:hidden">Total bills</span>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-md grid grid-cols-3 divide-x divide-outline-variant overflow-hidden">
+          <div className="px-3 sm:px-4 py-2.5 flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-[11px] sm:text-[12px] text-on-surface-variant truncate">
+              <span className="sm:hidden">Total</span>
               <span className="hidden sm:inline">Total monthly bills</span>
             </span>
-            <span className="font-headline text-title-md sm:text-headline-md text-on-surface tabular-nums truncate">
+            <span className="font-headline text-title-md text-on-surface tabular-nums truncate">
               {formatCurrency(totalMonthlyBills, false, currency)}
             </span>
           </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-3 flex flex-col gap-0.5 min-w-0">
-            <span className="font-body text-[12px] text-on-surface-variant truncate">
+          <div className="px-3 sm:px-4 py-2.5 flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-[11px] sm:text-[12px] text-on-surface-variant truncate">
               <span className="sm:hidden">Logged</span>
               <span className="hidden sm:inline">Logged this month</span>
             </span>
-            <span className="font-headline text-title-md sm:text-headline-md text-success tabular-nums truncate">
+            <span className="font-headline text-title-md text-success tabular-nums truncate">
               {loggedBills.length} / {bills.length}
             </span>
           </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-3 flex flex-col gap-0.5 min-w-0">
-            <span className="font-body text-[12px] text-on-surface-variant truncate">Pending</span>
+          <div className="px-3 sm:px-4 py-2.5 flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-[11px] sm:text-[12px] text-on-surface-variant truncate">Pending</span>
             <span
-              className={`font-headline text-title-md sm:text-headline-md tabular-nums truncate ${
+              className={`font-headline text-title-md tabular-nums truncate ${
                 pendingCount > 0 ? 'text-warning' : 'text-on-surface'
               }`}
             >
@@ -240,11 +240,11 @@ export function RecurringBillsSection({
             return (
               <div
                 key={bill.id}
-                className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+                className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <span
-                    className={`inline-flex flex-col items-center justify-center w-10 h-10 rounded shrink-0 font-body text-[11px] font-semibold tabular-nums leading-tight ${
+                    className={`inline-flex flex-col items-center justify-center w-9 h-9 rounded shrink-0 font-body text-[11px] font-semibold tabular-nums leading-tight ${
                       isLogged
                         ? 'bg-success-container text-on-success-container'
                         : dueStatus.tone === 'error'

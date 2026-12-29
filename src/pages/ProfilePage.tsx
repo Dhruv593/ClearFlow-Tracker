@@ -265,11 +265,11 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
         <h1 className="font-headline text-headline-md text-on-surface">Profile &amp; settings</h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
         {/* Left: Account Summary Card */}
         <section
           aria-label="Account summary"
-          className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+          className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-4"
         >
           <div className="flex items-center gap-gutter-md">
             {user?.photoURL ? (
@@ -344,11 +344,11 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
         </section>
 
         {/* Right Column: Auto-save Preferences, Compact Account & Goals, Data & Privacy */}
-        <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
+        <div className="lg:col-span-8 flex flex-col gap-4">
           {/* Preferences (Saves automatically) */}
           <section
             aria-label="Preferences"
-            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
@@ -357,7 +357,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                   Applied immediately across your dashboard, budgets, and statements.
                 </p>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-success-container/70 text-on-success-container font-body text-[12px] font-medium whitespace-nowrap">
+              <span className="font-body text-[12px] font-medium text-success whitespace-nowrap">
                 Saves automatically
               </span>
             </div>
@@ -456,7 +456,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               void handleSubmit(e);
             }}
             noValidate
-            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-3.5"
           >
             <div className="flex flex-col gap-0.5">
               <h2 className="font-headline text-title-lg text-on-surface">Account &amp; goals</h2>
@@ -585,7 +585,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
           {/* Data & Privacy Controls */}
           <section
             aria-label="Data and privacy"
-            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-3"
           >
             <div className="flex flex-col gap-0.5">
               <h2 className="font-headline text-title-lg text-on-surface">Data &amp; privacy</h2>
@@ -596,7 +596,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
 
             <div className="divide-y divide-outline-variant border-t border-outline-variant">
               {/* Export JSON Backup */}
-              <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-body text-label-lg text-on-surface">
                     Export full backup (JSON)
@@ -619,7 +619,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               </div>
 
               {/* Delete All Data */}
-              <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-body text-label-lg text-on-surface">
                     Delete all my data
@@ -632,7 +632,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                   type="button"
                   disabled={exporting || deleting}
                   onClick={() => setConfirmMode('data')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2 rounded border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                   <span>Delete data</span>
@@ -640,7 +640,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               </div>
 
               {/* Delete Account */}
-              <div className="pt-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div className="pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-body text-label-lg text-error">
                     Delete my account

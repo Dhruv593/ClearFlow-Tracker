@@ -75,13 +75,14 @@ export function HeroDashboardMock() {
   ];
 
   return (
-    <div className="relative z-10 w-full max-w-[1040px] mx-auto bg-surface-container-lowest rounded border border-outline-variant shadow-[0_24px_64px_rgba(16,24,40,0.16)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.5)] overflow-hidden text-left">
+    <div className="relative z-10 w-full max-w-[1040px] mx-auto p-1.5 sm:p-2 rounded-lg bg-gradient-to-b from-surface-container-lowest/80 via-outline-variant/40 to-transparent dark:from-white/15 dark:via-white/5 dark:to-transparent border border-outline-variant/70 shadow-[0_32px_90px_-24px_rgba(29,78,216,0.24)] dark:shadow-[0_36px_96px_-24px_rgba(0,0,0,0.65)] backdrop-blur-md">
+      <div className="w-full bg-surface-container-lowest rounded-md border border-outline-variant/90 overflow-hidden text-left">
       {/* Compact Browser Chrome */}
-      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-surface-container-low/80 border-b border-outline-variant/80">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-surface-container-low/90 border-b border-outline-variant/80">
         <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-          <span className="w-2 h-2 rounded-full bg-outline-variant" />
-          <span className="w-2 h-2 rounded-full bg-outline-variant" />
-          <span className="w-2 h-2 rounded-full bg-outline-variant" />
+          <span className="w-2.5 h-2.5 rounded-full bg-outline-variant/80" />
+          <span className="w-2.5 h-2.5 rounded-full bg-outline-variant/80" />
+          <span className="w-2.5 h-2.5 rounded-full bg-outline-variant/80" />
         </div>
         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-surface-container-lowest border border-outline-variant/70 font-mono text-[10px] sm:text-[11px] text-on-surface-variant">
           <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" aria-hidden="true" />
@@ -356,6 +357,7 @@ export function HeroDashboardMock() {
             ))}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

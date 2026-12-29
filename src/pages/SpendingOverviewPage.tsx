@@ -358,11 +358,11 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           {pendingBills.length > 0 && (
             <section
               aria-label="Pending recurring bills"
-              className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+              className="bg-surface-container-lowest border border-outline-variant rounded-md px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary-95 text-primary shrink-0">
-                  <CalendarClock className="w-5 h-5" aria-hidden="true" />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-95 text-primary shrink-0">
+                  <CalendarClock className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div className="flex flex-col min-w-0">
                   <span className="font-body text-label-lg text-on-surface truncate">
@@ -453,7 +453,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
                 </button>
               </div>
 
-              <article className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg">
+              <article className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col gap-3.5">
                 {loadingCategories ? (
                   <div className="flex flex-col gap-4">
                     {[0, 1, 2, 3].map((i) => (
@@ -574,18 +574,18 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           {/* Monthly Statement Quick Card */}
           <section
             aria-label="Monthly statement"
-            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-95 text-primary shrink-0">
-                <FileText className="w-5 h-5" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary-95 text-primary shrink-0">
+                <FileText className="w-4 h-4" aria-hidden="true" />
               </span>
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <h2 className="font-body text-title-md text-on-surface truncate">
+              <div className="flex flex-col min-w-0">
+                <h2 className="font-body text-[14px] font-semibold text-on-surface truncate">
                   {monthMeta.label} statement
                 </h2>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  Download your complete PDF report or preview the full statement.
+                <p className="font-body text-[12px] text-on-surface-variant truncate">
+                  Preview full report or download PDF.
                 </p>
               </div>
             </div>

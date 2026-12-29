@@ -210,11 +210,11 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
       )}
 
       {budgetsTab === 'categories' ? (
-        <div className="flex flex-col gap-gutter-lg">
-          {/* Overall Budget Strip */}
+        <div className="flex flex-col gap-4">
+          {/* Compact Overall Budget Strip */}
           <section
             aria-label="Overall budget"
-            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 sm:p-4 flex flex-col gap-2.5"
           >
             <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-lg">
               <div className="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
@@ -263,63 +263,69 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
               </div>
             </div>
 
-            {allocationDiff !== null && (
-              <div className="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 font-body text-[13px] tabular-nums">
-                <span className="text-on-surface-variant">
-                  Spendable income from saving plan:{' '}
-                  <strong className="font-medium text-on-surface">
-                    {formatCurrency(savingPlan.spendablePool, false, currency)}
-                  </strong>
-                </span>
-                <span
-                  className={
-                    allocationDiff < 0
-                      ? 'text-warning font-medium'
-                      : 'text-success font-medium'
-                  }
-                >
-                  {allocationDiff < 0
-                    ? `${formatCurrency(Math.abs(allocationDiff), false, currency)} over spendable`
-                    : `${formatCurrency(allocationDiff, false, currency)} unallocated`}
-                </span>
-              </div>
-            )}
+            {(allocationDiff !== null || safeToSpend) && (
+              <div className="pt-2.5 border-t border-outline-variant flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-body text-[12px] sm:text-[13px] tabular-nums">
+                {allocationDiff !== null ? (
+                  <span className="text-on-surface-variant">
+                    Spendable{' '}
+                    <strong className="font-medium text-on-surface">
+                      {formatCurrency(savingPlan.spendablePool, false, currency)}
+                    </strong>
+                    {' · '}
+                    <span
+                      className={
+                        allocationDiff < 0
+                          ? 'text-warning font-medium'
+                          : 'text-success font-medium'
+                      }
+                    >
+                      {allocationDiff < 0
+                        ? `${formatCurrency(Math.abs(allocationDiff), false, currency)} over`
+                        : `${formatCurrency(allocationDiff, false, currency)} unallocated`}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-on-surface-variant">
+                    Daily allowance
+                  </span>
+                )}
 
-            {safeToSpend && (
-              <div className="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
-                <span className="font-body text-label-sm text-on-surface-variant">
-                  Safe to spend today ({safeToSpend.daysLeft}{' '}
-                  {safeToSpend.daysLeft === 1 ? 'day' : 'days'} left in month)
-                </span>
-                <span
-                  className={`font-mono text-mono-md tabular-nums ${
-                    safeToSpend.isOverBudget ? 'text-error' : 'text-success'
-                  }`}
-                >
-                  {safeToSpend.isOverBudget
-                    ? 'Over budget'
-                    : `${formatCurrency(safeToSpend.perDay, false, currency)} / day`}
-                </span>
+                {safeToSpend && (
+                  <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
+                    <span>
+                      Safe today ({safeToSpend.daysLeft}d left):
+                    </span>
+                    <span
+                      className={`font-mono font-medium tabular-nums ${
+                        safeToSpend.isOverBudget ? 'text-error' : 'text-success'
+                      }`}
+                    >
+                      {safeToSpend.isOverBudget
+                        ? 'Over budget'
+                        : `${formatCurrency(safeToSpend.perDay, false, currency)}/day`}
+                    </span>
+                  </span>
+                )}
               </div>
             )}
           </section>
 
           {/* Category Limits Grid */}
           {loadingCategories ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg">
-              {[0, 1, 2, 3].map((i) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div
                   key={i}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-4 animate-pulse"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 sm:p-4 flex flex-col gap-2.5 animate-pulse"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded bg-surface-container shrink-0" />
-                    <div className="flex flex-col gap-1.5 flex-1">
-                      <div className="h-4 w-28 bg-surface-container rounded" />
-                      <div className="h-3 w-36 bg-surface-container rounded" />
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded bg-surface-container shrink-0" />
+                    <div className="flex flex-col gap-1 flex-1">
+                      <div className="h-3.5 w-24 bg-surface-container rounded" />
+                      <div className="h-3 w-28 bg-surface-container rounded" />
                     </div>
                   </div>
-                  <div className="h-2 w-full bg-surface-container rounded-full" />
+                  <div className="h-1.5 w-full bg-surface-container rounded-full" />
                 </div>
               ))}
             </div>
@@ -354,7 +360,7 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
           ) : (
             <section
               aria-label="Category limits list"
-              className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg items-stretch"
+              className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4"
             >
               {categories.map((cat) => {
                 const spent = getCategorySpent(cat.id);
@@ -371,11 +377,11 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
                   ? 'bg-warning-container text-on-warning-container'
                   : 'bg-primary-95 text-primary';
 
-                const badgeBg = isOver
-                  ? 'bg-error-container text-on-error-container'
+                const pctTextColor = isOver
+                  ? 'text-error'
                   : isWarning
-                  ? 'bg-warning-container text-on-warning-container'
-                  : 'bg-primary-95 text-primary';
+                  ? 'text-warning'
+                  : 'text-primary';
 
                 const barBg = isOver ? 'bg-error' : isWarning ? 'bg-warning' : 'bg-primary';
                 const footerColor = isOver
@@ -387,71 +393,71 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
                 return (
                   <article
                     key={cat.id}
-                    className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md h-full"
+                    className="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 sm:p-4 flex flex-col gap-2.5"
                   >
-                    <header className="flex items-center justify-between gap-gutter-sm">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <header className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`inline-flex items-center justify-center w-9 h-9 lg:w-10 lg:h-10 rounded shrink-0 ${iconBg}`}
+                          className={`inline-flex items-center justify-center w-8 h-8 rounded shrink-0 ${iconBg}`}
                         >
-                          <CategoryIcon name={cat.icon} className="w-[18px] h-[18px] lg:w-5 lg:h-5" />
+                          <CategoryIcon name={cat.icon} className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <h3 className="font-body text-title-md text-on-surface truncate">
+                          <h3 className="font-body text-[14px] font-semibold text-on-surface truncate leading-snug">
                             {cat.name}
                           </h3>
-                          <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                            {formatCurrency(spent, true, currency)} of{' '}
-                            {formatCurrency(cat.limit, true, currency)}
+                          <p className="font-body text-[12px] text-on-surface-variant tabular-nums truncate">
+                            {formatCurrency(spent, false, currency)} /{' '}
+                            {formatCurrency(cat.limit, false, currency)}
                           </p>
                         </div>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-full font-body text-label-sm tabular-nums whitespace-nowrap shrink-0 ${badgeBg}`}
+                        className={`font-mono text-[12px] font-semibold tabular-nums whitespace-nowrap shrink-0 ${pctTextColor}`}
                       >
                         {pct}%
                       </span>
                     </header>
 
-                    <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-200 ${barBg}`}
                         style={{ width: `${barWidth}%` }}
                       />
                     </div>
 
-                    <footer className="flex items-center justify-between gap-2 pt-1 lg:pt-gutter-xs mt-auto">
-                      <span className={`font-body text-body-sm tabular-nums ${footerColor}`}>
+                    <footer className="flex items-center justify-between gap-2 text-[12px]">
+                      <span className={`font-body tabular-nums truncate ${footerColor}`}>
                         {isOver
-                          ? `${formatCurrency(Math.abs(remaining), true, currency)} over limit`
-                          : `${formatCurrency(Math.max(0, remaining), true, currency)} left`}
+                          ? `${formatCurrency(Math.abs(remaining), false, currency)} over`
+                          : `${formatCurrency(Math.max(0, remaining), false, currency)} left`}
                       </span>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
                             setTransactionsCategoryFilter(cat.id);
                             onNavigate('transactions');
                           }}
-                          className="text-on-surface-variant font-body text-label-sm hover:text-primary hover:underline cursor-pointer px-1"
+                          className="text-on-surface-variant font-body text-[12px] hover:text-primary hover:underline cursor-pointer px-1"
                         >
                           Entries
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingCategory(cat)}
-                          className="text-primary font-body text-label-lg hover:underline cursor-pointer px-1"
+                          className="text-primary font-body text-[12px] font-medium hover:underline cursor-pointer px-1"
                         >
-                          Edit limit
+                          Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingCategory(cat)}
                           aria-label={`Delete ${cat.name} category`}
                           title={`Delete ${cat.name}`}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" strokeWidth={1.8} />
                         </button>
                       </div>
                     </footer>

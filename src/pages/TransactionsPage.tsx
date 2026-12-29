@@ -221,16 +221,16 @@ export function TransactionsPage({ onNavigate }: TransactionsPageProps) {
       {/* Unified Non-Truncating Summary Card */}
       <section
         aria-label="Transactions summary"
-        className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md"
+        className="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 sm:p-4 flex flex-col gap-2.5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-gutter-sm sm:gap-gutter-lg">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-gutter-lg">
           {/* Primary Net Saved */}
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-body text-label-sm text-on-surface-variant">Net saved</span>
               {hasActiveFilter && (
-                <span className="px-2 py-0.5 rounded-full bg-primary-95 text-primary font-body text-[11px] font-medium">
-                  Filtered
+                <span className="font-body text-[12px] font-medium text-primary">
+                  · Filtered
                 </span>
               )}
             </div>

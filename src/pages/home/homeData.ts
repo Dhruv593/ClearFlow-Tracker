@@ -62,7 +62,7 @@ export const HERO_RECENT_ENTRIES: ReadonlyArray<{
   amount: number;
 }> = [
   { id: 'h-1', merchant: 'Fresh Market', category: 'Groceries', method: 'UPI', date: '24 Dec', type: 'expense', amount: 1840 },
-  { id: 'h-2', merchant: 'Acme Payroll', category: 'Salary', method: 'Bank', date: '20 Dec', type: 'income', amount: 100000 },
+  { id: 'h-2', merchant: 'Monthly Salary', category: 'Salary', method: 'Bank', date: '20 Dec', type: 'income', amount: 100000 },
   { id: 'h-3', merchant: 'Roast & Co.', category: 'Dining', method: 'Card', date: '19 Dec', type: 'expense', amount: 460 },
   { id: 'h-4', merchant: 'City Metro', category: 'Transport', method: 'UPI', date: '16 Dec', type: 'expense', amount: 950 },
   { id: 'h-5', merchant: 'Cloud Hosting', category: 'Subscriptions', method: 'Card', date: '14 Dec', type: 'expense', amount: 1180 },

@@ -176,9 +176,9 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
       </header>
 
       {/* Printable Statement Paper */}
-      <article className="statement-paper bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+      <article className="statement-paper bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-6 lg:p-7 flex flex-col gap-5">
         {/* Statement Masthead */}
-        <div className="print-avoid-break flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+        <div className="print-avoid-break flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-outline-variant">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2.5">
               <img
@@ -254,38 +254,38 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
             {/* Executive Summary KPIs */}
             <section
               aria-label="Statement summary"
-              className="print-avoid-break grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm sm:gap-gutter-md"
+              className="print-avoid-break rounded-md border border-outline-variant overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-outline-variant bg-surface-container-low/30"
             >
-              <div className="rounded-md border border-outline-variant bg-surface-container-low/50 p-gutter-md flex flex-col gap-1">
-                <span className="font-body text-label-sm text-on-surface-variant flex items-center gap-1">
+              <div className="p-3 sm:p-3.5 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[12px] text-on-surface-variant flex items-center gap-1">
                   <TrendingUp className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
                   <span>Total income</span>
                 </span>
-                <span className="font-headline text-title-lg sm:text-headline-md text-success tabular-nums truncate">
+                <span className="font-headline text-title-md sm:text-title-lg text-success tabular-nums truncate">
                   {formatCurrency(statement.totalIncome, true, currency)}
                 </span>
-                <span className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                <span className="font-body text-[11px] text-on-surface-variant tabular-nums">
                   {statement.incomeCount} {statement.incomeCount === 1 ? 'deposit' : 'deposits'}
                 </span>
               </div>
 
-              <div className="rounded-md border border-outline-variant bg-surface-container-low/50 p-gutter-md flex flex-col gap-1">
-                <span className="font-body text-label-sm text-on-surface-variant flex items-center gap-1">
+              <div className="p-3 sm:p-3.5 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[12px] text-on-surface-variant flex items-center gap-1">
                   <TrendingDown className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
                   <span>Total expenses</span>
                 </span>
-                <span className="font-headline text-title-lg sm:text-headline-md text-on-surface tabular-nums truncate">
+                <span className="font-headline text-title-md sm:text-title-lg text-on-surface tabular-nums truncate">
                   {formatCurrency(statement.totalExpenses, true, currency)}
                 </span>
-                <span className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                <span className="font-body text-[11px] text-on-surface-variant tabular-nums">
                   {statement.expenseCount} {statement.expenseCount === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
 
-              <div className="rounded-md border border-outline-variant bg-surface-container-low/50 p-gutter-md flex flex-col gap-1">
-                <span className="font-body text-label-sm text-on-surface-variant">Net savings</span>
+              <div className="p-3 sm:p-3.5 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[12px] text-on-surface-variant">Net savings</span>
                 <span
-                  className={`font-headline text-title-lg sm:text-headline-md tabular-nums truncate ${
+                  className={`font-headline text-title-md sm:text-title-lg tabular-nums truncate ${
                     statement.netSavings < 0 ? 'text-error' : 'text-primary'
                   }`}
                 >
@@ -293,15 +293,15 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
                     ? `-${formatCurrency(Math.abs(statement.netSavings), true, currency)}`
                     : formatCurrency(statement.netSavings, true, currency)}
                 </span>
-                <span className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                <span className="font-body text-[11px] text-on-surface-variant tabular-nums">
                   {statement.savingsRatePct.toFixed(1)}% savings rate
                 </span>
               </div>
 
-              <div className="rounded-md border border-outline-variant bg-surface-container-low/50 p-gutter-md flex flex-col gap-1">
-                <span className="font-body text-label-sm text-on-surface-variant">Budget used</span>
+              <div className="p-3 sm:p-3.5 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[12px] text-on-surface-variant">Budget used</span>
                 <span
-                  className={`font-headline text-title-lg sm:text-headline-md tabular-nums truncate ${
+                  className={`font-headline text-title-md sm:text-title-lg tabular-nums truncate ${
                     statement.totalBudgetLimit > 0 && statement.totalExpenses > statement.totalBudgetLimit
                       ? 'text-error'
                       : 'text-on-surface'
@@ -309,7 +309,7 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
                 >
                   {statement.totalBudgetLimit > 0 ? `${statement.budgetUsedPct.toFixed(0)}%` : '—'}
                 </span>
-                <span className="font-body text-label-sm text-on-surface-variant tabular-nums truncate">
+                <span className="font-body text-[11px] text-on-surface-variant tabular-nums truncate">
                   {statement.totalBudgetLimit > 0
                     ? `of ${formatCurrency(statement.totalBudgetLimit, false, currency)}`
                     : 'No limits set'}
@@ -320,11 +320,11 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
             {/* Key Insights Strip */}
             <section
               aria-label="Monthly highlights"
-              className="print-avoid-break grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm border border-outline-variant rounded-md p-gutter-md bg-surface-container-lowest"
+              className="print-avoid-break grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-outline-variant border-y border-outline-variant py-2.5"
             >
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-body text-label-sm text-outline">Top spending category</span>
-                <span className="font-body text-body-md font-semibold text-on-surface truncate">
+              <div className="py-1.5 sm:py-0 sm:pr-4 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[11px] text-outline">Top spending category</span>
+                <span className="font-body text-[13px] font-semibold text-on-surface truncate">
                   {statement.topCategory
                     ? `${statement.topCategory.name} (${formatCurrency(
                         statement.topCategory.spent,
@@ -335,9 +335,9 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-body text-label-sm text-outline">Largest expense</span>
-                <span className="font-body text-body-md font-semibold text-on-surface truncate">
+              <div className="py-1.5 sm:py-0 sm:px-4 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[11px] text-outline">Largest expense</span>
+                <span className="font-body text-[13px] font-semibold text-on-surface truncate">
                   {statement.largestExpense
                     ? `${statement.largestExpense.merchant} (${formatCurrency(
                         statement.largestExpense.amount,
@@ -348,9 +348,9 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-body text-label-sm text-outline">Average daily spend</span>
-                <span className="font-body text-body-md font-semibold text-on-surface tabular-nums">
+              <div className="py-1.5 sm:py-0 sm:pl-4 flex flex-col gap-0.5 min-w-0">
+                <span className="font-body text-[11px] text-outline">Average daily spend</span>
+                <span className="font-body text-[13px] font-semibold text-on-surface tabular-nums">
                   {formatCurrency(statement.avgDailySpend, true, currency)} / day
                 </span>
               </div>

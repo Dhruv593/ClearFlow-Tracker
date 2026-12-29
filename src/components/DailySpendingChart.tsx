@@ -123,7 +123,7 @@ export function DailySpendingChart({
   const isMonthView = range === 'month' && hasMonthToggle;
 
   return (
-    <article className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+    <article className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col gap-3">
       <header className="flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="font-body text-title-md sm:text-title-lg text-on-surface">
@@ -191,7 +191,7 @@ export function DailySpendingChart({
 
       <div>
         <div
-          className={`relative items-end h-36 sm:h-44 pt-5 border-b border-outline-variant pb-2 ${
+          className={`relative items-end h-32 sm:h-36 pt-4 border-b border-outline-variant pb-1.5 ${
             isMonthView
               ? 'flex gap-[3px] sm:gap-1'
               : 'grid grid-cols-7 gap-2 sm:gap-gutter-md'

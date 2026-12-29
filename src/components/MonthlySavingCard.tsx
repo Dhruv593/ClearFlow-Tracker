@@ -150,7 +150,7 @@ export function MonthlySavingCard({
     <>
       <section
         aria-label="Monthly summary"
-        className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
+        className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-3"
       >
         {/* Top Row: Label & Reserve Action */}
         <div className="flex items-center justify-between gap-3">
@@ -198,8 +198,8 @@ export function MonthlySavingCard({
                       : fmtSmart(netSaved, currency)}
                   </span>
                   {netRatePct !== null && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-body text-[12px] text-on-surface-variant tabular-nums">
-                      {netRatePct}% of income
+                    <span className="font-body text-[12px] font-medium text-on-surface-variant tabular-nums">
+                      · {netRatePct}% of income
                     </span>
                   )}
                 </>
@@ -223,8 +223,8 @@ export function MonthlySavingCard({
                       : fmtSmart(plan.totalSaved, currency)}
                   </span>
                   {plan.savingRatePct !== null && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container/60 text-on-success-container font-body text-[12px] font-medium tabular-nums">
-                      {plan.savingRatePct}% of income
+                    <span className="font-body text-[12px] font-medium text-success tabular-nums">
+                      · {plan.savingRatePct}% of income
                     </span>
                   )}
                 </>
@@ -269,7 +269,7 @@ export function MonthlySavingCard({
           <>
             {plan.totalIncome > 0 && (
               <div
-                className="flex w-full h-2.5 rounded-full overflow-hidden bg-surface-container"
+                className="flex w-full h-2 rounded-full overflow-hidden bg-surface-container"
                 role="img"
                 aria-label="Income split between kept aside, left over, and spent"
               >
@@ -300,9 +300,9 @@ export function MonthlySavingCard({
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {/* Bucket 1: Kept aside first */}
-              <div className="rounded border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="rounded border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 flex items-center justify-between gap-3">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="inline-flex items-center gap-2 font-body text-label-sm text-on-surface">
                     <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
@@ -325,7 +325,7 @@ export function MonthlySavingCard({
               </div>
 
               {/* Bucket 2: Spendable income */}
-              <div className="rounded border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 flex flex-col gap-1.5">
+              <div className="rounded border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 font-body text-label-sm text-on-surface">
                     <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
