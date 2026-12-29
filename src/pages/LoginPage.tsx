@@ -8,6 +8,8 @@ interface LoginPageProps {
   onNavigate: (route: RoutePath) => void;
 }
 
+const LOGIN_BACKDROP_URL = '/src/assets/images/clearflow_hero_landscape_1798476551918.jpg';
+
 export function LoginPage({ onNavigate }: LoginPageProps) {
   const { signInWithGoogle } = useFinance();
   const { showAlert } = useNotchAlert();
@@ -40,16 +42,27 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+    <div className="relative min-h-screen flex flex-col overflow-hidden bg-surface text-on-surface">
+      {/* Full-Bleed Scenic Backdrop */}
+      <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
+        <img
+          src={LOGIN_BACKDROP_URL}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-center opacity-100 dark:opacity-50"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-surface/75 via-surface/25 to-surface/35 dark:from-surface/85 dark:via-surface/50 dark:to-surface/65" />
+      </div>
+
       {/* Minimal Auth Header */}
-      <header className="w-full px-gutter-md sm:px-gutter-lg lg:px-page-margin py-3 sm:py-gutter-md">
+      <header className="relative z-10 w-full px-gutter-md sm:px-gutter-lg lg:px-page-margin py-3 sm:py-gutter-md">
         <div className="max-w-[1200px] mx-auto flex items-center justify-between">
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-on-surface-variant hover:text-primary font-body text-label-lg transition-colors duration-150 cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded bg-surface-container-lowest/85 backdrop-blur-sm border border-outline-variant/70 text-on-surface hover:text-primary hover:border-primary/40 font-body text-label-lg transition-colors duration-150 cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             <span className="sm:hidden">Back</span>
             <span className="hidden sm:inline">Back to home</span>
           </button>
@@ -57,8 +70,8 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
       </header>
 
       {/* Centered Login Card */}
-      <main className="flex-1 flex items-center justify-center p-gutter-md sm:p-gutter-lg">
-        <article className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
+      <main className="relative z-10 flex-1 flex items-center justify-center p-gutter-md sm:p-gutter-lg">
+        <article className="w-full max-w-md bg-surface-container-lowest/95 backdrop-blur-sm border border-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg shadow-[0_20px_50px_rgba(16,24,40,0.16)]">
           <div className="flex flex-col items-center text-center gap-gutter-sm">
             <img
               src="/assets/aistudio/clearflow_app_icon_primary_512_d8676ee5.png"
