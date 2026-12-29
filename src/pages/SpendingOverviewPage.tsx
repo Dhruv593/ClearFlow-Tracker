@@ -316,7 +316,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
                 </h3>
               </div>
               <p className="font-body text-body-sm text-on-surface-variant">
-                Add your monthly income or today&apos;s first expense—or tap Voice in the corner to speak it.
+                Add your monthly income or today&apos;s first expense, or tap Voice in the corner to speak it.
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1 mt-auto">
                 <button

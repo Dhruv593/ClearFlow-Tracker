@@ -2,6 +2,7 @@ export type LandingSectionId =
   | 'overview'
   | 'savings'
   | 'voice'
+  | 'ask-ai'
   | 'budgets'
   | 'planner'
   | 'compare'
@@ -10,6 +11,7 @@ export type LandingSectionId =
 export const LANDING_NAV: ReadonlyArray<{ id: LandingSectionId; label: string }> = [
   { id: 'savings', label: 'Savings' },
   { id: 'voice', label: 'Voice' },
+  { id: 'ask-ai', label: 'Ask AI' },
   { id: 'budgets', label: 'Budgets' },
   { id: 'compare', label: 'Compare' },
 ];
@@ -124,26 +126,34 @@ export const RECURRING_BILLS_PREVIEW: ReadonlyArray<{
 export const AI_PROMPTS_PREVIEW: ReadonlyArray<{
   id: string;
   label: string;
+  question: string;
   answer: string;
   metric: string;
+  detail: string;
 }> = [
   {
     id: 'saved',
-    label: 'Saved?',
-    answer: 'Total saved with reserve: ',
+    label: 'Total saved?',
+    question: 'How much have I saved this month?',
+    answer: 'Total saved with your reserve is ',
     metric: '₹75,195 (75%)',
+    detail: '₹30,000 kept aside plus ₹45,195 left in your spendable budget.',
   },
   {
     id: 'dining',
-    label: 'Dining?',
-    answer: '89% used — ',
+    label: 'Dining budget?',
+    question: 'Am I close to my dining limit?',
+    answer: 'You have used 89% of Dining with ',
     metric: '₹320 left',
+    detail: '₹2,680 spent out of your ₹3,000 limit for December.',
   },
   {
     id: 'compare',
-    label: 'vs Nov?',
-    answer: 'Spending dropped ',
+    label: 'vs last month?',
+    question: 'How does spending compare to November?',
+    answer: 'Your total spending dropped by ',
     metric: '8.4% this month',
+    detail: 'Lower grocery and transport trips kept your pace ahead of target.',
   },
 ];
 
@@ -173,36 +183,36 @@ export const COMPARE_ROWS: ReadonlyArray<{
     feature: 'Monthly saving reserve',
     clearflow: { ok: true, text: 'Built in' },
     spreadsheets: { ok: false, text: 'Manual' },
-    notes: { ok: false, text: '—' },
-    bankApps: { ok: false, text: '—' },
+    notes: { ok: false, text: 'No' },
+    bankApps: { ok: false, text: 'No' },
   },
   {
     feature: 'Voice entry (EN / HI / GU)',
     clearflow: { ok: true, text: 'Live draft' },
-    spreadsheets: { ok: false, text: '—' },
+    spreadsheets: { ok: false, text: 'No' },
     notes: { ok: false, text: 'Raw text' },
-    bankApps: { ok: false, text: '—' },
+    bankApps: { ok: false, text: 'No' },
   },
   {
     feature: 'Category budgets',
     clearflow: { ok: true, text: 'Live pace' },
     spreadsheets: { ok: true, text: 'Manual' },
-    notes: { ok: false, text: '—' },
+    notes: { ok: false, text: 'No' },
     bankApps: { ok: false, text: 'Basic' },
   },
   {
     feature: 'PDF & CSV exports',
     clearflow: { ok: true, text: 'One click' },
     spreadsheets: { ok: true, text: 'Manual' },
-    notes: { ok: false, text: '—' },
+    notes: { ok: false, text: 'No' },
     bankApps: { ok: true, text: 'Bank only' },
   },
   {
     feature: 'Offline installable app',
     clearflow: { ok: true, text: 'PWA' },
-    spreadsheets: { ok: false, text: '—' },
+    spreadsheets: { ok: false, text: 'No' },
     notes: { ok: true, text: 'Text only' },
-    bankApps: { ok: false, text: '—' },
+    bankApps: { ok: false, text: 'No' },
   },
   {
     feature: 'Cash, UPI, card & bank',

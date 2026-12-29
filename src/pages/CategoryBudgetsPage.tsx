@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { AddCategoryModal, EditLimitModal } from '../components/BudgetModals';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -312,20 +312,14 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
 
           {/* Category Limits Grid */}
           {loadingCategories ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div
-                  key={i}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 sm:p-4 flex flex-col gap-2.5 animate-pulse"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded bg-surface-container shrink-0" />
-                    <div className="flex flex-col gap-1 flex-1">
-                      <div className="h-3.5 w-24 bg-surface-container rounded" />
-                      <div className="h-3 w-28 bg-surface-container rounded" />
-                    </div>
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant overflow-hidden">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="px-3.5 py-2.5 flex items-center gap-2.5 animate-pulse">
+                  <div className="w-8 h-8 rounded bg-surface-container shrink-0" />
+                  <div className="flex flex-col gap-1.5 flex-1">
+                    <div className="h-3.5 w-28 bg-surface-container rounded" />
+                    <div className="h-1.5 w-full bg-surface-container rounded-full" />
                   </div>
-                  <div className="h-1.5 w-full bg-surface-container rounded-full" />
                 </div>
               ))}
             </div>
@@ -360,7 +354,7 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
           ) : (
             <section
               aria-label="Category limits list"
-              className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4"
+              className="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant overflow-hidden"
             >
               {categories.map((cat) => {
                 const spent = getCategorySpent(cat.id);
@@ -377,91 +371,88 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
                   ? 'bg-warning-container text-on-warning-container'
                   : 'bg-primary-95 text-primary';
 
-                const pctTextColor = isOver
-                  ? 'text-error'
-                  : isWarning
-                  ? 'text-warning'
-                  : 'text-primary';
-
-                const barBg = isOver ? 'bg-error' : isWarning ? 'bg-warning' : 'bg-primary';
-                const footerColor = isOver
+                const statusColor = isOver
                   ? 'text-error'
                   : isWarning
                   ? 'text-warning'
                   : 'text-on-surface-variant';
 
+                const barBg = isOver ? 'bg-error' : isWarning ? 'bg-warning' : 'bg-primary';
+
                 return (
-                  <article
+                  <div
                     key={cat.id}
-                    className="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 sm:p-4 flex flex-col gap-2.5"
+                    className="px-3.5 py-2.5 flex items-center gap-2.5 hover:bg-surface-container-low/50 transition-colors"
                   >
-                    <header className="flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`inline-flex items-center justify-center w-8 h-8 rounded shrink-0 ${iconBg}`}
-                        >
-                          <CategoryIcon name={cat.icon} className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="font-body text-[14px] font-semibold text-on-surface truncate leading-snug">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTransactionsCategoryFilter(cat.id);
+                        onNavigate('transactions');
+                      }}
+                      title={`View ${cat.name} entries`}
+                      className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    >
+                      <span
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded shrink-0 ${iconBg}`}
+                      >
+                        <CategoryIcon name={cat.icon} className="w-4 h-4" />
+                      </span>
+
+                      <div className="flex-1 min-w-0 flex flex-col gap-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-body text-[13.5px] font-semibold text-on-surface truncate">
                             {cat.name}
-                          </h3>
-                          <p className="font-body text-[12px] text-on-surface-variant tabular-nums truncate">
-                            {formatCurrency(spent, false, currency)} /{' '}
-                            {formatCurrency(cat.limit, false, currency)}
-                          </p>
+                          </span>
+                          <span className="font-mono text-[12px] text-on-surface tabular-nums whitespace-nowrap shrink-0">
+                            {formatCurrency(spent, false, currency)}
+                            <span className="text-on-surface-variant">
+                              {' '}
+                              / {formatCurrency(cat.limit, false, currency)}
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-200 ${barBg}`}
+                              style={{ width: `${barWidth}%` }}
+                            />
+                          </div>
+                          <span
+                            className={`font-body text-[11px] font-medium tabular-nums whitespace-nowrap shrink-0 ${statusColor}`}
+                          >
+                            {isOver
+                              ? `${formatCurrency(Math.abs(remaining), false, currency)} over`
+                              : `${formatCurrency(Math.max(0, remaining), false, currency)} left`}{' '}
+                            · {pct}%
+                          </span>
                         </div>
                       </div>
-                      <span
-                        className={`font-mono text-[12px] font-semibold tabular-nums whitespace-nowrap shrink-0 ${pctTextColor}`}
+                    </button>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setEditingCategory(cat)}
+                        aria-label={`Edit ${cat.name} limit`}
+                        title={`Edit ${cat.name} limit`}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-primary hover:bg-primary-95 transition-colors cursor-pointer"
                       >
-                        {pct}%
-                      </span>
-                    </header>
-
-                    <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-200 ${barBg}`}
-                        style={{ width: `${barWidth}%` }}
-                      />
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" strokeWidth={1.9} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingCategory(cat)}
+                        aria-label={`Delete ${cat.name} category`}
+                        title={`Delete ${cat.name}`}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" strokeWidth={1.8} />
+                      </button>
                     </div>
-
-                    <footer className="flex items-center justify-between gap-2 text-[12px]">
-                      <span className={`font-body tabular-nums truncate ${footerColor}`}>
-                        {isOver
-                          ? `${formatCurrency(Math.abs(remaining), false, currency)} over`
-                          : `${formatCurrency(Math.max(0, remaining), false, currency)} left`}
-                      </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTransactionsCategoryFilter(cat.id);
-                            onNavigate('transactions');
-                          }}
-                          className="text-on-surface-variant font-body text-[12px] hover:text-primary hover:underline cursor-pointer px-1"
-                        >
-                          Entries
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingCategory(cat)}
-                          className="text-primary font-body text-[12px] font-medium hover:underline cursor-pointer px-1"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingCategory(cat)}
-                          aria-label={`Delete ${cat.name} category`}
-                          title={`Delete ${cat.name}`}
-                          className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" strokeWidth={1.8} />
-                        </button>
-                      </div>
-                    </footer>
-                  </article>
+                  </div>
                 );
               })}
             </section>

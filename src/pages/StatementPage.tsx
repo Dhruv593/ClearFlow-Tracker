@@ -230,7 +230,7 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
               No records for {statement.monthLabel}
             </p>
             <p className="font-body text-body-sm text-on-surface-variant max-w-sm">
-              Add an expense or income entry—or switch to another month—to generate a full report.
+              Add an expense or income entry, or switch to another month, to generate a full report.
             </p>
             <div className="no-print flex items-center gap-gutter-sm pt-2">
               <button

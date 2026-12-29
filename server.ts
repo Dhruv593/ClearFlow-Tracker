@@ -48,16 +48,67 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
+  const resolveOrigin = (req: express.Request): string => {
+    const envOrigin = process.env.APP_URL?.trim();
+    if (envOrigin) {
+      try {
+        return new URL(envOrigin).origin;
+      } catch {
+        // fall through to request headers
+      }
+    }
+    const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const proto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https';
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0]
+      .trim();
+    if (/^[a-zA-Z0-9.-]+(?::\d{1,5})?$/.test(rawHost)) {
+      return `${proto}://${rawHost}`;
+    }
+    return `http://localhost:${port}`;
+  };
+
+  const injectSocialUrls = (html: string, req: express.Request): string => {
+    const origin = resolveOrigin(req);
+    const safePath = /^\/[a-zA-Z0-9/_-]*$/.test(req.path) ? req.path : '/';
+    const canonicalUrl = `${origin}${safePath}`;
+    const ogImageUrl = `${origin}/og-preview.jpg?v=2`;
+    return html
+      .replaceAll('__CANONICAL_URL__', canonicalUrl)
+      .replaceAll('__OG_IMAGE_URL__', ogImageUrl);
+  };
+
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+    app.use(async (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.method !== 'GET') {
+        next();
+        return;
+      }
+      try {
+        const indexPath = path.resolve(import.meta.dirname, 'index.html');
+        const template = fs.readFileSync(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, template);
+        res
+          .status(200)
+          .set({ 'Content-Type': 'text/html' })
+          .end(injectSocialUrls(transformed, req));
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(import.meta.dirname, 'dist');
+    const distIndexPath = path.join(distDir, 'index.html');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
+      app.use(express.static(distDir, { index: false }));
       app.use((req, res, next) => {
         if (req.path.startsWith('/api/')) {
           res.status(404).json({ error: 'API route not found.' });
@@ -67,7 +118,15 @@ async function startServer() {
           next();
           return;
         }
-        res.sendFile(path.join(distDir, 'index.html'));
+        if (fs.existsSync(distIndexPath)) {
+          const rawHtml = fs.readFileSync(distIndexPath, 'utf-8');
+          res
+            .status(200)
+            .set({ 'Content-Type': 'text/html' })
+            .send(injectSocialUrls(rawHtml, req));
+          return;
+        }
+        next();
       });
     }
   }

@@ -75,10 +75,10 @@ export function HeroDashboardMock() {
   ];
 
   return (
-    <div className="relative z-10 w-full max-w-[1040px] mx-auto p-1.5 sm:p-2 rounded-lg bg-gradient-to-b from-surface-container-lowest/80 via-outline-variant/40 to-transparent dark:from-white/15 dark:via-white/5 dark:to-transparent border border-outline-variant/70 shadow-[0_32px_90px_-24px_rgba(29,78,216,0.24)] dark:shadow-[0_36px_96px_-24px_rgba(0,0,0,0.65)] backdrop-blur-md">
-      <div className="w-full bg-surface-container-lowest rounded-md border border-outline-variant/90 overflow-hidden text-left">
+    <div className="relative z-10 w-full max-w-[1040px] mx-auto p-1.5 sm:p-2 rounded-lg bg-white/35 dark:bg-white/[0.08] border border-white/65 dark:border-white/20 shadow-[0_28px_80px_-20px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_36px_96px_-24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-xl">
+      <div className="w-full bg-white/82 dark:bg-slate-950/78 backdrop-blur-xl rounded-md border border-white/70 dark:border-white/12 overflow-hidden text-left">
       {/* Compact Browser Chrome */}
-      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-surface-container-low/90 border-b border-outline-variant/80">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-white/50 dark:bg-white/[0.04] border-b border-outline-variant/60">
         <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
           <span className="w-2.5 h-2.5 rounded-full bg-outline-variant/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-outline-variant/80" />

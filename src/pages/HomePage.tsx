@@ -7,6 +7,7 @@ import {
   Menu,
   Mic,
   Minus,
+  Send,
   Sparkles,
   WifiOff,
   X,
@@ -32,6 +33,16 @@ interface HomePageProps {
 
 const HERO_BACKDROP_URL = '/src/assets/images/clearflow_hero_landscape_1798476551918.jpg';
 const CTA_BACKDROP_URL = '/src/assets/images/clearflow_cta_landscape_1798476552243.jpg';
+
+/* Landing-page-only frosted glass surface styles */
+const GLASS_OVER_SCENE =
+  'bg-white/62 dark:bg-slate-900/58 backdrop-blur-xl border border-white/70 dark:border-white/15 shadow-[0_20px_54px_-16px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.14)]';
+
+const GLASS_ON_CANVAS =
+  'bg-white/72 dark:bg-surface-container-lowest/62 backdrop-blur-lg border border-white/80 dark:border-white/12 shadow-[0_14px_40px_-16px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_18px_48px_-16px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]';
+
+const GLASS_INNER_TILE =
+  'bg-white/55 dark:bg-white/[0.06] backdrop-blur-md border border-white/60 dark:border-white/12';
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const { user } = useFinance();
@@ -96,21 +107,22 @@ export function HomePage({ onNavigate }: HomePageProps) {
   }, []);
 
   const primaryCtaAction = () => onNavigate(user ? 'overview' : 'login');
+  const openAssistantAction = () => onNavigate(user ? 'assistant' : 'login');
 
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface flex flex-col">
-      {/* Invisible Click-Away Backdrop for Mobile Menu */}
+      {/* Click-Away Backdrop for Mobile Menu */}
       {mobileMenuOpen && (
         <div
           aria-hidden="true"
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-30 md:hidden bg-black/15 backdrop-blur-[1px]"
+          className="fixed inset-0 z-30 md:hidden bg-black/15 backdrop-blur-[2px]"
         />
       )}
 
-      {/* Floating Frosted Navbar */}
+      {/* Floating Frosted Glass Navbar */}
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-2.5 sm:pt-3 pointer-events-none">
-        <div className="pointer-events-auto max-w-[1160px] mx-auto h-14 px-4 sm:px-5 rounded-lg bg-surface-container-lowest/85 backdrop-blur-xl border border-outline-variant/80 shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)] flex items-center justify-between gap-6">
+        <div className="pointer-events-auto max-w-[1160px] mx-auto h-14 px-4 sm:px-5 rounded-lg bg-white/60 dark:bg-slate-900/55 backdrop-blur-xl border border-white/70 dark:border-white/15 shadow-[0_10px_32px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-between gap-6">
           <BrandMark onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
@@ -130,7 +142,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <button
               type="button"
               onClick={primaryCtaAction}
-              className="hidden md:inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-body text-[13px] font-medium hover:bg-primary-container shadow-[0_4px_14px_-2px_rgba(37,99,235,0.45)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden md:inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-body text-[13px] font-medium hover:bg-primary-container shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>{user ? 'Open app' : 'Get started'}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -141,7 +153,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded text-on-surface hover:bg-surface-container-low cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded text-on-surface hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -151,14 +163,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="pointer-events-auto md:hidden absolute inset-x-3 sm:inset-x-6 top-full mt-2 max-w-[1160px] mx-auto rounded-lg bg-surface-container-lowest/95 backdrop-blur-xl border border-outline-variant p-3 flex flex-col gap-1 shadow-xl"
+            className="pointer-events-auto md:hidden absolute inset-x-3 sm:inset-x-6 top-full mt-2 max-w-[1160px] mx-auto rounded-lg bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl border border-white/75 dark:border-white/15 p-3 flex flex-col gap-1 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)]"
           >
             {LANDING_NAV.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="text-left px-3 py-2.5 rounded font-body text-body-md text-on-surface hover:bg-surface-container-low cursor-pointer"
+                className="text-left px-3 py-2.5 rounded font-body text-body-md text-on-surface hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer"
               >
                 {item.label}
               </button>
@@ -178,13 +190,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
         )}
       </header>
 
-      <main className="flex-1 -mt-[68px] sm:-mt-[68px]">
-        {/* 1. Engineered Atmospheric Hero */}
+      <main className="flex-1 -mt-[68px]">
+        {/* 1. HERO — Scene + Glass Frame */}
         <section
           id="overview"
           className="relative overflow-hidden px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-24"
         >
-          {/* Full-bleed scenic backdrop + soft radial glow (no grid lines) */}
           <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
             <img
               src={HERO_BACKDROP_URL}
@@ -192,19 +203,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-center opacity-100 dark:opacity-50"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-surface/90 via-surface/35 via-[30%] to-surface/5 dark:from-surface/92 dark:via-surface/55 dark:to-surface/35" />
-            <div className="absolute top-[12%] left-1/2 -translate-x-1/2 w-[780px] max-w-[95vw] h-[360px] rounded-full bg-primary/10 dark:bg-primary/18 blur-[100px]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-surface/92 via-surface/52 via-[36%] to-surface/5 dark:from-surface/92 dark:via-surface/60 dark:to-surface/35" />
             <div className="absolute inset-x-0 bottom-0 h-28 sm:h-36 bg-gradient-to-t from-surface via-surface/65 to-transparent" />
           </div>
 
           <div className="relative z-10 max-w-[1200px] mx-auto flex flex-col items-center text-center">
             <button
               type="button"
-              onClick={() => scrollToSection('voice')}
+              onClick={() => scrollToSection('ask-ai')}
               className="group inline-flex items-center gap-1.5 font-body text-[12px] sm:text-[13px] font-medium text-primary mb-5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="group-hover:underline">English · Hindi · Gujarati voice entry</span>
+              <span className="group-hover:underline">Ask AI &amp; voice entry in EN · HI · GU</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </button>
 
@@ -216,14 +226,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </h1>
 
             <p className="mt-4 sm:mt-5 font-body text-[15px] sm:text-[18px] text-on-surface-variant max-w-[540px] leading-relaxed">
-              Monthly saving reserves, category budgets, and voice logging—private and offline-ready.
+              Monthly saving reserves, category budgets, and voice logging. Private and offline ready.
             </p>
 
             <div className="mt-7 flex items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={primaryCtaAction}
-                className="group inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 rounded bg-primary text-on-primary font-body text-[14px] font-medium hover:bg-primary-container shadow-[0_12px_30px_-8px_rgba(37,99,235,0.55)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="group inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 rounded bg-primary text-on-primary font-body text-[14px] font-medium hover:bg-primary-container shadow-[0_12px_30px_-8px_rgba(37,99,235,0.5)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>{user ? 'Open app' : 'Start free'}</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -231,7 +241,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <button
                 type="button"
                 onClick={() => scrollToSection('savings')}
-                className="inline-flex items-center justify-center px-6 sm:px-7 py-3 rounded border border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md text-on-surface font-body text-[14px] font-medium hover:border-primary/50 hover:bg-surface-container-lowest transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className={`inline-flex items-center justify-center px-6 sm:px-7 py-3 rounded font-body text-[14px] font-medium text-on-surface hover:border-primary/50 transition-all whitespace-nowrap shrink-0 cursor-pointer ${GLASS_OVER_SCENE}`}
               >
                 Explore
               </button>
@@ -243,9 +253,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </section>
 
-        {/* 2. Monthly Savings Split */}
-        <section id="savings" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/60">
-          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+        {/* 2. SAVINGS — Clean Canvas + Frosted Glass Card */}
+        <section id="savings" className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-24 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-[8%] -translate-y-1/2 w-[380px] h-[280px] rounded-full bg-emerald-400/14 dark:bg-emerald-500/12 blur-[90px]"
+          />
+          <div className="relative z-10 max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3.5">
               <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-success">
                 Savings
@@ -261,9 +275,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </p>
             </div>
 
-            <div className="lg:col-span-7 bg-gradient-to-b from-surface-container-lowest to-surface-container-low/40 border border-outline-variant rounded-lg p-5 sm:p-7 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_48px_-16px_rgba(0,0,0,0.45)] flex flex-col gap-5">
+            <div className={`lg:col-span-7 rounded-lg p-5 sm:p-7 flex flex-col gap-5 ${GLASS_ON_CANVAS}`}>
               <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-0.5 p-0.5 rounded bg-surface-container-low border border-outline-variant/70">
+                <div className={`inline-flex items-center gap-0.5 p-0.5 rounded ${GLASS_INNER_TILE}`}>
                   {(['overview', 'budget'] as const).map((tab) => (
                     <button
                       key={tab}
@@ -271,7 +285,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       onClick={() => setSavingsTab(tab)}
                       className={`px-3 py-1 rounded-sm font-body text-[12px] capitalize transition-colors cursor-pointer ${
                         savingsTab === tab
-                          ? 'bg-surface-container-lowest text-on-surface font-medium shadow-xs'
+                          ? 'bg-white/90 dark:bg-slate-800 text-on-surface font-medium shadow-xs'
                           : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
@@ -310,7 +324,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-surface-container">
+                <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-surface-container/80">
                   <div className="h-full bg-success" style={{ width: '30%' }} />
                   <div className="h-full bg-primary" style={{ width: '25%' }} />
                   <div className="h-full bg-success/35" style={{ width: '45%' }} />
@@ -323,72 +337,175 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </section>
 
-        {/* 3. Voice Entry Split */}
-        <section id="voice" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/60">
-          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
-            <div className="order-2 lg:order-1 lg:col-span-7 bg-gradient-to-b from-surface-container-lowest to-surface-container-low/40 border border-outline-variant rounded-lg p-5 sm:p-7 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_48px_-16px_rgba(0,0,0,0.45)] flex flex-col gap-4">
-              <div className="inline-flex self-start items-center gap-0.5 p-0.5 rounded bg-surface-container-low border border-outline-variant/70">
-                {VOICE_DEMO_ITEMS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveVoiceLang(item.id)}
-                    className={`px-3 py-1 rounded-sm font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
-                      activeVoiceLang === item.id
-                        ? 'bg-surface-container-lowest text-primary font-medium shadow-xs'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+        {/* 3. VOICE ENTRY — Scenic Band + True Glassmorphism */}
+        <section id="voice" className="px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+          <div className="relative max-w-[1160px] mx-auto rounded-lg overflow-hidden border border-white/60 dark:border-white/12 px-5 py-12 sm:px-10 sm:py-16 shadow-[0_22px_60px_-24px_rgba(15,23,42,0.2)]">
+            <img
+              src={CTA_BACKDROP_URL}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover object-right opacity-100 dark:opacity-55 select-none pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-white/55 via-white/25 to-white/10 dark:from-slate-950/65 dark:via-slate-950/40 dark:to-slate-950/35 pointer-events-none"
+            />
+
+            <div className="relative z-10 max-w-[1040px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className={`order-2 lg:order-1 lg:col-span-7 rounded-lg p-5 sm:p-7 flex flex-col gap-4 ${GLASS_OVER_SCENE}`}>
+                <div className={`inline-flex self-start items-center gap-0.5 p-0.5 rounded ${GLASS_INNER_TILE}`}>
+                  {VOICE_DEMO_ITEMS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveVoiceLang(item.id)}
+                      className={`px-3 py-1 rounded-sm font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
+                        activeVoiceLang === item.id
+                          ? 'bg-white/90 dark:bg-slate-800 text-primary font-medium shadow-xs'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className={`rounded-md px-4 py-3.5 flex items-center gap-3 ${GLASS_INNER_TILE}`}>
+                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] shrink-0">
+                    <Mic className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="font-headline text-[15px] sm:text-[17px] font-medium text-on-surface tracking-tight">
+                    “{activeVoice.spoken}”
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-white/50 dark:divide-white/10 rounded-md border border-white/60 dark:border-white/12 overflow-hidden bg-white/40 dark:bg-white/[0.04]">
+                  {activeVoice.breakdown.map((row) => (
+                    <div key={row.field} className="px-3 py-2.5 flex flex-col gap-0.5">
+                      <span className="font-body text-[11px] text-on-surface-variant">
+                        {row.field}
+                      </span>
+                      <span className="font-headline text-[14px] font-semibold text-on-surface tabular-nums">
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="rounded-md bg-surface-container-low border border-outline-variant/80 px-4 py-3.5 flex items-center gap-3">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shadow-[0_4px_14px_-2px_rgba(37,99,235,0.45)] shrink-0">
-                  <Mic className="w-4 h-4" aria-hidden="true" />
+              <div className={`order-1 lg:order-2 lg:col-span-5 rounded-lg p-6 sm:p-7 flex flex-col gap-3.5 ${GLASS_OVER_SCENE}`}>
+                <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-primary">
+                  Voice entry
                 </span>
-                <span className="font-headline text-[15px] sm:text-[17px] font-medium text-on-surface tracking-tight">
-                  “{activeVoice.spoken}”
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-outline-variant/70 rounded-md border border-outline-variant/70 overflow-hidden bg-surface-container-lowest">
-                {activeVoice.breakdown.map((row) => (
-                  <div
-                    key={row.field}
-                    className="px-3 py-2.5 flex flex-col gap-0.5"
-                  >
-                    <span className="font-body text-[11px] text-on-surface-variant">
-                      {row.field}
-                    </span>
-                    <span className="font-headline text-[14px] font-semibold text-on-surface tabular-nums">
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
+                <h2
+                  className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-balance"
+                  style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
+                >
+                  Speak naturally. Confirm and save.
+                </h2>
+                <p className="font-body text-[15px] text-on-surface/90 leading-relaxed">
+                  Log expenses in English, Hindi, or Gujarati directly from Overview with an editable draft preview.
+                </p>
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="order-1 lg:order-2 lg:col-span-5 flex flex-col gap-3.5">
-              <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-primary">
-                Voice entry
+        {/* 4. ASK AI — Dedicated Interactive Showcase (Clean Canvas + Frosted Glass) */}
+        <section id="ask-ai" className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-24 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-[10%] -translate-y-1/2 w-[380px] h-[280px] rounded-full bg-blue-400/14 dark:bg-blue-500/14 blur-[90px]"
+          />
+          <div className="relative z-10 max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+            <div className="lg:col-span-5 flex flex-col gap-3.5">
+              <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-primary inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ask AI</span>
               </span>
               <h2
                 className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-balance"
                 style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
               >
-                Speak naturally. Confirm and save.
+                Ask anything about your money.
               </h2>
               <p className="font-body text-[15px] text-on-surface-variant leading-relaxed">
-                Log expenses in English, Hindi, or Gujarati directly from Overview with an editable draft preview.
+                Get instant answers on your monthly savings, category limits, and spending trends by typing or voice.
               </p>
+              <button
+                type="button"
+                onClick={openAssistantAction}
+                className="group self-start mt-1 inline-flex items-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary font-body text-[14px] font-medium hover:bg-primary-container shadow-[0_8px_22px_-6px_rgba(37,99,235,0.45)] transition-all cursor-pointer"
+              >
+                <span>{user ? 'Open Ask AI' : 'Try Ask AI'}</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={`lg:col-span-7 rounded-lg p-5 sm:p-6 flex flex-col gap-4 ${GLASS_ON_CANVAS}`}>
+              {/* Prompt Chips */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {AI_PROMPTS_PREVIEW.map((prompt) => {
+                  const active = prompt.id === activeAiPromptId;
+                  return (
+                    <button
+                      key={prompt.id}
+                      type="button"
+                      onClick={() => setActiveAiPromptId(prompt.id)}
+                      className={`px-3 py-1.5 rounded font-body text-[12px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-primary text-on-primary border-primary shadow-[0_4px_12px_-2px_rgba(37,99,235,0.35)]'
+                          : 'bg-white/60 dark:bg-white/[0.06] text-on-surface-variant border-outline-variant/70 hover:text-on-surface'
+                      }`}
+                    >
+                      {prompt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Simulated Chat Thread */}
+              <div className="flex flex-col gap-3">
+                <div className="self-end max-w-[85%] rounded-lg bg-primary text-on-primary px-4 py-2.5 font-body text-[13px] sm:text-[14px]">
+                  {activeAiPrompt.question}
+                </div>
+
+                <div className={`self-start max-w-[92%] rounded-lg px-4 py-3 flex items-start gap-2.5 ${GLASS_INNER_TILE}`}>
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded bg-primary-95 text-primary shrink-0 mt-0.5">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <p className="font-body text-[13px] sm:text-[14px] text-on-surface leading-snug">
+                      {activeAiPrompt.answer}
+                      <strong className="font-semibold text-primary tabular-nums">
+                        {activeAiPrompt.metric}
+                      </strong>
+                      .
+                    </p>
+                    <p className="font-body text-[12px] text-on-surface-variant">
+                      {activeAiPrompt.detail}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Compact Frosted Input CTA */}
+              <button
+                type="button"
+                onClick={openAssistantAction}
+                className="mt-1 w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-md bg-white/65 dark:bg-white/[0.05] border border-outline-variant/70 text-left font-body text-[13px] text-on-surface-variant hover:border-primary/50 hover:text-on-surface transition-colors cursor-pointer"
+              >
+                <span className="truncate">Ask about a category, bill, or month…</span>
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded bg-primary text-on-primary shrink-0">
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
             </div>
           </div>
         </section>
 
-        {/* 4. Budgets & Recurring Bills */}
-        <section id="budgets" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/60">
+        {/* 5. BUDGETS & BILLS — Clean Canvas + Glass Bento */}
+        <section id="budgets" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
           <div className="max-w-[1120px] mx-auto flex flex-col items-center gap-10">
             <div className="text-center flex flex-col items-center gap-2.5">
               <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-primary">
@@ -402,7 +519,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </h2>
             </div>
 
-            <div className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_48px_-16px_rgba(0,0,0,0.45)]">
+            <div className={`w-full rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant/60 ${GLASS_ON_CANVAS}`}>
               <div className="p-5 sm:p-7 flex flex-col justify-center gap-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-headline text-[15px] font-semibold text-on-surface">
@@ -433,7 +550,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   className="w-full accent-primary cursor-pointer"
                 />
 
-                <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-surface-container/80 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-200 ${
                       diningSpent > diningLimit
@@ -447,7 +564,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </div>
               </div>
 
-              <div className="p-5 sm:p-7 bg-surface-container-low/35 flex flex-col divide-y divide-outline-variant/60">
+              <div className="p-5 sm:p-7 bg-white/30 dark:bg-white/[0.02] flex flex-col divide-y divide-outline-variant/50">
                 {RECURRING_BILLS_PREVIEW.map((bill) => (
                   <div key={bill.name} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
@@ -466,52 +583,25 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
             </div>
 
-            {/* Compact 3-card Bento Highlights Row */}
-            <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
-              <article className="bg-gradient-to-b from-surface-container-lowest to-surface-container-low/40 border border-outline-variant rounded-lg p-5 flex flex-col gap-3">
-                <div className="flex items-center gap-1">
-                  {AI_PROMPTS_PREVIEW.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setActiveAiPromptId(p.id)}
-                      className={`px-2 py-0.5 rounded-sm font-body text-[11px] cursor-pointer transition-colors ${
-                        activeAiPromptId === p.id
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="font-body text-[13px] text-on-surface">
-                  {activeAiPrompt.answer}
-                  <strong className="text-primary font-semibold">{activeAiPrompt.metric}</strong>
-                </div>
-                <div className="flex items-center gap-1.5 font-headline text-[13px] font-semibold text-on-surface pt-1 mt-auto">
-                  <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                  <span>Ask your finances</span>
-                </div>
-              </article>
-
-              <article className="bg-gradient-to-b from-surface-container-lowest to-surface-container-low/40 border border-outline-variant rounded-lg p-5 flex flex-col justify-between gap-3">
+            {/* Compact 2-card Export & Offline Glass Row */}
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+              <article className={`rounded-lg p-5 flex flex-col justify-between gap-3 ${GLASS_ON_CANVAS}`}>
                 <div className="flex flex-col gap-1.5 font-mono text-[12px] text-on-surface-variant">
-                  <div className="flex items-center justify-between bg-surface-container-low border border-outline-variant/60 rounded-sm px-2.5 py-1.5">
+                  <div className={`flex items-center justify-between rounded-sm px-3 py-1.5 ${GLASS_INNER_TILE}`}>
                     <span>statement-2026-12.pdf</span>
                     <FileSpreadsheet className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   </div>
-                  <div className="flex items-center justify-between bg-surface-container-low border border-outline-variant/60 rounded-sm px-2.5 py-1.5">
+                  <div className={`flex items-center justify-between rounded-sm px-3 py-1.5 ${GLASS_INNER_TILE}`}>
                     <span>backup-2026-12.csv</span>
                     <FileSpreadsheet className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   </div>
                 </div>
-                <div className="font-headline text-[13px] font-semibold text-on-surface">
+                <div className="font-headline text-[14px] font-semibold text-on-surface">
                   One-click PDF &amp; CSV exports
                 </div>
               </article>
 
-              <article className="bg-gradient-to-b from-surface-container-lowest to-surface-container-low/40 border border-outline-variant rounded-lg p-5 flex flex-col justify-between gap-3">
+              <article className={`rounded-lg p-5 flex flex-col justify-between gap-3 ${GLASS_ON_CANVAS}`}>
                 <div className="h-[58px] flex items-end gap-1">
                   {MONTHLY_HISTORY_BARS.map((bar, idx) => (
                     <div
@@ -525,7 +615,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     />
                   ))}
                 </div>
-                <div className="flex items-center gap-1.5 font-headline text-[13px] font-semibold text-on-surface">
+                <div className="flex items-center gap-1.5 font-headline text-[14px] font-semibold text-on-surface">
                   <WifiOff className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   <span>Offline-ready PWA</span>
                 </div>
@@ -534,9 +624,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </section>
 
-        {/* 5. Scenic Framed Interactive Savings Planner */}
-        <section id="planner" className="px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-          <div className="relative max-w-[1120px] mx-auto rounded-lg overflow-hidden border border-outline-variant/80 px-4 py-12 sm:px-8 sm:py-16 bg-surface-container shadow-[0_20px_60px_-24px_rgba(15,23,42,0.18)]">
+        {/* 6. SAVINGS PLANNER — Scenic Band + True Glassmorphism */}
+        <section id="planner" className="px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+          <div className="relative max-w-[1160px] mx-auto rounded-lg overflow-hidden border border-white/60 dark:border-white/12 px-4 py-12 sm:px-8 sm:py-16 shadow-[0_24px_64px_-24px_rgba(15,23,42,0.22)]">
             <img
               src={CTA_BACKDROP_URL}
               alt=""
@@ -545,10 +635,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-surface/15 dark:bg-surface/40 pointer-events-none"
+              className="absolute inset-0 bg-white/8 dark:bg-slate-950/35 pointer-events-none"
             />
 
-            <div className="relative z-10 max-w-[880px] mx-auto bg-surface-container-lowest/92 backdrop-blur-md border border-outline-variant rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant shadow-[0_24px_60px_-16px_rgba(15,23,42,0.2)]">
+            <div className={`relative z-10 max-w-[880px] mx-auto rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/55 dark:divide-white/12 ${GLASS_OVER_SCENE}`}>
               <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
                 <div>
                   <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-primary">
@@ -558,9 +648,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     <span className="font-headline text-[34px] sm:text-[42px] font-semibold text-on-surface tabular-nums tracking-[-0.03em]">
                       {formatCurrency(calcIncome, false, 'INR')}
                     </span>
-                    <span className="font-body text-[13px] text-on-surface-variant">/ month</span>
+                    <span className="font-body text-[13px] text-on-surface/75">/ month</span>
                   </div>
-                  <p className="font-body text-[13px] text-on-surface-variant mt-1 tabular-nums">
+                  <p className="font-body text-[13px] text-on-surface/80 mt-1 tabular-nums">
                     Spendable budget: {formatCurrency(monthlySpendable, false, 'INR')}
                   </p>
                 </div>
@@ -584,8 +674,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       onClick={() => setCalcReservePct(pct)}
                       className={`px-3 py-1.5 rounded-sm font-mono text-[12px] border transition-colors cursor-pointer ${
                         calcReservePct === pct
-                          ? 'bg-primary text-on-primary border-primary shadow-[0_4px_14px_-2px_rgba(37,99,235,0.4)]'
-                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:text-on-surface'
+                          ? 'bg-primary text-on-primary border-primary shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)]'
+                          : 'bg-white/55 dark:bg-white/[0.08] text-on-surface border-white/70 dark:border-white/15 hover:bg-white/80 dark:hover:bg-white/15'
                       }`}
                     >
                       {pct}%
@@ -594,8 +684,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 bg-surface-container-low/45">
-                <div className="inline-flex items-center gap-0.5 p-0.5 rounded bg-surface-container border border-outline-variant/70">
+              <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 bg-white/25 dark:bg-white/[0.03]">
+                <div className={`inline-flex items-center gap-0.5 p-0.5 rounded ${GLASS_INNER_TILE}`}>
                   {(['monthly', 'yearly'] as const).map((cycle) => (
                     <button
                       key={cycle}
@@ -603,7 +693,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       onClick={() => setCalcCycle(cycle)}
                       className={`px-3 py-1 rounded-sm font-body text-[12px] capitalize transition-colors cursor-pointer ${
                         calcCycle === cycle
-                          ? 'bg-surface-container-lowest text-on-surface font-medium shadow-xs'
+                          ? 'bg-white/90 dark:bg-slate-800 text-on-surface font-medium shadow-xs'
                           : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
@@ -616,7 +706,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <div className="font-headline text-[34px] sm:text-[40px] font-semibold text-success tabular-nums leading-none tracking-[-0.03em]">
                     {formatCurrency(displayedSaving, false, 'INR')}
                   </div>
-                  <div className="font-body text-[12px] text-on-surface-variant mt-1.5">
+                  <div className="font-body text-[12px] text-on-surface/75 mt-1.5">
                     saved {calcCycle === 'yearly' ? 'per year' : 'per month'}
                   </div>
                 </div>
@@ -634,7 +724,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </section>
 
-        {/* 6. Refined Comparison Table */}
+        {/* 7. COMPARISON — Clean Canvas + Frosted Glass Table */}
         <section id="compare" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
           <div className="max-w-[1000px] mx-auto flex flex-col items-center gap-9">
             <h2
@@ -644,14 +734,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
               How Clearflow compares.
             </h2>
 
-            <div className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg overflow-x-auto shadow-[0_12px_40px_-18px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_48px_-18px_rgba(0,0,0,0.45)]">
+            <div className={`w-full rounded-lg overflow-x-auto ${GLASS_ON_CANVAS}`}>
               <table className="w-full min-w-[580px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-outline-variant">
+                  <tr className="border-b border-outline-variant/60">
                     <th className="py-3.5 px-4 font-headline text-[13px] font-medium text-on-surface-variant w-[32%]">
                       Feature
                     </th>
-                    <th className="py-3.5 px-3 font-headline text-[13px] font-semibold text-primary bg-primary-95/70 border-t-2 border-t-primary text-center">
+                    <th className="py-3.5 px-3 font-headline text-[13px] font-semibold text-primary bg-primary-95/65 border-t-2 border-t-primary text-center">
                       Clearflow
                     </th>
                     <th className="py-3.5 px-3 font-headline text-[13px] font-medium text-on-surface text-center">
@@ -665,9 +755,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/60 font-body text-[12px]">
+                <tbody className="divide-y divide-outline-variant/50 font-body text-[12px]">
                   {COMPARE_ROWS.map((row) => (
-                    <tr key={row.feature} className="hover:bg-surface-container-low/40 transition-colors">
+                    <tr key={row.feature} className="hover:bg-white/40 dark:hover:bg-white/[0.03] transition-colors">
                       <td className="py-3 px-4 font-medium text-on-surface">{row.feature}</td>
                       {[
                         { col: row.clearflow, isPrimary: true },
@@ -677,7 +767,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       ].map(({ col, isPrimary }, idx) => (
                         <td
                           key={idx}
-                          className={`py-3 px-2 text-center ${isPrimary ? 'bg-primary-95/45' : ''}`}
+                          className={`py-3 px-2 text-center ${isPrimary ? 'bg-primary-95/40' : ''}`}
                         >
                           <div className="inline-flex items-center justify-center gap-1">
                             {col.ok ? (
@@ -702,9 +792,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </section>
 
-        {/* 7. Scenic Final CTA */}
+        {/* 8. FINAL CTA — Scenic Band + True Glassmorphism */}
         <section id="start" className="px-4 sm:px-6 lg:px-8 pt-2 pb-16 sm:pb-24">
-          <div className="relative max-w-[1120px] mx-auto rounded-lg overflow-hidden border border-outline-variant/80 px-4 py-14 sm:py-20 bg-surface-container shadow-[0_20px_60px_-24px_rgba(15,23,42,0.18)]">
+          <div className="relative max-w-[1160px] mx-auto rounded-lg overflow-hidden border border-white/60 dark:border-white/12 px-4 py-14 sm:py-20 shadow-[0_24px_64px_-24px_rgba(15,23,42,0.22)]">
             <img
               src={HERO_BACKDROP_URL}
               alt=""
@@ -713,17 +803,17 @@ export function HomePage({ onNavigate }: HomePageProps) {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-surface/10 dark:bg-surface/40 pointer-events-none"
+              className="absolute inset-0 bg-white/8 dark:bg-slate-950/35 pointer-events-none"
             />
 
-            <div className="relative z-10 max-w-[460px] mx-auto bg-surface-container-lowest/92 backdrop-blur-md border border-outline-variant rounded-lg p-7 sm:p-9 text-center flex flex-col items-center gap-4 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.2)]">
+            <div className={`relative z-10 max-w-[460px] mx-auto rounded-lg p-7 sm:p-9 text-center flex flex-col items-center gap-4 ${GLASS_OVER_SCENE}`}>
               <h2
                 className="font-headline font-semibold text-on-surface tracking-[-0.035em] text-balance"
                 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.35rem)', lineHeight: 1.1 }}
               >
                 Start clear today.
               </h2>
-              <p className="font-body text-[15px] text-on-surface-variant">
+              <p className="font-body text-[15px] text-on-surface/85">
                 Sign in with Google and track your first month in seconds.
               </p>
               <button
@@ -755,6 +845,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3 className="font-headline font-semibold text-on-surface">Product</h3>
                 <button type="button" onClick={() => scrollToSection('savings')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Savings</button>
                 <button type="button" onClick={() => scrollToSection('voice')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Voice</button>
+                <button type="button" onClick={() => scrollToSection('ask-ai')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Ask AI</button>
                 <button type="button" onClick={() => scrollToSection('budgets')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Budgets</button>
               </div>
 
@@ -806,7 +897,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         aria-label="Back to top"
         title="Back to top"
         tabIndex={showBackToTop ? 0 : -1}
-        className={`fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-30 inline-flex items-center justify-center w-10 h-10 rounded border border-outline-variant bg-surface-container-lowest/95 backdrop-blur-sm text-on-surface shadow-md hover:border-primary hover:bg-primary-95 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-200 cursor-pointer ${
+        className={`fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-30 inline-flex items-center justify-center w-10 h-10 rounded border border-white/70 dark:border-white/15 bg-white/70 dark:bg-slate-900/65 backdrop-blur-xl text-on-surface shadow-md hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-200 cursor-pointer ${
           showBackToTop
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 translate-y-2 pointer-events-none'

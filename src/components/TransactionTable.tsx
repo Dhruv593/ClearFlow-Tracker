@@ -106,8 +106,8 @@ export function TransactionTable({
           onEdit ? 'cursor-pointer' : ''
         }`}
       >
-        <td className="px-gutter-lg py-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <td className="px-4 py-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`inline-flex items-center justify-center w-8 h-8 rounded shrink-0 ${
                 tx.type === 'income'
@@ -118,9 +118,11 @@ export function TransactionTable({
               <CategoryIcon name={icon} className="w-4 h-4" />
             </span>
             <div className="flex flex-col min-w-0">
-              <span className="font-body text-body-md text-on-surface truncate">{tx.merchant}</span>
+              <span className="font-body text-[13.5px] font-medium text-on-surface truncate">
+                {tx.merchant}
+              </span>
               {(tx.note || tx.paymentMethod) && (
-                <span className="font-body text-[12px] text-on-surface-variant truncate max-w-[260px]">
+                <span className="font-body text-[11.5px] text-on-surface-variant truncate max-w-[260px]">
                   {tx.paymentMethod ? (
                     <span className="font-medium text-on-surface">
                       {PAYMENT_METHOD_META[tx.paymentMethod].label}
@@ -133,32 +135,30 @@ export function TransactionTable({
             </div>
           </div>
         </td>
-        <td className="px-gutter-lg py-3">
+        <td className="px-4 py-2.5">
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-body text-label-sm whitespace-nowrap ${
-              tx.type === 'income'
-                ? 'bg-success-container text-on-success-container'
-                : 'bg-primary-95 text-primary'
+            className={`font-body text-[12px] font-medium whitespace-nowrap ${
+              tx.type === 'income' ? 'text-success' : 'text-on-surface-variant'
             }`}
           >
             {tx.type === 'income' ? tx.categoryLabel || 'Income' : tx.categoryLabel}
           </span>
         </td>
-        <td className="px-gutter-lg py-3">
-          <span className="font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">
+        <td className="px-4 py-2.5">
+          <span className="font-body text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
             {formatShortDate(tx.date, dateFormat)}
           </span>
         </td>
-        <td className="px-gutter-lg py-3 text-right">
+        <td className="px-4 py-2.5 text-right">
           <span
-            className={`font-mono text-mono-md tabular-nums whitespace-nowrap ${
+            className={`font-mono text-[13px] font-medium tabular-nums whitespace-nowrap ${
               tx.type === 'income' ? 'text-success' : 'text-on-surface'
             }`}
           >
             {formatSignedCurrency(tx.amount, tx.type, currency)}
           </span>
         </td>
-        <td className="pr-gutter-md py-3 text-right">
+        <td className="pr-3 py-2.5 text-right">
           <div className="inline-flex items-center justify-end gap-1">
             {onEdit && (
               <button
@@ -196,23 +196,25 @@ export function TransactionTable({
       <div
         key={tx.id}
         onClick={onEdit ? () => onEdit(tx) : undefined}
-        className={`p-gutter-md flex items-center justify-between gap-gutter-sm ${
+        className={`px-3.5 py-2.5 flex items-center justify-between gap-2.5 ${
           onEdit ? 'cursor-pointer active:bg-surface-container-low' : ''
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className={`inline-flex items-center justify-center w-9 h-9 rounded shrink-0 ${
+            className={`inline-flex items-center justify-center w-8 h-8 rounded shrink-0 ${
               tx.type === 'income'
                 ? 'bg-success-container text-on-success-container'
                 : 'bg-primary-95 text-primary'
             }`}
           >
-            <CategoryIcon name={icon} className="w-[18px] h-[18px]" />
+            <CategoryIcon name={icon} className="w-4 h-4" />
           </span>
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="font-body text-body-md text-on-surface truncate">{tx.merchant}</span>
-            <span className="font-body text-[12px] text-on-surface-variant truncate">
+          <div className="flex flex-col min-w-0">
+            <span className="font-body text-[13.5px] font-medium text-on-surface truncate leading-snug">
+              {tx.merchant}
+            </span>
+            <span className="font-body text-[11.5px] text-on-surface-variant truncate">
               {tx.type === 'income' ? tx.categoryLabel || 'Income' : tx.categoryLabel}
               {tx.paymentMethod ? ` · ${PAYMENT_METHOD_META[tx.paymentMethod].label}` : ''}
               {tx.note ? ` · ${tx.note}` : ''}
@@ -256,17 +258,17 @@ export function TransactionTable({
   if (groupByDate) {
     const groups = buildDateGroups(transactions);
     return (
-      <div className="flex flex-col gap-gutter-md">
+      <div className="flex flex-col gap-3">
         {groups.map((group) => (
           <section
             key={group.date}
             className="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden"
           >
-            <header className="px-gutter-md md:px-gutter-lg py-2 bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-2">
-              <span className="font-body text-label-sm text-on-surface-variant">
+            <header className="px-3.5 md:px-4 py-1.5 bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-2">
+              <span className="font-body text-[12px] font-medium text-on-surface-variant">
                 {getDateGroupLabel(group.date, dateFormat)}
               </span>
-              <span className="font-body text-[12px] text-on-surface-variant tabular-nums">
+              <span className="font-body text-[11.5px] text-on-surface-variant tabular-nums">
                 {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'}
               </span>
             </header>
@@ -296,19 +298,19 @@ export function TransactionTable({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-surface-container-low border-b border-outline-variant">
-                <th scope="col" className="px-gutter-lg py-3">
+                <th scope="col" className="px-4 py-2.5">
                   <span className="font-body text-label-sm text-on-surface-variant">Merchant</span>
                 </th>
-                <th scope="col" className="px-gutter-lg py-3">
+                <th scope="col" className="px-4 py-2.5">
                   <span className="font-body text-label-sm text-on-surface-variant">Category</span>
                 </th>
-                <th scope="col" className="px-gutter-lg py-3">
+                <th scope="col" className="px-4 py-2.5">
                   <span className="font-body text-label-sm text-on-surface-variant">Date</span>
                 </th>
-                <th scope="col" className="px-gutter-lg py-3 text-right">
+                <th scope="col" className="px-4 py-2.5 text-right">
                   <span className="font-body text-label-sm text-on-surface-variant">Amount</span>
                 </th>
-                <th scope="col" className="w-20 pr-gutter-md py-3">
+                <th scope="col" className="w-20 pr-3 py-2.5">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
