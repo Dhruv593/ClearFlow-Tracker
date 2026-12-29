@@ -165,11 +165,11 @@ export function MonthPicker({
           aria-haspopup="dialog"
           aria-controls={open ? dialogId : undefined}
           aria-label={`Select month and year, currently ${monthMeta.label}`}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-sm font-body text-label-sm text-on-surface tabular-nums whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          className={`inline-flex items-center justify-center rounded-sm font-body text-label-sm text-on-surface tabular-nums whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             open ? 'bg-primary-95 text-primary' : 'hover:bg-primary-95 hover:text-primary'
-          } ${compact ? 'px-1.5 py-0.5' : 'px-2 py-0.5 min-w-[132px]'}`}
+          } ${compact ? 'gap-1 px-1 py-0.5' : 'gap-1.5 px-2 py-0.5 min-w-[132px]'}`}
         >
-          <Calendar className="w-3.5 h-3.5 shrink-0 opacity-75" aria-hidden="true" />
+          <Calendar className={compact ? 'w-3 h-3 shrink-0 opacity-75' : 'w-3.5 h-3.5 shrink-0 opacity-75'} aria-hidden="true" />
           <span>{compact ? monthMeta.shortLabel : monthMeta.label}</span>
         </button>
 
@@ -191,8 +191,12 @@ export function MonthPicker({
           id={dialogId}
           role="dialog"
           aria-label="Choose month and year"
-          className={`absolute top-full mt-2 z-50 w-[264px] max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-outline-variant rounded-md p-3 shadow-lg ${
-            align === 'right' ? 'right-0' : 'left-0'
+          className={`z-50 bg-surface-container-lowest border border-outline-variant rounded-md p-3 shadow-lg ${
+            compact
+              ? 'fixed top-[58px] left-1/2 -translate-x-1/2 w-[min(280px,calc(100vw-24px))] sm:absolute sm:top-full sm:mt-2 sm:left-auto sm:right-0 sm:translate-x-0 sm:w-[264px]'
+              : `absolute top-full mt-2 w-[264px] max-w-[calc(100vw-2rem)] ${
+                  align === 'right' ? 'right-0' : 'left-0'
+                }`
           }`}
         >
           {/* Header: Year or Year-Range navigation */}

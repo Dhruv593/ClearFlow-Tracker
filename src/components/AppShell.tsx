@@ -113,7 +113,7 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
   const showMobileMonthSwitcher = MONTH_SWITCHER_ROUTES.has(activeRoute);
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-surface text-on-surface">
+    <div className="min-h-screen overflow-x-clip flex flex-col lg:flex-row bg-surface text-on-surface">
       {/* Desktop Persistent Left Navigation Rail */}
       <aside className="print-hide hidden lg:flex w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-screen sticky top-0 h-screen flex-col justify-between p-gutter-lg">
         <div className="flex flex-col gap-gutter-lg">
@@ -234,10 +234,10 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
       </aside>
 
       {/* Mobile Top App Bar */}
-      <header className="print-hide lg:hidden sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-2.5 flex items-center justify-between gap-2">
+      <header className="print-hide lg:hidden sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-3 sm:px-gutter-md py-2.5 flex items-center justify-between gap-2 w-full min-w-0">
         <BrandMark onClick={() => handleNavigate('overview')} compact />
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
           {showMobileMonthSwitcher && (
             <MonthPicker
               value={selectedMonth}

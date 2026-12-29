@@ -3,7 +3,6 @@ export type LandingSectionId =
   | 'savings'
   | 'voice'
   | 'budgets'
-  | 'features'
   | 'planner'
   | 'compare'
   | 'start';
@@ -12,7 +11,6 @@ export const LANDING_NAV: ReadonlyArray<{ id: LandingSectionId; label: string }>
   { id: 'savings', label: 'Savings' },
   { id: 'voice', label: 'Voice' },
   { id: 'budgets', label: 'Budgets' },
-  { id: 'features', label: 'Features' },
   { id: 'compare', label: 'Compare' },
 ];
 
@@ -45,14 +43,13 @@ export const HERO_CATEGORIES: ReadonlyArray<{
   name: string;
   spent: number;
   limit: number;
-  entries: number;
 }> = [
-  { name: 'Housing', spent: 12000, limit: 12000, entries: 1 },
-  { name: 'Groceries', spent: 4120, limit: 6000, entries: 6 },
-  { name: 'Dining', spent: 2680, limit: 3000, entries: 5 },
-  { name: 'Transport', spent: 1940, limit: 2500, entries: 7 },
-  { name: 'Utilities', spent: 2150, limit: 2200, entries: 3 },
-  { name: 'Subscriptions', spent: 1915, limit: 1800, entries: 4 },
+  { name: 'Housing', spent: 12000, limit: 12000 },
+  { name: 'Groceries', spent: 4120, limit: 6000 },
+  { name: 'Dining', spent: 2680, limit: 3000 },
+  { name: 'Transport', spent: 1940, limit: 2500 },
+  { name: 'Utilities', spent: 2150, limit: 2200 },
+  { name: 'Subscriptions', spent: 1915, limit: 1800 },
 ];
 
 export const HERO_RECENT_ENTRIES: ReadonlyArray<{
@@ -69,70 +66,45 @@ export const HERO_RECENT_ENTRIES: ReadonlyArray<{
   { id: 'h-3', merchant: 'Roast & Co.', category: 'Dining', method: 'Card', date: '19 Dec', type: 'expense', amount: 460 },
   { id: 'h-4', merchant: 'City Metro', category: 'Transport', method: 'UPI', date: '16 Dec', type: 'expense', amount: 950 },
   { id: 'h-5', merchant: 'Cloud Hosting', category: 'Subscriptions', method: 'Card', date: '14 Dec', type: 'expense', amount: 1180 },
-  { id: 'h-6', merchant: 'Client Design Fee', category: 'Freelance', method: 'Bank', date: '12 Dec', type: 'income', amount: 14500 },
 ];
 
 export const VOICE_DEMO_ITEMS: ReadonlyArray<{
   id: 'gu' | 'hi' | 'en';
   label: string;
   spoken: string;
-  merchant: string;
-  category: string;
-  amount: number;
-  type: 'expense' | 'income';
-  payment: string;
-  note: string;
-  breakdown: ReadonlyArray<{ field: string; value: string; source: string }>;
+  breakdown: ReadonlyArray<{ field: string; value: string }>;
 }> = [
   {
     id: 'gu',
     label: 'Gujarati',
     spoken: 'Petrol mate 500 rupee add karo',
-    merchant: 'Petrol',
-    category: 'Transport',
-    amount: 500,
-    type: 'expense',
-    payment: 'UPI',
-    note: 'Detects Gujarati phrasing and classifies fuel automatically under Transport.',
     breakdown: [
-      { field: 'Item', value: 'Petrol', source: 'petrol mate' },
-      { field: 'Amount', value: '₹500', source: '500 rupee' },
-      { field: 'Category', value: 'Transport', source: 'fuel' },
-      { field: 'Type', value: 'Expense', source: 'add karo' },
+      { field: 'Item', value: 'Petrol' },
+      { field: 'Amount', value: '₹500' },
+      { field: 'Category', value: 'Transport' },
+      { field: 'Type', value: 'Expense' },
     ],
   },
   {
     id: 'hi',
     label: 'Hindi',
     spoken: 'Doodh ke 120 rupaye jodo',
-    merchant: 'Milk',
-    category: 'Groceries',
-    amount: 120,
-    type: 'expense',
-    payment: 'Cash',
-    note: 'Understands Hindi phrasing and maps directly to Groceries.',
     breakdown: [
-      { field: 'Item', value: 'Milk', source: 'doodh ke' },
-      { field: 'Amount', value: '₹120', source: '120 rupaye' },
-      { field: 'Category', value: 'Groceries', source: 'dairy' },
-      { field: 'Type', value: 'Expense', source: 'jodo' },
+      { field: 'Item', value: 'Milk' },
+      { field: 'Amount', value: '₹120' },
+      { field: 'Category', value: 'Groceries' },
+      { field: 'Type', value: 'Expense' },
     ],
   },
   {
     id: 'en',
     label: 'English',
-    spoken: 'Add salary 100000 received by bank',
-    merchant: 'Salary',
-    category: 'Income',
-    amount: 100000,
-    type: 'income',
-    payment: 'Bank',
-    note: 'Automatically switches to income when earnings are mentioned.',
+    spoken: 'Salary 100000 received by bank',
     breakdown: [
-      { field: 'Source', value: 'Salary', source: 'salary' },
-      { field: 'Amount', value: '₹1,00,000', source: '100000' },
-      { field: 'Method', value: 'Bank', source: 'by bank' },
-      { field: 'Type', value: 'Income', source: 'received' },
+      { field: 'Source', value: 'Salary' },
+      { field: 'Amount', value: '₹1,00,000' },
+      { field: 'Method', value: 'Bank' },
+      { field: 'Type', value: 'Income' },
     ],
   },
 ];
@@ -143,35 +115,35 @@ export const RECURRING_BILLS_PREVIEW: ReadonlyArray<{
   amount: number;
   status: 'Logged' | 'Due soon' | 'Upcoming';
 }> = [
-  { name: 'Apartment Rent', due: 'Due 1st', amount: 12000, status: 'Logged' },
-  { name: 'Fiber Internet', due: 'Due 5th', amount: 999, status: 'Logged' },
-  { name: 'Gym Membership', due: 'Due 15th', amount: 1500, status: 'Due soon' },
-  { name: 'Electricity Bill', due: 'Due 22nd', amount: 1850, status: 'Upcoming' },
+  { name: 'Rent', due: '1st', amount: 12000, status: 'Logged' },
+  { name: 'Internet', due: '5th', amount: 999, status: 'Logged' },
+  { name: 'Gym', due: '15th', amount: 1500, status: 'Due soon' },
+  { name: 'Electricity', due: '22nd', amount: 1850, status: 'Upcoming' },
 ];
 
 export const AI_PROMPTS_PREVIEW: ReadonlyArray<{
   id: string;
-  question: string;
+  label: string;
   answer: string;
   metric: string;
 }> = [
   {
     id: 'saved',
-    question: 'How much did I save this month?',
-    answer: 'Including your ₹30,000 initial reserve, your total saved so far is ',
-    metric: '₹75,195 (75.2%).',
+    label: 'Saved?',
+    answer: 'Total saved with reserve: ',
+    metric: '₹75,195 (75%)',
   },
   {
     id: 'dining',
-    question: 'Am I close to my Dining limit?',
-    answer: 'Dining is at 89% of budget with ',
-    metric: '₹320 left for 7 days.',
+    label: 'Dining?',
+    answer: '89% used — ',
+    metric: '₹320 left',
   },
   {
     id: 'compare',
-    question: 'Compare December vs November',
-    answer: 'Total spending dropped by ',
-    metric: '8.4% (₹2,275 lower).',
+    label: 'vs Nov?',
+    answer: 'Spending dropped ',
+    metric: '8.4% this month',
   },
 ];
 
@@ -199,58 +171,44 @@ export const COMPARE_ROWS: ReadonlyArray<{
 }> = [
   {
     feature: 'Monthly saving reserve',
-    clearflow: { ok: true, text: 'Built in, live split' },
-    spreadsheets: { ok: false, text: 'Manual formulas' },
-    notes: { ok: false, text: 'Not available' },
-    bankApps: { ok: false, text: 'Separate account only' },
+    clearflow: { ok: true, text: 'Built in' },
+    spreadsheets: { ok: false, text: 'Manual' },
+    notes: { ok: false, text: '—' },
+    bankApps: { ok: false, text: '—' },
   },
   {
     feature: 'Voice entry (EN / HI / GU)',
-    clearflow: { ok: true, text: 'Auto-detect + edit draft' },
-    spreadsheets: { ok: false, text: 'Typing required' },
-    notes: { ok: false, text: 'Unstructured text' },
-    bankApps: { ok: false, text: 'Not available' },
+    clearflow: { ok: true, text: 'Live draft' },
+    spreadsheets: { ok: false, text: '—' },
+    notes: { ok: false, text: 'Raw text' },
+    bankApps: { ok: false, text: '—' },
   },
   {
-    feature: 'Category budgets & pace',
-    clearflow: { ok: true, text: 'Per-category limits' },
-    spreadsheets: { ok: true, text: 'Setup yourself' },
-    notes: { ok: false, text: 'Not available' },
-    bankApps: { ok: false, text: 'Broad auto-tags' },
+    feature: 'Category budgets',
+    clearflow: { ok: true, text: 'Live pace' },
+    spreadsheets: { ok: true, text: 'Manual' },
+    notes: { ok: false, text: '—' },
+    bankApps: { ok: false, text: 'Basic' },
   },
   {
-    feature: 'Recurring bill tracker',
-    clearflow: { ok: true, text: 'One-tap monthly log' },
-    spreadsheets: { ok: false, text: 'Copy-paste each month' },
-    notes: { ok: false, text: 'Plain checklist' },
-    bankApps: { ok: true, text: 'Card auto-debits only' },
+    feature: 'PDF & CSV exports',
+    clearflow: { ok: true, text: 'One click' },
+    spreadsheets: { ok: true, text: 'Manual' },
+    notes: { ok: false, text: '—' },
+    bankApps: { ok: true, text: 'Bank only' },
   },
   {
-    feature: 'PDF & CSV statements',
-    clearflow: { ok: true, text: 'Monthly export ready' },
-    spreadsheets: { ok: true, text: 'Manual formatting' },
-    notes: { ok: false, text: 'Not available' },
-    bankApps: { ok: true, text: 'Bank transactions only' },
+    feature: 'Offline installable app',
+    clearflow: { ok: true, text: 'PWA' },
+    spreadsheets: { ok: false, text: '—' },
+    notes: { ok: true, text: 'Text only' },
+    bankApps: { ok: false, text: '—' },
   },
   {
-    feature: 'Ask questions in plain text',
-    clearflow: { ok: true, text: 'Built-in finance Q&A' },
-    spreadsheets: { ok: false, text: 'Pivot tables required' },
-    notes: { ok: false, text: 'Not available' },
-    bankApps: { ok: false, text: 'Keyword search only' },
-  },
-  {
-    feature: 'Installable offline PWA',
-    clearflow: { ok: true, text: 'Desktop & mobile' },
-    spreadsheets: { ok: false, text: 'Heavy on mobile' },
-    notes: { ok: true, text: 'Basic offline text' },
-    bankApps: { ok: false, text: 'Requires internet' },
-  },
-  {
-    feature: 'Cash, UPI, card & bank together',
-    clearflow: { ok: true, text: 'All methods in one view' },
-    spreadsheets: { ok: true, text: 'Manual entry' },
-    notes: { ok: true, text: 'No totals' },
-    bankApps: { ok: false, text: 'Misses cash spends' },
+    feature: 'Cash, UPI, card & bank',
+    clearflow: { ok: true, text: 'Unified' },
+    spreadsheets: { ok: true, text: 'Manual' },
+    notes: { ok: false, text: 'No totals' },
+    bankApps: { ok: false, text: 'No cash' },
   },
 ];
