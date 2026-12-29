@@ -71,14 +71,17 @@ async function startServer() {
     return `http://localhost:${port}`;
   };
 
+  const PROD_ORIGIN = 'https://clearflow-budget-tracker.vercel.app';
+  const OG_IMAGE_PATH = '/og-preview.jpg?v=3';
+
   const injectSocialUrls = (html: string, req: express.Request): string => {
     const origin = resolveOrigin(req);
     const safePath = /^\/[a-zA-Z0-9/_-]*$/.test(req.path) ? req.path : '/';
     const canonicalUrl = `${origin}${safePath}`;
-    const ogImageUrl = `${origin}/og-preview.jpg?v=2`;
+    const ogImageUrl = `${origin}${OG_IMAGE_PATH}`;
     return html
-      .replaceAll('__CANONICAL_URL__', canonicalUrl)
-      .replaceAll('__OG_IMAGE_URL__', ogImageUrl);
+      .replaceAll(`${PROD_ORIGIN}${OG_IMAGE_PATH}`, ogImageUrl)
+      .replaceAll(`${PROD_ORIGIN}/`, canonicalUrl);
   };
 
   if (!isProd) {
