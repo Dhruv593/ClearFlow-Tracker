@@ -16,6 +16,7 @@ interface TransactionTableProps {
   dateFormat?: DateFormatOption;
   categoryIcons?: Record<string, CategoryIconName>;
   groupByDate?: boolean;
+  hideMobileDelete?: boolean;
   onEdit?: (tx: Transaction) => void;
   onDelete: (id: string) => void;
   onAddFirst?: () => void;
@@ -56,6 +57,7 @@ export function TransactionTable({
   dateFormat = 'DD/MM/YYYY',
   categoryIcons,
   groupByDate = false,
+  hideMobileDelete = false,
   onEdit,
   onDelete,
   onAddFirst,
@@ -233,17 +235,19 @@ export function TransactionTable({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(tx.id);
-            }}
-            aria-label={`Delete ${tx.merchant}`}
-            className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
-          </button>
+          {!hideMobileDelete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(tx.id);
+              }}
+              aria-label={`Delete ${tx.merchant}`}
+              className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" strokeWidth={1.8} />
+            </button>
+          )}
         </div>
       </div>
     );

@@ -66,11 +66,11 @@ const ITEMS: QuickJumpItem[] = [
   },
   {
     id: 'budgets',
-    label: 'Budgets',
+    label: 'Budgets & bills',
     hint: 'Page',
     route: 'budgets',
     icon: PieChart,
-    keywords: 'limits categories caps spending',
+    keywords: 'limits categories caps spending bills recurring',
   },
   {
     id: 'statement',

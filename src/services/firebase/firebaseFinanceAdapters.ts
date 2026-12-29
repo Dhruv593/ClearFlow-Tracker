@@ -851,7 +851,7 @@ export async function seedStarterWorkspaceInFirestore(
       {
         id: 'starter-salary',
         type: 'income',
-        merchant: 'Acme Corp Payroll',
+        merchant: 'Monthly Salary',
         categoryId: 'salary',
         categoryLabel: 'Salary',
         amount: 5420,
@@ -860,7 +860,7 @@ export async function seedStarterWorkspaceInFirestore(
       {
         id: 'starter-rent',
         type: 'expense',
-        merchant: 'Parkside Apartments Rent',
+        merchant: 'House Rent',
         categoryId: 'housing',
         categoryLabel: 'Housing',
         amount: 1450,
@@ -869,7 +869,7 @@ export async function seedStarterWorkspaceInFirestore(
       {
         id: 'starter-groceries',
         type: 'expense',
-        merchant: "Trader Joe's",
+        merchant: 'Fresh Mart Groceries',
         categoryId: 'groceries',
         categoryLabel: 'Groceries',
         amount: 184.5,
@@ -878,7 +878,7 @@ export async function seedStarterWorkspaceInFirestore(
       {
         id: 'starter-dining',
         type: 'expense',
-        merchant: 'Blue Bottle Coffee',
+        merchant: 'City Cafe',
         categoryId: 'dining',
         categoryLabel: 'Dining',
         amount: 46,

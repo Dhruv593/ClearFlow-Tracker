@@ -142,106 +142,134 @@ export function MonthlySavingCard({
     );
   }
 
+  const netSaved = totalIncome - totalExpenses;
+  const netRatePct =
+    totalIncome > 0 ? Math.round((netSaved / totalIncome) * 100) : null;
+
   return (
     <>
       <section
-        aria-label="Monthly savings"
+        aria-label="Monthly summary"
         className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md"
       >
-        {plan.status === 'unset' ? (
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-success-container/60 text-success shrink-0">
-                <PiggyBank className="w-5 h-5" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col min-w-0">
-                <h2 className="font-body text-title-md text-on-surface">
-                  Monthly savings
-                </h2>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  Keep a fixed amount aside first. Whatever is left from your spending budget gets added to your savings.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={openModal}
-              className="px-3.5 py-2 rounded bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Set saving amount
-            </button>
+        {/* Top Row: Label & Reserve Action */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <PiggyBank
+              className={`w-4 h-4 shrink-0 ${plan.status === 'unset' ? 'text-primary' : 'text-success'}`}
+              aria-hidden="true"
+            />
+            <span className="font-body text-label-sm text-on-surface-variant truncate">
+              {plan.status === 'unset'
+                ? 'Net saved'
+                : plan.status === 'no_income'
+                ? `Saving goal for ${monthLabel}`
+                : 'Total saved so far'}
+            </span>
           </div>
-        ) : (
-          <>
-            {/* Top Row: Title & Edit */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <PiggyBank className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
-                <h2 className="font-body text-title-md text-on-surface truncate">
-                  Monthly savings
-                </h2>
-              </div>
 
-              <button
-                type="button"
-                onClick={openModal}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/40 font-body text-label-sm transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-              >
-                <PencilLine className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Edit</span>
-              </button>
-            </div>
+          <button
+            type="button"
+            onClick={openModal}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-body text-label-sm transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+              plan.status === 'unset'
+                ? 'bg-primary-95 text-primary border border-primary/20 hover:bg-primary-90'
+                : 'border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/40'
+            }`}
+          >
+            <PencilLine className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{plan.status === 'unset' ? 'Set saving amount' : 'Edit'}</span>
+          </button>
+        </div>
 
-            {/* Hero Summary: One Clear Answer */}
-            <div className="flex flex-col gap-1">
-              <span className="font-body text-[12px] text-on-surface-variant">
-                {plan.status === 'no_income'
-                  ? `Goal for ${monthLabel}`
-                  : 'Total saved so far'}
-              </span>
-              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span
-                  className={`font-headline text-headline-lg lg:text-display-lg tabular-nums leading-tight ${
-                    plan.status === 'no_income'
-                      ? 'text-on-surface'
-                      : plan.totalSaved < 0
-                      ? 'text-error'
-                      : plan.status === 'dipped'
-                      ? 'text-warning'
-                      : 'text-success'
-                  }`}
-                >
-                  {plan.status === 'no_income'
-                    ? fmtSmart(plan.initialSaving, currency)
-                    : plan.totalSaved < 0
-                    ? `-${fmtSmart(Math.abs(plan.totalSaved), currency)}`
-                    : fmtSmart(plan.totalSaved, currency)}
-                </span>
-                {plan.savingRatePct !== null && (
-                  <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                    {plan.savingRatePct}% of income
+        {/* Hero Row: Big Saved Number + Inline Income & Expenses */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-gutter-md">
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              {plan.status === 'unset' ? (
+                <>
+                  <span
+                    className={`font-headline text-display-lg-mobile lg:text-display-lg tabular-nums leading-tight ${
+                      netSaved < 0 ? 'text-error' : 'text-primary'
+                    }`}
+                  >
+                    {netSaved < 0
+                      ? `-${fmtSmart(Math.abs(netSaved), currency)}`
+                      : fmtSmart(netSaved, currency)}
                   </span>
-                )}
-              </div>
-
-              <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
-                {plan.status === 'no_income' &&
-                  `Add your ${monthLabel} income to see your spending budget.`}
-                {plan.status === 'healthy' &&
-                  `${fmtSmart(plan.initialStillIntact, currency)} kept aside + ${fmtSmart(plan.leftoverSpendable, currency)} left from budget`}
-                {plan.status === 'dipped' &&
-                  `You used ${fmtSmart(plan.dippedFromInitial, currency)} from the money you kept aside.`}
-                {plan.status === 'shortfall' &&
-                  `Need ${fmtSmart(plan.shortfallForReserve, currency)} more income to reach your saving goal.`}
-                {plan.status === 'deficit' &&
-                  `Spent ${fmtSmart(Math.abs(plan.totalSaved), currency)} more than your income.`}
-              </p>
+                  {netRatePct !== null && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-body text-[12px] text-on-surface-variant tabular-nums">
+                      {netRatePct}% of income
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`font-headline text-display-lg-mobile lg:text-display-lg tabular-nums leading-tight ${
+                      plan.status === 'no_income'
+                        ? 'text-on-surface'
+                        : plan.totalSaved < 0
+                        ? 'text-error'
+                        : plan.status === 'dipped'
+                        ? 'text-warning'
+                        : 'text-success'
+                    }`}
+                  >
+                    {plan.status === 'no_income'
+                      ? fmtSmart(plan.initialSaving, currency)
+                      : plan.totalSaved < 0
+                      ? `-${fmtSmart(Math.abs(plan.totalSaved), currency)}`
+                      : fmtSmart(plan.totalSaved, currency)}
+                  </span>
+                  {plan.savingRatePct !== null && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container/60 text-on-success-container font-body text-[12px] font-medium tabular-nums">
+                      {plan.savingRatePct}% of income
+                    </span>
+                  )}
+                </>
+              )}
             </div>
 
-            {/* Single Clean Income Allocation Bar */}
+            <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
+              {plan.status === 'unset' &&
+                'Keep a fixed amount aside first to separate savings from spendable cash.'}
+              {plan.status === 'no_income' &&
+                `Add your ${monthLabel} income to see your spendable income.`}
+              {plan.status === 'healthy' &&
+                `${fmtSmart(plan.initialStillIntact, currency)} kept aside + ${fmtSmart(plan.leftoverSpendable, currency)} left from spendable income`}
+              {plan.status === 'dipped' &&
+                `Used ${fmtSmart(plan.dippedFromInitial, currency)} from the money you kept aside.`}
+              {plan.status === 'shortfall' &&
+                `Need ${fmtSmart(plan.shortfallForReserve, currency)} more income to reach your saving goal.`}
+              {plan.status === 'deficit' &&
+                `Spent ${fmtSmart(Math.abs(plan.totalSaved), currency)} more than your income.`}
+            </p>
+          </div>
+
+          {/* Inline Income / Expenses Summary */}
+          <div className="grid grid-cols-2 md:flex md:items-center gap-gutter-sm md:gap-gutter-lg pt-gutter-sm md:pt-0 border-t md:border-t-0 md:border-l border-outline-variant md:pl-gutter-lg shrink-0">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-body text-[12px] text-on-surface-variant">Income</span>
+              <span className="font-headline text-title-md lg:text-headline-md text-success tabular-nums truncate">
+                {fmtSmart(totalIncome, currency)}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-body text-[12px] text-on-surface-variant">Expenses</span>
+              <span className="font-headline text-title-md lg:text-headline-md text-on-surface tabular-nums truncate">
+                {fmtSmart(totalExpenses, currency)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Allocation Bar & Concise 2-Step Split (when reserve is set) */}
+        {plan.status !== 'unset' && (
+          <>
             {plan.totalIncome > 0 && (
               <div
-                className="flex w-full h-3 rounded-full overflow-hidden bg-surface-container"
+                className="flex w-full h-2.5 rounded-full overflow-hidden bg-surface-container"
                 role="img"
                 aria-label="Income split between kept aside, left over, and spent"
               >
@@ -272,69 +300,58 @@ export function MonthlySavingCard({
               </div>
             )}
 
-            {/* Simple 2-Step Split (Easy to Read at a Glance) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
               {/* Bucket 1: Kept aside first */}
-              <div className="rounded-md border border-outline-variant/80 bg-surface-container-low/40 p-3.5 flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-2">
+              <div className="rounded border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="inline-flex items-center gap-2 font-body text-label-sm text-on-surface">
-                    <span className="w-2.5 h-2.5 rounded-full bg-success shrink-0" aria-hidden="true" />
+                    <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
                     <span>Kept aside first</span>
                   </span>
-                  <span className="font-headline text-title-md text-on-surface tabular-nums">
-                    {fmtSmart(plan.initialStillIntact, currency)}
+                  <span className="font-body text-[12px] text-on-surface-variant truncate tabular-nums">
+                    {plan.dippedFromInitial > 0 ? (
+                      <span className="inline-flex items-center gap-1 text-warning font-medium">
+                        <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{fmtSmart(plan.dippedFromInitial, currency)} dipped</span>
+                      </span>
+                    ) : (
+                      `Goal ${fmtSmart(plan.initialSaving, currency)}`
+                    )}
                   </span>
                 </div>
-                <p className="font-body text-[12px] text-on-surface-variant tabular-nums">
-                  {plan.dippedFromInitial > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-warning font-medium">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>
-                        {fmtSmart(plan.dippedFromInitial, currency)} dipped from your {fmtSmart(plan.initialSaving, currency)} goal
-                      </span>
-                    </span>
-                  ) : (
-                    `Set aside from ${fmtSmart(plan.totalIncome, currency)} income`
-                  )}
-                </p>
+                <span className="font-headline text-title-md text-on-surface tabular-nums shrink-0">
+                  {fmtSmart(plan.initialStillIntact, currency)}
+                </span>
               </div>
 
-              {/* Bucket 2: Remaining Spending Budget */}
-              <div className="rounded-md border border-outline-variant/80 bg-surface-container-low/40 p-3.5 flex flex-col gap-2">
+              {/* Bucket 2: Spendable income */}
+              <div className="rounded border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 font-body text-label-sm text-on-surface">
-                    <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
-                    <span>Spending budget</span>
+                    <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                    <span>Spendable income</span>
                   </span>
                   <span className="font-headline text-title-md text-on-surface tabular-nums">
                     {fmtSmart(plan.spendablePool, currency)}
+                    <span
+                      className={`ml-1.5 font-body text-[12px] font-medium ${
+                        plan.remainingSpendable < 0 ? 'text-warning' : 'text-success'
+                      }`}
+                    >
+                      {plan.remainingSpendable < 0
+                        ? `(${fmtSmart(Math.abs(plan.remainingSpendable), currency)} over)`
+                        : `(${fmtSmart(plan.remainingSpendable, currency)} left)`}
+                    </span>
                   </span>
                 </div>
 
-                <div className="w-full h-1.5 rounded-full bg-success/30 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-success/25 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
                       plan.remainingSpendable < 0 ? 'bg-warning' : 'bg-primary'
                     }`}
                     style={{ width: `${budgetUsedPct}%` }}
                   />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 font-body text-[12px] tabular-nums">
-                  <span className="text-on-surface-variant">
-                    Spent <strong className="font-medium text-on-surface">{fmtSmart(plan.totalExpenses, currency)}</strong>
-                  </span>
-                  <span
-                    className={
-                      plan.remainingSpendable < 0
-                        ? 'text-warning font-medium'
-                        : 'text-success font-medium'
-                    }
-                  >
-                    {plan.remainingSpendable < 0
-                      ? `Over by ${fmtSmart(Math.abs(plan.remainingSpendable), currency)}`
-                      : `Left ${fmtSmart(plan.remainingSpendable, currency)}`}
-                  </span>
                 </div>
               </div>
             </div>

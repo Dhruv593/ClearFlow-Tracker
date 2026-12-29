@@ -9,10 +9,23 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AlertTriangle, ArrowUp, Check, Copy, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowUp,
+  Check,
+  Copy,
+  Loader2,
+  Mic,
+  RefreshCw,
+  Sparkles,
+  Square,
+  Trash2,
+} from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { MonthPicker } from '../components/MonthPicker';
 import { auth } from '../config/firebase';
 import { useFinance } from '../context/FinanceContext';
+import { useLiveVoice } from '../hooks/useLiveVoice';
 import { financeBackend } from '../services/backend';
 import { RoutePath, Transaction, TransactionType } from '../types/finance';
 import { getMonthMeta } from '../utils/format';
@@ -335,6 +348,8 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
     user,
     profile,
     selectedMonth,
+    setSelectedMonth,
+    stepMonth,
     transactions,
     categories,
     currency,
@@ -342,6 +357,17 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedChat(user?.uid));
   const [input, setInput] = useState('');
+
+  const liveVoice = useLiveVoice({
+    silenceTimeoutMs: 4000,
+    onTranscriptChange: (combined) => {
+      if (combined) setInput(combined);
+    },
+    onSessionComplete: (finalText) => {
+      const cleaned = finalText.trim();
+      if (cleaned) setInput(cleaned);
+    },
+  });
   const [sending, setSending] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [historyMap, setHistoryMap] = useState<Record<string, Transaction[]>>({});
@@ -669,10 +695,18 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
       {/* Full-Height Chat Workspace */}
       <div className="flex flex-col gap-3 h-[calc(100dvh-176px)] lg:h-[calc(100dvh-64px)] min-h-[460px]">
         {/* Minimal Header */}
-        <header className="flex items-center justify-between gap-gutter-sm shrink-0">
-          <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-surface">
-            Ask AI
-          </h1>
+        <header className="flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
+          <div className="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md min-w-0">
+            <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-surface">
+              Ask AI
+            </h1>
+            <MonthPicker
+              value={selectedMonth}
+              onChange={setSelectedMonth}
+              onStep={stepMonth}
+              compact
+            />
+          </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -838,26 +872,60 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
             onSubmit={handleSubmit}
             className="shrink-0 px-gutter-md py-3 sm:px-gutter-xl sm:py-4 border-t border-outline-variant/60 bg-surface-container-lowest"
           >
-            <div className="max-w-[860px] w-full mx-auto flex items-end gap-2 rounded-2xl border border-outline-variant bg-surface-container-low/30 px-3.5 py-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-90 transition-colors">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                rows={1}
-                maxLength={600}
-                disabled={sending}
-                placeholder="Ask a question…"
-                aria-label="Ask a question"
-                className="flex-1 resize-none max-h-32 py-1 px-1 bg-transparent font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none disabled:opacity-60"
-              />
-              <button
-                type="submit"
-                disabled={sending || input.trim().length === 0}
-                aria-label="Send"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-35 shrink-0"
-              >
-                <ArrowUp className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
-              </button>
+            <div className="max-w-[860px] w-full mx-auto flex flex-col gap-1.5">
+              {liveVoice.error && (
+                <p role="alert" className="font-body text-[12px] text-error px-1">
+                  {liveVoice.error}
+                </p>
+              )}
+              <div className="flex items-end gap-2 rounded-2xl border border-outline-variant bg-surface-container-low/30 px-3.5 py-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-90 transition-colors">
+                <textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  rows={1}
+                  maxLength={600}
+                  disabled={sending}
+                  placeholder={liveVoice.isListening ? 'Listening…' : 'Ask a question…'}
+                  aria-label="Ask a question"
+                  className="flex-1 resize-none max-h-32 py-1 px-1 bg-transparent font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => {
+                    if (liveVoice.isListening || liveVoice.isConnecting) {
+                      liveVoice.stop();
+                    } else {
+                      liveVoice.reset();
+                      void liveVoice.start();
+                    }
+                  }}
+                  aria-label={liveVoice.isListening ? 'Stop voice input' : 'Speak your question'}
+                  title={liveVoice.isListening ? 'Stop listening' : 'Voice input'}
+                  className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors cursor-pointer shrink-0 disabled:opacity-40 ${
+                    liveVoice.isListening
+                      ? 'bg-error text-on-primary'
+                      : 'bg-surface-container text-on-surface-variant hover:text-primary hover:bg-primary-95'
+                  }`}
+                >
+                  {liveVoice.isConnecting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : liveVoice.isListening ? (
+                    <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Mic className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+                <button
+                  type="submit"
+                  disabled={sending || input.trim().length === 0}
+                  aria-label="Send"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-35 shrink-0"
+                >
+                  <ArrowUp className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </form>
         </section>

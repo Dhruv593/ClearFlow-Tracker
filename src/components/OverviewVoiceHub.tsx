@@ -38,6 +38,7 @@ import { CategoryIcon } from './CategoryIcon';
 
 interface OverviewVoiceHubProps {
   onNavigate: (route: RoutePath, txType?: TransactionType) => void;
+  hideMobileFab?: boolean;
 }
 
 interface DraftEntry {
@@ -91,7 +92,7 @@ type HubResult =
 const ROUTE_LABELS: Record<string, string> = {
   overview: 'Overview',
   transactions: 'Transactions',
-  budgets: 'Budgets',
+  budgets: 'Budgets & bills',
   statement: 'Statement',
   profile: 'Profile',
   assistant: 'Ask AI',
@@ -108,22 +109,22 @@ const SECONDARY_BTN_CLS =
 function getExamplesForLanguage(lang: VoiceLanguage): string[] {
   if (lang === 'gu-IN') {
     return [
-      'ચા ના 50 રૂપિયા UPI થી',
-      'નવી કેટેગરી ચા 500',
+      'પેટ્રોલ 500 રૂપિયા UPI થી',
+      'નવી કેટેગરી મુસાફરી 5000',
       'પેટ્રોલ બજેટ 3000 કરો',
       'આ મહિને કેટલો ખર્ચ થયો?',
     ];
   }
   if (lang === 'hi-IN') {
     return [
-      'चाय के 50 रुपये UPI से',
-      'नई कैटेगरी चाय 500',
+      'पेट्रोल के 500 रुपये UPI से',
+      'नई कैटेगरी सफर 5000',
       'ग्रोसरी बजट 8000 करो',
       'इस महीने कितना खर्च हुआ?',
     ];
   }
   return [
-    'Tea 50 via UPI',
+    'Fuel 500 via UPI',
     'New category Travel 5000',
     'Rent 12000 due on 5th',
     'How much did I spend?',
@@ -142,7 +143,7 @@ function renderFormattedInline(text: string) {
   );
 }
 
-export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
+export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: OverviewVoiceHubProps) {
   const {
     categories,
     transactions,
@@ -735,7 +736,9 @@ export function OverviewVoiceHub({ onNavigate }: OverviewVoiceHubProps) {
           startFreshListening();
         }}
         aria-label="Open live voice agent"
-        className="fixed right-4 bottom-20 lg:right-7 lg:bottom-7 z-40 inline-flex items-center justify-center gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(0,55,176,0.26)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:bg-primary-container transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+        className={`${
+          hideMobileFab ? 'hidden lg:inline-flex' : 'inline-flex'
+        } fixed right-4 bottom-20 lg:right-7 lg:bottom-7 z-40 items-center justify-center gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(0,55,176,0.26)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:bg-primary-container transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer`}
       >
         <Mic className="w-5 h-5 shrink-0" aria-hidden="true" />
         <span className="hidden lg:inline font-body text-label-lg whitespace-nowrap">Voice</span>

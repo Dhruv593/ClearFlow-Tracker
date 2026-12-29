@@ -216,15 +216,12 @@ export function AddCategoryModal({
     }
 
     const rawLimit = limit.trim();
-    if (!rawLimit) {
-      setError('Enter a monthly limit greater than zero.');
-      return;
-    }
-
     try {
-      validLimit = assertValidAmount(Number(rawLimit), false, 'Monthly limit');
+      validLimit = rawLimit
+        ? assertValidAmount(Number(rawLimit), true, 'Monthly limit')
+        : 0;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Enter a valid limit greater than zero.');
+      setError(err instanceof Error ? err.message : 'Enter a valid non-negative limit.');
       return;
     }
 
@@ -299,9 +296,9 @@ export function AddCategoryModal({
               inputMode="decimal"
               disabled={saving}
               step="10"
-              min="1"
+              min="0"
               max={VALIDATION_LIMITS.MAX_AMOUNT}
-              placeholder="2000"
+              placeholder="0 (optional)"
               value={limit}
               onChange={(e) => {
                 setLimit(e.target.value);

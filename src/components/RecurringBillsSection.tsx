@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarClock, Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { PAYMENT_METHOD_META } from '../domain/validation';
 import {
@@ -17,6 +17,8 @@ interface RecurringBillsSectionProps {
   categories: BudgetCategory[];
   selectedMonth: MonthKey;
   currency: CurrencyCode;
+  hideHeader?: boolean;
+  addSignal?: number;
   onAdd: (input: NewRecurringBillInput) => Promise<void>;
   onUpdate: (id: string, input: NewRecurringBillInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -86,6 +88,8 @@ export function RecurringBillsSection({
   categories,
   selectedMonth,
   currency,
+  hideHeader = false,
+  addSignal = 0,
   onAdd,
   onUpdate,
   onDelete,
@@ -95,8 +99,19 @@ export function RecurringBillsSection({
   const [editingBill, setEditingBill] = useState<RecurringBill | null>(null);
   const [loggingId, setLoggingId] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (addSignal > 0) {
+      setEditingBill(null);
+      setModalOpen(true);
+    }
+  }, [addSignal]);
+
   const monthMeta = getMonthMeta(selectedMonth);
-  const pendingCount = bills.filter((b) => b.lastLoggedMonth !== selectedMonth).length;
+  const expenseBills = bills.filter((b) => b.type !== 'income');
+  const totalMonthlyBills = expenseBills.reduce((acc, b) => acc + b.amount, 0);
+  const loggedBills = bills.filter((b) => b.lastLoggedMonth === selectedMonth);
+  const pendingBills = bills.filter((b) => b.lastLoggedMonth !== selectedMonth);
+  const pendingCount = pendingBills.length;
 
   const handleSave = async (input: NewRecurringBillInput, editingId?: string) => {
     if (editingId) {
@@ -117,31 +132,66 @@ export function RecurringBillsSection({
 
   return (
     <section aria-label="Recurring monthly bills" className="flex flex-col gap-gutter-md">
-      <div className="flex items-center justify-between gap-gutter-md">
-        <div className="flex items-baseline gap-2.5 flex-wrap">
-          <h2 className="font-headline text-title-md lg:text-title-lg text-on-surface">
-            Recurring monthly bills
-          </h2>
-          {bills.length > 0 && (
-            <span className="font-body text-body-sm text-on-surface-variant">
-              {pendingCount === 0
-                ? `All logged for ${monthMeta.shortLabel}`
-                : `${pendingCount} pending for ${monthMeta.shortLabel}`}
-            </span>
-          )}
+      {!hideHeader && (
+        <div className="flex items-center justify-between gap-gutter-md">
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <h2 className="font-headline text-title-md lg:text-title-lg text-on-surface">
+              Recurring monthly bills
+            </h2>
+            {bills.length > 0 && (
+              <span className="font-body text-body-sm text-on-surface-variant">
+                {pendingCount === 0
+                  ? `All logged for ${monthMeta.shortLabel}`
+                  : `${pendingCount} pending for ${monthMeta.shortLabel}`}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingBill(null);
+              setModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-gutter-xs px-3 lg:px-gutter-md py-1.5 lg:py-2 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-sm lg:text-label-lg transition-colors duration-150 hover:bg-primary-95 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Add bill</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditingBill(null);
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-gutter-xs px-3 lg:px-gutter-md py-1.5 lg:py-2 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-sm lg:text-label-lg transition-colors duration-150 hover:bg-primary-95 whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Add bill</span>
-        </button>
-      </div>
+      )}
+
+      {!loading && bills.length > 0 && (
+        <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-3 flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-[12px] text-on-surface-variant truncate">
+              <span className="sm:hidden">Total bills</span>
+              <span className="hidden sm:inline">Total monthly bills</span>
+            </span>
+            <span className="font-headline text-title-md sm:text-headline-md text-on-surface tabular-nums truncate">
+              {formatCurrency(totalMonthlyBills, false, currency)}
+            </span>
+          </div>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-3 flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-[12px] text-on-surface-variant truncate">
+              <span className="sm:hidden">Logged</span>
+              <span className="hidden sm:inline">Logged this month</span>
+            </span>
+            <span className="font-headline text-title-md sm:text-headline-md text-success tabular-nums truncate">
+              {loggedBills.length} / {bills.length}
+            </span>
+          </div>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-3 flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-[12px] text-on-surface-variant truncate">Pending</span>
+            <span
+              className={`font-headline text-title-md sm:text-headline-md tabular-nums truncate ${
+                pendingCount > 0 ? 'text-warning' : 'text-on-surface'
+              }`}
+            >
+              {pendingCount}
+            </span>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-3">

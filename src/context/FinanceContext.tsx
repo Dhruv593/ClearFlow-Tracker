@@ -48,8 +48,10 @@ interface FinanceContextValue {
   seeding: boolean;
   editingTransaction: Transaction | null;
   transactionsCategoryFilter: string;
+  budgetsTab: 'categories' | 'bills';
   setEditingTransaction: (tx: Transaction | null) => void;
   setTransactionsCategoryFilter: (categoryId: string) => void;
+  setBudgetsTab: (tab: 'categories' | 'bills') => void;
   setSelectedMonth: (month: MonthKey) => void;
   setDateFormat: (format: DateFormatOption) => void;
   stepMonth: (delta: number) => void;
@@ -62,6 +64,7 @@ interface FinanceContextValue {
   deleteTransaction: (id: string) => Promise<void>;
   updateCategoryLimit: (categoryId: string, newLimit: number) => Promise<void>;
   addCategory: (name: string, limit: number, icon: BudgetIconName) => Promise<BudgetCategory>;
+  deleteCategory: (categoryId: string) => Promise<void>;
   addRecurringBill: (input: NewRecurringBillInput) => Promise<RecurringBill>;
   updateRecurringBill: (id: string, input: NewRecurringBillInput) => Promise<RecurringBill>;
   deleteRecurringBill: (id: string) => Promise<void>;
@@ -108,6 +111,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [dateFormat, setDateFormatState] = useState<DateFormatOption>(() => getStoredDateFormat());
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [transactionsCategoryFilter, setTransactionsCategoryFilter] = useState<string>('all');
+  const [budgetsTab, setBudgetsTab] = useState<'categories' | 'bills'>('categories');
 
   const setDateFormat = useCallback((next: DateFormatOption) => {
     setDateFormatState(next);
@@ -430,6 +434,34 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     [uid, categories.length, currency, showAlert]
   );
 
+  const deleteCategory = useCallback(
+    async (categoryId: string) => {
+      if (!uid) return;
+      setDataError(null);
+      const existing = categories.find((c) => c.id === categoryId);
+      try {
+        await financeBackend.categories.remove(uid, categoryId);
+        if (transactionsCategoryFilter === categoryId) {
+          setTransactionsCategoryFilter('all');
+        }
+        showAlert({
+          tone: 'info',
+          title: 'Category deleted',
+          description: existing ? `${existing.name} removed` : 'Category removed',
+        });
+      } catch (err) {
+        const message = extractErrorMessage(err);
+        setDataError(message);
+        showAlert({
+          tone: 'error',
+          title: 'Delete failed',
+          description: message,
+        });
+      }
+    },
+    [uid, categories, transactionsCategoryFilter, showAlert]
+  );
+
   const addRecurringBill = useCallback(
     async (input: NewRecurringBillInput) => {
       if (!uid) throw new Error('You must be signed in to add a recurring bill.');
@@ -681,8 +713,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       seeding,
       editingTransaction,
       transactionsCategoryFilter,
+      budgetsTab,
       setEditingTransaction,
       setTransactionsCategoryFilter,
+      setBudgetsTab,
       setSelectedMonth,
       setDateFormat,
       stepMonth,
@@ -695,6 +729,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       deleteTransaction,
       updateCategoryLimit,
       addCategory,
+      deleteCategory,
       addRecurringBill,
       updateRecurringBill,
       deleteRecurringBill,
@@ -723,6 +758,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       seeding,
       editingTransaction,
       transactionsCategoryFilter,
+      budgetsTab,
       setDateFormat,
       stepMonth,
       signInWithGoogle,
@@ -734,6 +770,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       deleteTransaction,
       updateCategoryLimit,
       addCategory,
+      deleteCategory,
       addRecurringBill,
       updateRecurringBill,
       deleteRecurringBill,

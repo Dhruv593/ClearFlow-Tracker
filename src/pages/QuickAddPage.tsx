@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
@@ -12,13 +13,21 @@ import {
   sanitizeSafeText,
   VALIDATION_LIMITS,
 } from '../domain/validation';
-import { CategoryIconName, PaymentMethod, RoutePath, TransactionType } from '../types/finance';
+import { financeBackend } from '../services/backend';
+import {
+  CategoryIconName,
+  PaymentMethod,
+  RoutePath,
+  Transaction,
+  TransactionType,
+} from '../types/finance';
 import {
   formatCurrency,
   getCurrencySymbol,
   getDefaultDateForMonth,
   getTodayIso,
   getYesterdayIso,
+  shiftMonthKey,
 } from '../utils/format';
 
 interface QuickAddPageProps {
@@ -36,6 +45,7 @@ type FieldErrors = Partial<Record<'amount' | 'merchant' | 'date' | 'note', strin
 
 export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
   const {
+    user,
     categories,
     transactions,
     selectedMonth,
@@ -44,6 +54,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     setEditingTransaction,
     addTransaction,
     updateTransaction,
+    deleteTransaction,
   } = useFinance();
   const { showAlert } = useNotchAlert();
 
@@ -75,6 +86,8 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     editingTransaction ? editingTransaction.date : getDefaultDateForMonth(selectedMonth)
   );
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [priorMonthTx, setPriorMonthTx] = useState<Transaction[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -137,9 +150,31 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
       ? INCOME_SOURCES.map((s) => ({ id: s.id, label: s.label, icon: s.icon }))
       : expenseOptions;
 
+  // Fetch prior month once on demand when the current month has few entries, keeping Quick repeat useful on day 1
+  useEffect(() => {
+    if (isEditing || transactions.length >= 5 || !user?.uid) {
+      setPriorMonthTx([]);
+      return;
+    }
+    let cancelled = false;
+    const prevKey = shiftMonthKey(selectedMonth, -1);
+    void financeBackend.transactions
+      .listByMonth(user.uid, prevKey)
+      .then((rows) => {
+        if (!cancelled) setPriorMonthTx(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setPriorMonthTx([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditing, transactions.length, selectedMonth, user?.uid]);
+
   // Quick presets derived from the user's most recent/frequent entries of the same type
   const recentPresets = useMemo(() => {
     if (isEditing) return [];
+    const source = [...transactions, ...priorMonthTx];
     const counts = new Map<
       string,
       {
@@ -150,7 +185,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
         count: number;
       }
     >();
-    for (const tx of transactions) {
+    for (const tx of source) {
       if (tx.type !== type) continue;
       const key = tx.merchant.trim().toLowerCase();
       if (!key) continue;
@@ -170,7 +205,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     return Array.from(counts.values())
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
-  }, [transactions, type, isEditing]);
+  }, [transactions, priorMonthTx, type, isEditing]);
 
   const isIncome = type === 'income';
   const symbol = getCurrencySymbol(currency);
@@ -210,6 +245,18 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
   const handleBack = () => {
     setEditingTransaction(null);
     onNavigate('overview');
+  };
+
+  const handleDeleteCurrent = async () => {
+    if (!editingTransaction) return;
+    setDeleting(true);
+    try {
+      await deleteTransaction(editingTransaction.id);
+      setEditingTransaction(null);
+      onNavigate('overview');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const persistEntry = async (addAnother: boolean) => {
@@ -333,12 +380,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
             <span className="hidden sm:inline">Back to overview</span>
           </button>
 
-          <div className="flex items-center gap-2 text-primary">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded bg-primary text-on-primary">
-              <Wallet className="w-4 h-4" aria-hidden="true" strokeWidth={1.9} />
-            </span>
-            <span className="font-headline text-title-md text-on-surface">Clearflow</span>
-          </div>
+          <BrandMark onClick={handleBack} compact />
         </div>
       </header>
 
@@ -548,7 +590,13 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
             <input
               type="text"
               maxLength={VALIDATION_LIMITS.MERCHANT_MAX}
-              placeholder={isIncome ? 'e.g. Acme Corp Payroll' : "e.g. Trader Joe's"}
+              placeholder={
+                isIncome
+                  ? 'e.g. Monthly Salary'
+                  : currency === 'INR'
+                  ? 'e.g. Reliance Fresh, Swiggy'
+                  : 'e.g. Corner Grocery, Fuel Station'
+              }
               value={merchant}
               onChange={(e) => {
                 setMerchant(e.target.value);
@@ -729,44 +777,62 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
           )}
 
           {/* Actions */}
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-            <button
-              type="button"
-              onClick={handleBack}
-              disabled={saving}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg transition-colors duration-150 hover:bg-primary-95 cursor-pointer disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            {!isEditing && (
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+            {isEditing ? (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || deleting}
                 onClick={() => {
-                  void persistEntry(true);
+                  void handleDeleteCurrent();
                 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-lg transition-colors duration-150 hover:bg-primary-90 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-gutter-md py-2.5 rounded border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/50 font-body text-label-lg transition-colors cursor-pointer disabled:opacity-50"
               >
-                Save & add another
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <span>{deleting ? 'Deleting…' : 'Delete'}</span>
               </button>
+            ) : (
+              <span className="hidden sm:block" />
             )}
-            <button
-              type="submit"
-              disabled={saving}
-              className={`w-full sm:w-auto inline-flex items-center justify-center px-gutter-lg py-3 sm:py-2.5 rounded text-on-primary font-body text-label-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
-                isIncome
-                  ? 'bg-success hover:opacity-90 focus-visible:ring-success'
-                  : 'bg-primary hover:bg-primary-container focus-visible:ring-primary'
-              }`}
-            >
-              {saving
-                ? 'Saving…'
-                : isEditing
-                ? 'Save changes'
-                : isIncome
-                ? 'Save income'
-                : 'Save expense'}
-            </button>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-gutter-sm">
+              <button
+                type="button"
+                onClick={handleBack}
+                disabled={saving || deleting}
+                className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg transition-colors duration-150 hover:bg-primary-95 cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              {!isEditing && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    void persistEntry(true);
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-primary-95 text-primary border border-primary/20 font-body text-label-lg transition-colors duration-150 hover:bg-primary-90 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  Save & add another
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={saving || deleting}
+                className={`w-full sm:w-auto inline-flex items-center justify-center px-gutter-lg py-3 sm:py-2.5 rounded text-on-primary font-body text-label-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
+                  isIncome
+                    ? 'bg-success hover:opacity-90 focus-visible:ring-success'
+                    : 'bg-primary hover:bg-primary-container focus-visible:ring-primary'
+                }`}
+              >
+                {saving
+                  ? 'Saving…'
+                  : isEditing
+                  ? 'Save changes'
+                  : isIncome
+                  ? 'Save income'
+                  : 'Save expense'}
+              </button>
+            </div>
           </div>
         </form>
       </main>

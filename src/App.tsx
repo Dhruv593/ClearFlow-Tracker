@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Wallet } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotchAlert } from './components/NotchAlert';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -82,9 +81,11 @@ function AppRouter() {
   if (isProtected && !authReady) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-surface text-on-surface gap-gutter-sm">
-        <span className="inline-flex items-center justify-center w-10 h-10 rounded bg-primary text-on-primary">
-          <Wallet className="w-5 h-5" aria-hidden="true" />
-        </span>
+        <img
+          src="/assets/aistudio/clearflow_app_icon_primary_512_d8676ee5.png"
+          alt="Clearflow"
+          className="w-10 h-10 rounded object-contain"
+        />
         <span className="font-body text-body-sm text-on-surface-variant">
           Opening Clearflow…
         </span>

@@ -1,21 +1,20 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
+  ArrowRight,
   BadgeCheck,
   Calendar,
   Download,
-  Globe,
+  FileText,
   LogOut,
   Mail,
   Monitor,
   Moon,
-  Phone,
   PiggyBank,
   ShieldCheck,
   Sun,
+  Target,
   Trash2,
   User,
-  Briefcase,
-  Target,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { ConfirmActionModal } from '../components/ConfirmActionModal';
@@ -27,28 +26,16 @@ import {
   assertValidAmount,
   CURRENCY_META,
   sanitizeSafeText,
-  validatePhone,
   VALIDATION_LIMITS,
 } from '../domain/validation';
 import { CurrencyCode, DateFormatOption, RoutePath, TransactionType } from '../types/finance';
-import { DATE_FORMAT_OPTIONS, getCurrencySymbol } from '../utils/format';
+import { DATE_FORMAT_OPTIONS, formatCurrency, getCurrencySymbol } from '../utils/format';
 
 interface ProfilePageProps {
   onNavigate: (route: RoutePath, txType?: TransactionType) => void;
 }
 
-type ProfileFieldErrors = Partial<
-  Record<
-    | 'displayName'
-    | 'phone'
-    | 'country'
-    | 'occupation'
-    | 'bio'
-    | 'monthlyIncomeGoal'
-    | 'monthlyInitialSaving',
-    string
-  >
->;
+type ProfileFieldErrors = Partial<Record<'displayName' | 'monthlyIncomeGoal', string>>;
 
 export function ProfilePage({ onNavigate }: ProfilePageProps) {
   const {
@@ -67,14 +54,9 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
   const { showAlert } = useNotchAlert();
 
   const [displayName, setDisplayName] = useState('');
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(currency);
-  const [phone, setPhone] = useState('');
-  const [country, setCountry] = useState('');
-  const [occupation, setOccupation] = useState('');
-  const [bio, setBio] = useState('');
   const [monthlyIncomeGoal, setMonthlyIncomeGoal] = useState('');
-  const [monthlyInitialSaving, setMonthlyInitialSaving] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savingCurrency, setSavingCurrency] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [confirmMode, setConfirmMode] = useState<'data' | 'account' | null>(null);
@@ -84,19 +66,9 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.displayName || user?.displayName || '');
-      setSelectedCurrency(profile.currency || 'INR');
-      setPhone(profile.phone ?? '');
-      setCountry(profile.country ?? '');
-      setOccupation(profile.occupation ?? '');
-      setBio(profile.bio ?? '');
       setMonthlyIncomeGoal(
         profile.monthlyIncomeGoal !== undefined && profile.monthlyIncomeGoal > 0
           ? String(profile.monthlyIncomeGoal)
-          : ''
-      );
-      setMonthlyInitialSaving(
-        profile.monthlyInitialSaving !== undefined && profile.monthlyInitialSaving > 0
-          ? String(profile.monthlyInitialSaving)
           : ''
       );
       setFieldErrors({});
@@ -105,28 +77,37 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     }
   }, [profile, user]);
 
-  const validateFields = (): {
-    valid: boolean;
-    errors: ProfileFieldErrors;
-    parsed?: {
-      displayName: string;
-      currency: CurrencyCode;
-      phone: string;
-      country: string;
-      occupation: string;
-      bio: string;
-      monthlyIncomeGoal: number | null;
-      monthlyInitialSaving: number | null;
-    };
-  } => {
+  const handleCurrencyChange = async (next: CurrencyCode) => {
+    if (next === currency) return;
+    setSavingCurrency(true);
+    try {
+      await updateProfile({
+        displayName: (profile?.displayName || user?.displayName || 'Personal account').trim(),
+        currency: next,
+        phone: profile?.phone ?? '',
+        country: profile?.country ?? '',
+        occupation: profile?.occupation ?? '',
+        bio: profile?.bio ?? '',
+        monthlyIncomeGoal: profile?.monthlyIncomeGoal ?? null,
+        monthlyInitialSaving: profile?.monthlyInitialSaving ?? null,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to update currency.';
+      showAlert({
+        tone: 'error',
+        title: 'Could not update currency',
+        description: msg,
+      });
+    } finally {
+      setSavingCurrency(false);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     const errors: ProfileFieldErrors = {};
     let cleanName = '';
-    let cleanPhone = '';
-    let cleanCountry = '';
-    let cleanOccupation = '';
-    let cleanBio = '';
     let parsedGoal: number | null = null;
-    let parsedInitialSaving: number | null = null;
 
     try {
       cleanName = sanitizeSafeText(displayName, 'Full name', {
@@ -138,99 +119,43 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
       errors.displayName = err instanceof Error ? err.message : 'Enter a valid full name.';
     }
 
-    try {
-      cleanPhone = validatePhone(phone);
-    } catch (err) {
-      errors.phone = err instanceof Error ? err.message : 'Enter a valid phone number.';
-    }
-
-    try {
-      cleanCountry = sanitizeSafeText(country, 'Country', {
-        maxLen: VALIDATION_LIMITS.COUNTRY_MAX,
-      });
-    } catch (err) {
-      errors.country = err instanceof Error ? err.message : 'Enter a valid country.';
-    }
-
-    try {
-      cleanOccupation = sanitizeSafeText(occupation, 'Occupation', {
-        maxLen: VALIDATION_LIMITS.OCCUPATION_MAX,
-      });
-    } catch (err) {
-      errors.occupation = err instanceof Error ? err.message : 'Enter a valid occupation.';
-    }
-
-    try {
-      cleanBio = sanitizeSafeText(bio, 'Bio', {
-        maxLen: VALIDATION_LIMITS.BIO_MAX,
-      });
-    } catch (err) {
-      errors.bio = err instanceof Error ? err.message : 'Enter a valid bio.';
-    }
-
     const trimmedGoal = monthlyIncomeGoal.trim();
     if (trimmedGoal) {
-      const numeric = Number(trimmedGoal);
       try {
-        parsedGoal = assertValidAmount(numeric, true, 'Monthly income goal');
+        parsedGoal = assertValidAmount(Number(trimmedGoal), true, 'Monthly income goal');
       } catch (err) {
         errors.monthlyIncomeGoal =
           err instanceof Error ? err.message : 'Enter a valid income target.';
       }
     }
 
-    const trimmedInitialSaving = monthlyInitialSaving.trim();
-    if (trimmedInitialSaving) {
-      const numeric = Number(trimmedInitialSaving);
-      try {
-        parsedInitialSaving = assertValidAmount(numeric, true, 'Initial monthly saving');
-        if (parsedInitialSaving === 0) parsedInitialSaving = null;
-      } catch (err) {
-        errors.monthlyInitialSaving =
-          err instanceof Error ? err.message : 'Enter a valid initial saving amount.';
-      }
-    }
-
-    const valid = Object.keys(errors).length === 0;
-    return {
-      valid,
-      errors,
-      parsed: valid
-        ? {
-            displayName: cleanName,
-            currency: selectedCurrency,
-            phone: cleanPhone,
-            country: cleanCountry,
-            occupation: cleanOccupation,
-            bio: cleanBio,
-            monthlyIncomeGoal: parsedGoal,
-            monthlyInitialSaving: parsedInitialSaving,
-          }
-        : undefined,
-    };
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const check = validateFields();
-    setFieldErrors(check.errors);
-    if (!check.valid || !check.parsed) {
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
       showAlert({
         tone: 'error',
-        title: 'Check profile fields',
-        description: Object.values(check.errors)[0] ?? 'Please fix the highlighted fields.',
+        title: 'Check account fields',
+        description: Object.values(errors)[0] ?? 'Please fix the highlighted fields.',
       });
       return;
     }
 
     setSaving(true);
     try {
-      await updateProfile(check.parsed);
+      await updateProfile({
+        displayName: cleanName,
+        currency,
+        phone: profile?.phone ?? '',
+        country: profile?.country ?? '',
+        occupation: profile?.occupation ?? '',
+        bio: profile?.bio ?? '',
+        monthlyIncomeGoal: parsedGoal,
+        monthlyInitialSaving: profile?.monthlyInitialSaving ?? null,
+      });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to save profile.';
+      const msg = err instanceof Error ? err.message : 'Unable to save changes.';
       showAlert({
         tone: 'error',
-        title: 'Could not save profile',
+        title: 'Could not save changes',
         description: msg,
       });
     } finally {
@@ -299,39 +224,16 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
   };
 
   const baselineName = profile?.displayName || user?.displayName || '';
-  const baselineCurrency: CurrencyCode = profile?.currency || 'INR';
-  const baselinePhone = profile?.phone ?? '';
-  const baselineCountry = profile?.country ?? '';
-  const baselineOccupation = profile?.occupation ?? '';
-  const baselineBio = profile?.bio ?? '';
   const baselineGoal =
     profile?.monthlyIncomeGoal !== undefined && profile.monthlyIncomeGoal > 0
       ? String(profile.monthlyIncomeGoal)
       : '';
-  const baselineInitialSaving =
-    profile?.monthlyInitialSaving !== undefined && profile.monthlyInitialSaving > 0
-      ? String(profile.monthlyInitialSaving)
-      : '';
 
-  const isDirty =
-    displayName !== baselineName ||
-    selectedCurrency !== baselineCurrency ||
-    phone !== baselinePhone ||
-    country !== baselineCountry ||
-    occupation !== baselineOccupation ||
-    bio !== baselineBio ||
-    monthlyIncomeGoal !== baselineGoal ||
-    monthlyInitialSaving !== baselineInitialSaving;
+  const isDirty = displayName !== baselineName || monthlyIncomeGoal !== baselineGoal;
 
   const handleReset = () => {
     setDisplayName(baselineName);
-    setSelectedCurrency(baselineCurrency);
-    setPhone(baselinePhone);
-    setCountry(baselineCountry);
-    setOccupation(baselineOccupation);
-    setBio(baselineBio);
     setMonthlyIncomeGoal(baselineGoal);
-    setMonthlyInitialSaving(baselineInitialSaving);
     setFieldErrors({});
   };
 
@@ -343,27 +245,28 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
       })
     : 'Recently joined';
 
-  const symbol = getCurrencySymbol(selectedCurrency);
+  const symbol = getCurrencySymbol(currency);
+  const currentReserve = profile?.monthlyInitialSaving ?? 0;
 
   return (
     <AppShell activeRoute="profile" onNavigate={onNavigate}>
       {/* Desktop Header */}
       <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-0.5">
-          <h1 className="font-headline text-headline-lg text-on-surface">Profile & account</h1>
+          <h1 className="font-headline text-headline-lg text-on-surface">Profile &amp; settings</h1>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Update your name, currency, and date format.
+            Manage your display preferences, account goals, and data backup.
           </p>
         </div>
       </header>
 
       {/* Mobile Heading */}
       <div className="lg:hidden flex items-center justify-between gap-2">
-        <h1 className="font-headline text-headline-lg text-on-surface">Profile</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">Profile &amp; settings</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        {/* Account Identity Summary Card */}
+        {/* Left: Account Summary Card */}
         <section
           aria-label="Account summary"
           className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
@@ -374,11 +277,11 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                 src={user.photoURL}
                 alt={displayName || user.displayName}
                 referrerPolicy="no-referrer"
-                className="w-16 h-16 rounded-full object-cover border border-outline-variant shrink-0"
+                className="w-14 h-14 rounded-full object-cover border border-outline-variant shrink-0"
               />
             ) : (
-              <span className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-95 text-primary shrink-0">
-                <User className="w-7 h-7" aria-hidden="true" />
+              <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary-95 text-primary shrink-0">
+                <User className="w-6 h-6" aria-hidden="true" />
               </span>
             )}
 
@@ -392,13 +295,13 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               {user?.emailVerified && (
                 <span className="inline-flex self-start items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-body text-label-sm">
                   <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Verified account</span>
+                  <span>Verified</span>
                 </span>
               )}
             </div>
           </div>
 
-          <div className="border-t border-outline-variant pt-gutter-md flex flex-col gap-3">
+          <div className="border-t border-outline-variant pt-gutter-md flex flex-col gap-2.5">
             <div className="flex items-center gap-2.5 text-on-surface-variant font-body text-body-sm">
               <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{user?.email}</span>
@@ -409,11 +312,23 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
             </div>
             <div className="flex items-center gap-2.5 text-on-surface-variant font-body text-body-sm">
               <ShieldCheck className="w-4 h-4 shrink-0 text-success" aria-hidden="true" />
-              <span>Your data stays private to your account</span>
+              <span>Private to your account</span>
             </div>
           </div>
 
-          <div className="border-t border-outline-variant pt-gutter-md">
+          <div className="border-t border-outline-variant pt-gutter-md flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('statement')}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:text-primary hover:border-primary/40 hover:bg-primary-95/50 font-body text-label-sm transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                <span className="truncate">Open monthly statement (PDF / CSV)</span>
+              </span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+
             <button
               type="button"
               disabled={signingOut}
@@ -423,26 +338,28 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               className="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded bg-error-container/60 text-on-error-container font-body text-label-lg hover:bg-error-container transition-colors cursor-pointer disabled:opacity-60"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
-              <span>{signingOut ? 'Signing out…' : 'Sign out of Clearflow'}</span>
+              <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
             </button>
           </div>
         </section>
 
-        {/* Editable Basic Details Form */}
-        <form
-          onSubmit={(e) => {
-            void handleSubmit(e);
-          }}
-          noValidate
-          className="lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-lg"
-        >
-          {/* Preferences Section */}
-          <div className="flex flex-col gap-gutter-md">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="font-headline text-title-lg text-on-surface">Preferences</h2>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Display settings used across your dashboard, budgets, and statements.
-              </p>
+        {/* Right Column: Auto-save Preferences, Compact Account & Goals, Data & Privacy */}
+        <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
+          {/* Preferences (Saves automatically) */}
+          <section
+            aria-label="Preferences"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="font-headline text-title-lg text-on-surface">Preferences</h2>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Applied immediately across your dashboard, budgets, and statements.
+                </p>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-success-container/70 text-on-success-container font-body text-[12px] font-medium whitespace-nowrap">
+                Saves automatically
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
@@ -452,10 +369,12 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                   Default currency
                 </span>
                 <select
-                  value={selectedCurrency}
-                  onChange={(e) => setSelectedCurrency(e.target.value as CurrencyCode)}
-                  disabled={saving}
-                  className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60"
+                  value={currency}
+                  disabled={savingCurrency}
+                  onChange={(e) => {
+                    void handleCurrencyChange(e.target.value as CurrencyCode);
+                  }}
+                  className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60 cursor-pointer"
                 >
                   {ALLOWED_CURRENCIES.map((code) => (
                     <option key={code} value={code}>
@@ -468,7 +387,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               {/* Date Format Preference */}
               <label className="flex flex-col gap-gutter-xs">
                 <span className="font-body text-label-sm text-on-surface-variant">
-                  Date format (saves immediately)
+                  Date format
                 </span>
                 <select
                   value={dateFormat}
@@ -481,7 +400,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                       description: `Dates now display as ${next}`,
                     });
                   }}
-                  className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none cursor-pointer"
                 >
                   {DATE_FORMAT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -494,7 +413,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
               {/* Appearance / Theme Preference */}
               <div className="flex flex-col gap-gutter-xs sm:col-span-2">
                 <span className="font-body text-label-sm text-on-surface-variant">
-                  Appearance (saves immediately)
+                  Appearance
                 </span>
                 <div
                   role="group"
@@ -515,7 +434,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setTheme(value)}
-                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm font-body text-label-sm transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-sm font-body text-label-sm transition-colors cursor-pointer whitespace-nowrap ${
                           active
                             ? 'bg-primary text-on-primary'
                             : 'text-on-surface-variant hover:text-on-surface'
@@ -529,19 +448,26 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <div className="border-t border-outline-variant pt-gutter-lg flex flex-col gap-gutter-md">
+          {/* Compact Account & Goals */}
+          <form
+            onSubmit={(e) => {
+              void handleSubmit(e);
+            }}
+            noValidate
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+          >
             <div className="flex flex-col gap-0.5">
-              <h2 className="font-headline text-title-lg text-on-surface">Personal details</h2>
+              <h2 className="font-headline text-title-lg text-on-surface">Account &amp; goals</h2>
               <p className="font-body text-body-sm text-on-surface-variant">
-                Optional details to personalize your profile and monthly targets.
+                Keep your display name and optional monthly income target up to date.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              {/* Display Name */}
-              <label className="flex flex-col gap-gutter-xs sm:col-span-2">
+              {/* Full Name */}
+              <label className="flex flex-col gap-gutter-xs">
                 <span className="font-body text-label-sm text-on-surface-variant">
                   Full name <span className="text-error">*</span>
                 </span>
@@ -571,319 +497,171 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
 
               {/* Monthly Income Goal */}
               <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
-                <Target className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Monthly income goal ({selectedCurrency})</span>
-              </span>
-              <div className="relative flex items-center">
-                <span className="absolute left-3 text-on-surface-variant font-body text-body-md pointer-events-none">
-                  {symbol}
+                <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
+                  <Target className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Monthly income goal ({currency})</span>
                 </span>
-                <input
-                  type="number"
-                  step="100"
-                  min="0"
-                  max={VALIDATION_LIMITS.MAX_INCOME_GOAL}
-                  value={monthlyIncomeGoal}
-                  onChange={(e) => {
-                    setMonthlyIncomeGoal(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, monthlyIncomeGoal: undefined }));
-                  }}
-                  placeholder="Optional target"
-                  disabled={saving}
-                  aria-invalid={Boolean(fieldErrors.monthlyIncomeGoal)}
-                  className={`w-full pl-8 pr-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface tabular-nums placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
-                    fieldErrors.monthlyIncomeGoal
-                      ? 'border-error focus:border-error focus:ring-error-container'
-                      : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                  }`}
-                />
-              </div>
-              {fieldErrors.monthlyIncomeGoal && (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.monthlyIncomeGoal}
-                </span>
-              )}
-            </label>
-
-            {/* Initial Monthly Saving */}
-            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
-              <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
-                <PiggyBank className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Initial monthly saving ({selectedCurrency})</span>
-              </span>
-              <div className="relative flex items-center">
-                <span className="absolute left-3 text-on-surface-variant font-body text-body-md pointer-events-none">
-                  {symbol}
-                </span>
-                <input
-                  type="number"
-                  step="100"
-                  min="0"
-                  max={VALIDATION_LIMITS.MAX_INCOME_GOAL}
-                  value={monthlyInitialSaving}
-                  onChange={(e) => {
-                    setMonthlyInitialSaving(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, monthlyInitialSaving: undefined }));
-                  }}
-                  placeholder="Amount kept aside first before spending"
-                  disabled={saving}
-                  aria-invalid={Boolean(fieldErrors.monthlyInitialSaving)}
-                  className={`w-full pl-8 pr-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface tabular-nums placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
-                    fieldErrors.monthlyInitialSaving
-                      ? 'border-error focus:border-error focus:ring-error-container'
-                      : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                  }`}
-                />
-              </div>
-              {fieldErrors.monthlyInitialSaving ? (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.monthlyInitialSaving}
-                </span>
-              ) : (
-                <span className="font-body text-[12px] text-on-surface-variant">
-                  Kept aside before spending; any leftover from your remaining income adds to total monthly savings.
-                </span>
-              )}
-            </label>
-
-            {/* Phone */}
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
-                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Phone number</span>
-              </span>
-              <input
-                type="tel"
-                maxLength={VALIDATION_LIMITS.PHONE_MAX}
-                value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, phone: undefined }));
-                }}
-                placeholder="+91 98765 43210"
-                disabled={saving}
-                aria-invalid={Boolean(fieldErrors.phone)}
-                className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
-                  fieldErrors.phone
-                    ? 'border-error focus:border-error focus:ring-error-container'
-                    : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                }`}
-              />
-              {fieldErrors.phone && (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.phone}
-                </span>
-              )}
-            </label>
-
-            {/* Country */}
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
-                <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Country / region</span>
-              </span>
-              <input
-                type="text"
-                maxLength={VALIDATION_LIMITS.COUNTRY_MAX}
-                value={country}
-                onChange={(e) => {
-                  setCountry(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, country: undefined }));
-                }}
-                placeholder="India"
-                disabled={saving}
-                aria-invalid={Boolean(fieldErrors.country)}
-                className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
-                  fieldErrors.country
-                    ? 'border-error focus:border-error focus:ring-error-container'
-                    : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                }`}
-              />
-              {fieldErrors.country && (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.country}
-                </span>
-              )}
-            </label>
-
-            {/* Occupation */}
-            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
-              <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-1">
-                <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Occupation / role</span>
-              </span>
-              <input
-                type="text"
-                maxLength={VALIDATION_LIMITS.OCCUPATION_MAX}
-                value={occupation}
-                onChange={(e) => {
-                  setOccupation(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, occupation: undefined }));
-                }}
-                placeholder="e.g. Software Engineer, Designer, Student"
-                disabled={saving}
-                aria-invalid={Boolean(fieldErrors.occupation)}
-                className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
-                  fieldErrors.occupation
-                    ? 'border-error focus:border-error focus:ring-error-container'
-                    : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                }`}
-              />
-              {fieldErrors.occupation && (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.occupation}
-                </span>
-              )}
-            </label>
-
-            {/* Personal Goal / Bio */}
-            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-body text-label-sm text-on-surface-variant">
-                  Short note or savings goal
-                </span>
-                <span className="font-body text-label-sm text-outline tabular-nums">
-                  {bio.length}/{VALIDATION_LIMITS.BIO_MAX}
-                </span>
-              </div>
-              <textarea
-                rows={3}
-                maxLength={VALIDATION_LIMITS.BIO_MAX}
-                value={bio}
-                onChange={(e) => {
-                  setBio(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, bio: undefined }));
-                }}
-                placeholder="Saving for an emergency fund or upcoming trip…"
-                disabled={saving}
-                aria-invalid={Boolean(fieldErrors.bio)}
-                className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 resize-none ${
-                  fieldErrors.bio
-                    ? 'border-error focus:border-error focus:ring-error-container'
-                    : 'border-outline-variant focus:border-primary focus:ring-primary-90'
-                }`}
-              />
-              {fieldErrors.bio && (
-                <span role="alert" className="font-body text-label-sm text-error">
-                  {fieldErrors.bio}
-                </span>
-              )}
-            </label>
+                <div className="relative flex items-center">
+                  <span className="absolute left-3 text-on-surface-variant font-body text-body-md pointer-events-none">
+                    {symbol}
+                  </span>
+                  <input
+                    type="number"
+                    step="100"
+                    min="0"
+                    max={VALIDATION_LIMITS.MAX_INCOME_GOAL}
+                    value={monthlyIncomeGoal}
+                    onChange={(e) => {
+                      setMonthlyIncomeGoal(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, monthlyIncomeGoal: undefined }));
+                    }}
+                    placeholder="Optional target"
+                    disabled={saving}
+                    aria-invalid={Boolean(fieldErrors.monthlyIncomeGoal)}
+                    className={`w-full pl-8 pr-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface tabular-nums placeholder:text-outline focus:ring-2 focus:outline-none disabled:opacity-60 ${
+                      fieldErrors.monthlyIncomeGoal
+                        ? 'border-error focus:border-error focus:ring-error-container'
+                        : 'border-outline-variant focus:border-primary focus:ring-primary-90'
+                    }`}
+                  />
+                </div>
+                {fieldErrors.monthlyIncomeGoal && (
+                  <span role="alert" className="font-body text-label-sm text-error">
+                    {fieldErrors.monthlyIncomeGoal}
+                  </span>
+                )}
+              </label>
             </div>
-          </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-            <p
-              className={`font-body text-body-sm ${
-                isDirty ? 'text-warning font-medium' : 'text-on-surface-variant'
-              }`}
-            >
-              {isDirty
-                ? 'You have unsaved changes.'
-                : 'Your email address cannot be changed here.'}
-            </p>
-            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-gutter-sm">
-              {isDirty && (
+            {/* Single-source-of-truth link for Saving Reserve */}
+            <div className="rounded border border-outline-variant bg-surface-container-low/50 px-3.5 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PiggyBank className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                <span className="font-body text-body-sm text-on-surface truncate tabular-nums">
+                  Monthly saving reserve:{' '}
+                  <strong className="font-medium">
+                    {currentReserve > 0
+                      ? formatCurrency(currentReserve, false, currency)
+                      : 'Not set'}
+                  </strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('overview')}
+                className="inline-flex items-center gap-1 font-body text-label-sm text-primary hover:underline cursor-pointer whitespace-nowrap"
+              >
+                <span>Edit on Overview</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {isDirty && (
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                <p className="font-body text-body-sm text-warning font-medium">
+                  You have unsaved changes.
+                </p>
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-gutter-sm">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleReset}
+                    className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-label-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  >
+                    Discard
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-lg py-2 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {saving ? 'Saving…' : 'Save changes'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </form>
+
+          {/* Data & Privacy Controls */}
+          <section
+            aria-label="Data and privacy"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-headline text-title-lg text-on-surface">Data &amp; privacy</h2>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Export a complete copy of your records or permanently remove your data.
+              </p>
+            </div>
+
+            <div className="divide-y divide-outline-variant border-t border-outline-variant">
+              {/* Export JSON Backup */}
+              <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-body text-label-lg text-on-surface">
+                    Export full backup (JSON)
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface-variant">
+                    Downloads your profile, preferences, budgets, recurring bills, and all transactions.
+                  </span>
+                </div>
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={handleReset}
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-label-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  disabled={exporting || deleting}
+                  onClick={() => {
+                    void handleExportBackup();
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary/40 hover:text-primary font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
-                  Discard
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>{exporting ? 'Exporting…' : 'Export backup'}</span>
                 </button>
-              )}
-              <button
-                type="submit"
-                disabled={saving || !isDirty}
-                className="w-full sm:w-auto inline-flex items-center justify-center px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              >
-                {saving ? 'Saving…' : 'Save profile'}
-              </button>
-            </div>
-          </div>
-        </form>
-
-        {/* Data & Privacy Controls */}
-        <section
-          aria-label="Data and privacy"
-          className="lg:col-start-5 lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
-        >
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-headline text-title-lg text-on-surface">Data & privacy</h2>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Export a complete copy of your records or permanently remove your data.
-            </p>
-          </div>
-
-          <div className="divide-y divide-outline-variant border-t border-outline-variant">
-            {/* Export JSON Backup */}
-            <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-body text-label-lg text-on-surface">
-                  Export full backup (JSON)
-                </span>
-                <span className="font-body text-body-sm text-on-surface-variant">
-                  Downloads your profile, preferences, budgets, recurring bills, and all transactions.
-                </span>
               </div>
-              <button
-                type="button"
-                disabled={exporting || deleting}
-                onClick={() => {
-                  void handleExportBackup();
-                }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary/40 hover:text-primary font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                <Download className="w-4 h-4" aria-hidden="true" />
-                <span>{exporting ? 'Exporting…' : 'Export backup'}</span>
-              </button>
-            </div>
 
-            {/* Delete All Data */}
-            <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-body text-label-lg text-on-surface">
-                  Delete all my data
-                </span>
-                <span className="font-body text-body-sm text-on-surface-variant">
-                  Removes all transactions, budget categories, and recurring bills. Keeps your account open.
-                </span>
+              {/* Delete All Data */}
+              <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-body text-label-lg text-on-surface">
+                    Delete all my data
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface-variant">
+                    Removes all transactions, budget categories, and recurring bills. Keeps your account open.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={exporting || deleting}
+                  onClick={() => setConfirmMode('data')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Delete data</span>
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={exporting || deleting}
-                onClick={() => setConfirmMode('data')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded border border-error/40 bg-surface-container-lowest text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-                <span>Delete data</span>
-              </button>
-            </div>
 
-            {/* Delete Account */}
-            <div className="pt-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-body text-label-lg text-error">
-                  Delete my account
-                </span>
-                <span className="font-body text-body-sm text-on-surface-variant">
-                  Permanently deletes all your records, profile details, and sign-in account. This cannot be undone.
-                </span>
+              {/* Delete Account */}
+              <div className="pt-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-body text-label-lg text-error">
+                    Delete my account
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface-variant">
+                    Permanently deletes all your records, profile details, and sign-in account. This cannot be undone.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={exporting || deleting}
+                  onClick={() => setConfirmMode('account')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded bg-error text-on-error hover:opacity-90 font-body text-label-sm transition-opacity cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Delete account</span>
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={exporting || deleting}
-                onClick={() => setConfirmMode('account')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded bg-error text-on-error hover:opacity-90 font-body text-label-sm transition-opacity cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-                <span>Delete account</span>
-              </button>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       <ConfirmActionModal

@@ -20,6 +20,7 @@ import { useTheme } from '../context/ThemeContext';
 import { RoutePath, TransactionType } from '../types/finance';
 import { BrandMark } from './BrandMark';
 import { MonthPicker } from './MonthPicker';
+import { OverviewVoiceHub } from './OverviewVoiceHub';
 import { PWAInstallButton } from './PWAInstallButton';
 import { QuickJumpModal } from './QuickJumpModal';
 
@@ -105,7 +106,7 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
   }> = [
     { route: 'overview', label: 'Overview', icon: LayoutDashboard },
     { route: 'transactions', label: 'Transactions', icon: ReceiptText },
-    { route: 'budgets', label: 'Budgets', icon: PieChart },
+    { route: 'budgets', label: 'Budgets & bills', icon: PieChart },
     { route: 'statement', label: 'Statement', icon: FileText },
     { route: 'assistant', label: 'Ask AI', icon: Sparkles },
   ];
@@ -136,7 +137,7 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
             >
               <span className="flex items-center gap-2 min-w-0">
                 <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Quick jump…</span>
+                <span className="truncate">Go to page…</span>
               </span>
               <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-container-lowest border border-outline-variant text-on-surface-variant">
                 ⌘K
@@ -317,16 +318,16 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
 
         <button
           type="button"
-          onClick={() => handleNavigate('budgets')}
-          aria-current={activeRoute === 'budgets' ? 'page' : undefined}
+          onClick={() => handleNavigate('transactions')}
+          aria-current={activeRoute === 'transactions' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded transition-colors cursor-pointer ${
-            activeRoute === 'budgets'
+            activeRoute === 'transactions'
               ? 'bg-primary-95 text-primary'
               : 'text-on-surface-variant hover:text-primary'
           }`}
         >
-          <PieChart className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
-          <span className="font-body text-[11px] font-medium">Budgets</span>
+          <ReceiptText className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
+          <span className="font-body text-[11px] font-medium">Activity</span>
         </button>
 
         <div className="flex items-center justify-center">
@@ -342,6 +343,20 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
 
         <button
           type="button"
+          onClick={() => handleNavigate('budgets')}
+          aria-current={activeRoute === 'budgets' ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded transition-colors cursor-pointer ${
+            activeRoute === 'budgets'
+              ? 'bg-primary-95 text-primary'
+              : 'text-on-surface-variant hover:text-primary'
+          }`}
+        >
+          <PieChart className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
+          <span className="font-body text-[11px] font-medium">Budgets</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => handleNavigate('assistant')}
           aria-current={activeRoute === 'assistant' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded transition-colors cursor-pointer ${
@@ -352,20 +367,6 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
         >
           <Sparkles className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
           <span className="font-body text-[11px] font-medium">Ask AI</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleNavigate('statement')}
-          aria-current={activeRoute === 'statement' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded transition-colors cursor-pointer ${
-            activeRoute === 'statement'
-              ? 'bg-primary-95 text-primary'
-              : 'text-on-surface-variant hover:text-primary'
-          }`}
-        >
-          <FileText className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
-          <span className="font-body text-[11px] font-medium">Statement</span>
         </button>
       </nav>
 
@@ -417,14 +418,21 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
 
             <button
               type="button"
-              onClick={() => handleNavigate('transactions')}
+              onClick={() => handleNavigate('statement')}
               className="w-full flex items-center justify-center gap-2 px-gutter-md py-3 rounded-md border border-outline-variant bg-surface-container-low text-on-surface font-body text-label-lg hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer"
             >
-              <ReceiptText className="w-4 h-4" aria-hidden="true" />
-              <span>View all transactions</span>
+              <FileText className="w-4 h-4" aria-hidden="true" />
+              <span>Monthly statement</span>
             </button>
           </div>
         </div>
+      )}
+
+      {activeRoute !== 'assistant' && activeRoute !== 'profile' && (
+        <OverviewVoiceHub
+          onNavigate={handleNavigate}
+          hideMobileFab={activeRoute === 'transactions'}
+        />
       )}
 
       <QuickJumpModal

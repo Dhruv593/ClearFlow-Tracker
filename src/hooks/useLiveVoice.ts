@@ -11,10 +11,10 @@ export const VOICE_LANGUAGE_OPTIONS: ReadonlyArray<{
   shortLabel: string;
   hint: string;
 }> = [
-  { code: 'auto', label: 'Auto', shortLabel: 'Auto', hint: 'Try "Chai 50 UPI" or "ચા 50 રૂપિયા"' },
-  { code: 'gu-IN', label: 'ગુજરાતી', shortLabel: 'ગુ', hint: 'બોલો: "ચા ના 50 રૂપિયા UPI થી"' },
-  { code: 'hi-IN', label: 'हिन्दी', shortLabel: 'हि', hint: 'बोलें: "चाय के 50 रुपये UPI से"' },
-  { code: 'en-IN', label: 'English', shortLabel: 'EN', hint: 'Say: "Tea 50 rupees via UPI"' },
+  { code: 'auto', label: 'Auto', shortLabel: 'Auto', hint: 'Try "Petrol 500 UPI" or "પેટ્રોલ 500 રૂપિયા"' },
+  { code: 'gu-IN', label: 'ગુજરાતી', shortLabel: 'ગુ', hint: 'બોલો: "પેટ્રોલ માટે 500 રૂપિયા UPI થી"' },
+  { code: 'hi-IN', label: 'हिन्दी', shortLabel: 'हि', hint: 'बोलें: "पेट्रोल के 500 रुपये UPI से"' },
+  { code: 'en-IN', label: 'English', shortLabel: 'EN', hint: 'Say: "Petrol 500 rupees via UPI"' },
 ];
 
 const LANG_STORAGE_KEY = 'clearflow_voice_lang';

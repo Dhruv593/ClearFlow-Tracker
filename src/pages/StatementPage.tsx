@@ -8,7 +8,6 @@ import {
   Printer,
   TrendingDown,
   TrendingUp,
-  Wallet,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { MonthPicker } from '../components/MonthPicker';
@@ -182,9 +181,11 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
         <div className="print-avoid-break flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary shrink-0">
-                <Wallet className="w-4 h-4" aria-hidden="true" strokeWidth={1.9} />
-              </span>
+              <img
+                src="/assets/aistudio/clearflow_app_icon_primary_512_d8676ee5.png"
+                alt="Clearflow"
+                className="w-8 h-8 rounded object-contain shrink-0"
+              />
               <span className="font-headline text-title-lg text-on-surface">Clearflow</span>
               <span className="font-body text-label-sm text-on-surface-variant px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant">
                 Statement
