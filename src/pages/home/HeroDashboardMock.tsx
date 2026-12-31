@@ -8,7 +8,6 @@ type EntryTab = 'all' | 'expense' | 'income';
 type MobilePanelTab = 'categories' | 'entries';
 
 export function HeroDashboardMock() {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [categoryTab, setCategoryTab] = useState<CategoryTab>('top');
   const [entryTab, setEntryTab] = useState<EntryTab>('all');
   const [mobilePanel, setMobilePanel] = useState<MobilePanelTab>('categories');
@@ -62,8 +61,6 @@ export function HeroDashboardMock() {
   const areaPath = `${linePath} L ${linePoints[linePoints.length - 1].x.toFixed(1)} ${(
     padTop + chartH
   ).toFixed(1)} L ${linePoints[0].x.toFixed(1)} ${(padTop + chartH).toFixed(1)} Z`;
-
-  const hovered = hoveredIdx !== null ? HERO_BAR_SERIES[hoveredIdx] : null;
 
   const kpis = [
     { label: 'Income', value: formatCurrency(100000, false, 'INR'), delta: '+8%', mobileShow: true },
@@ -135,24 +132,11 @@ export function HeroDashboardMock() {
           aria-hidden="true"
           className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/55 to-transparent motion-scan-x"
         />
-        {hovered && (
-          <div className="hidden sm:flex items-center gap-3 px-2.5 py-1 rounded-sm bg-surface-container-low border border-outline-variant/80 font-body text-[11px] text-on-surface tabular-nums mb-1 w-fit">
-            <span className="font-medium">{hovered.day}</span>
-            <span className="text-on-surface-variant">
-              Spent <strong className="text-on-surface">{formatCurrency(hovered.expense, false, 'INR')}</strong>
-            </span>
-            <span className="text-on-surface-variant">
-              Left <strong className="text-primary">{formatCurrency(hovered.savedCumulative, false, 'INR')}</strong>
-            </span>
-          </div>
-        )}
-
         <svg
           viewBox={`0 0 ${svgW} ${svgH}`}
           className="w-full h-[108px] sm:h-[190px] overflow-visible"
           role="img"
           aria-label="Daily spending bars and cumulative savings trend for December 2026"
-          onMouseLeave={() => setHoveredIdx(null)}
         >
           <defs>
             <linearGradient id="cf-hero-area" x1="0" y1="0" x2="0" y2="1">
@@ -190,41 +174,19 @@ export function HeroDashboardMock() {
           {linePoints.map(({ x, pt }, idx) => {
             const barH = Math.max(8, (pt.expense / maxExpense) * (chartH * 0.42));
             const barW = 16;
-            const isActive = hoveredIdx === idx;
             return (
-              <g
-                key={pt.day}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                className="cursor-pointer"
-              >
-                <rect
-                  x={x - stepX / 2}
-                  y={padTop}
-                  width={stepX}
-                  height={chartH + padBot}
-                  fill="transparent"
-                />
+              <g key={pt.day}>
                 <rect
                   x={x - barW / 2}
                   y={padTop + chartH - barH}
                   width={barW}
                   height={barH}
                   rx="3"
-                  fill={isActive ? 'var(--color-primary)' : 'var(--color-success)'}
-                  fillOpacity={isActive ? '0.95' : '0.84'}
+                  fill="var(--color-success)"
+                  fillOpacity="0.84"
                   className="motion-bar"
                   style={{ animationDelay: `${180 + idx * 32}ms` }}
                 />
-                {isActive && (
-                  <circle
-                    cx={x}
-                    cy={linePoints[idx].y}
-                    r="4"
-                    fill="var(--color-surface-container-lowest)"
-                    stroke="var(--color-primary)"
-                    strokeWidth="2"
-                  />
-                )}
                 {(idx % 4 === 0 || idx === linePoints.length - 1) && (
                   <text
                     x={x}

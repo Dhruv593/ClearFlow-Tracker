@@ -281,33 +281,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </div>
 
             <div className="relative w-full mt-10 sm:mt-16 motion-hero-in" style={{ animationDelay: '280ms' }}>
-              {/* Delicate floating glass callouts on wide desktop */}
-              <div
-                aria-hidden="true"
-                className={`hidden xl:flex flex-col items-start gap-0.5 px-3.5 py-2.5 rounded-md absolute -left-8 top-14 z-20 motion-float ${GLASS_OVER_SCENE}`}
-              >
-                <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-success">
-                  Reserve locked
-                </span>
-                <span className="font-headline text-[15px] font-semibold text-on-surface tabular-nums">
-                  ₹30,000 / mo
-                </span>
-              </div>
-
-              <div
-                aria-hidden="true"
-                className={`hidden xl:flex flex-col items-start gap-0.5 px-3.5 py-2.5 rounded-md absolute -right-8 bottom-20 z-20 motion-float ${GLASS_OVER_SCENE}`}
-                style={{ animationDelay: '1.8s' }}
-              >
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.06em] text-primary">
-                  <RefreshCw className="w-2.5 h-2.5 motion-spin-slow" />
-                  EMI resets monthly
-                </span>
-                <span className="font-headline text-[14px] font-semibold text-on-surface tabular-nums">
-                  15th · 6/24 paid
-                </span>
-              </div>
-
               <HeroDashboardMock />
             </div>
           </div>
