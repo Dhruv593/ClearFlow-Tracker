@@ -18,9 +18,11 @@ import { INCOME_SOURCES } from '../data/seedData';
 import {
   ALLOWED_BUDGET_ICONS,
   ALLOWED_PAYMENT_METHODS,
-  assertValidAmount,
   assertValidDate,
-  assertValidDueDay,
+  filterNumericDraft,
+  isAllowedNumericKey,
+  parseStrictAmount,
+  parseStrictDueDay,
   PAYMENT_METHOD_META,
   sanitizeSafeText,
   VALIDATION_LIMITS,
@@ -95,7 +97,7 @@ const ROUTE_LABELS: Record<string, string> = {
   budgets: 'Budgets & bills',
   statement: 'Statement',
   profile: 'Profile',
-  assistant: 'Ask AI',
+  assistant: 'Chat',
 };
 
 const GENERAL_FALLBACK_ID = 'general';
@@ -546,8 +548,7 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
     let cleanNote = '';
 
     try {
-      if (!draft.amount.trim()) throw new Error('Enter an amount greater than zero.');
-      parsedAmount = assertValidAmount(Number(draft.amount.trim()), false, 'Amount');
+      parsedAmount = parseStrictAmount(draft.amount, { allowZero: false, label: 'Amount' });
       cleanMerchant = sanitizeSafeText(
         draft.merchant,
         draft.type === 'income' ? 'Source name' : 'Merchant name',
@@ -609,8 +610,9 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
         minLen: 2,
         maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
       });
-      const rawLimit = result.draft.limit.trim() ? Number(result.draft.limit.trim()) : 0;
-      parsedLimit = assertValidAmount(rawLimit, true, 'Monthly limit');
+      parsedLimit = result.draft.limit.trim()
+        ? parseStrictAmount(result.draft.limit, { allowZero: true, label: 'Monthly limit' })
+        : 0;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Please check category details.');
       return;
@@ -634,8 +636,10 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
 
     let parsedLimit: number;
     try {
-      if (!result.draft.newLimit.trim()) throw new Error('Enter a budget limit.');
-      parsedLimit = assertValidAmount(Number(result.draft.newLimit.trim()), true, 'Budget limit');
+      parsedLimit = parseStrictAmount(result.draft.newLimit, {
+        allowZero: true,
+        label: 'Budget limit',
+      });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Enter a valid budget limit.');
       return;
@@ -667,9 +671,8 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
         minLen: 2,
         maxLen: VALIDATION_LIMITS.BILL_NAME_MAX,
       });
-      if (!draft.amount.trim()) throw new Error('Enter an amount greater than zero.');
-      parsedAmount = assertValidAmount(Number(draft.amount.trim()), false, 'Amount');
-      validDueDay = assertValidDueDay(Number(draft.dueDay));
+      parsedAmount = parseStrictAmount(draft.amount, { allowZero: false, label: 'Amount' });
+      validDueDay = parseStrictDueDay(draft.dueDay);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Please check the bill details.');
       return;
@@ -738,10 +741,10 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
         aria-label="Open live voice agent"
         className={`${
           hideMobileFab ? 'hidden lg:inline-flex' : 'inline-flex'
-        } fixed right-4 bottom-20 lg:right-7 lg:bottom-7 z-40 items-center justify-center gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(0,55,176,0.26)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:bg-primary-container transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer`}
+        } print-hide fixed right-4 bottom-20 lg:right-6 lg:bottom-6 z-40 items-center justify-center gap-2 h-11 w-11 lg:w-auto lg:px-4 rounded-full bg-primary text-on-primary shadow-[0_8px_24px_rgba(0,55,176,0.26)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:bg-primary-container transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer`}
       >
-        <Mic className="w-5 h-5 shrink-0" aria-hidden="true" />
-        <span className="hidden lg:inline font-body text-label-lg whitespace-nowrap">Voice</span>
+        <Mic className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+        <span className="hidden lg:inline font-body text-label-sm whitespace-nowrap">Voice</span>
       </button>
 
       {open && (
@@ -752,27 +755,27 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
           aria-label="Live voice agent"
         >
           <div
-            className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-[2px]"
             onClick={closeHub}
             aria-hidden="true"
           />
 
-          <div className="relative w-full lg:max-w-[420px] max-h-[90dvh] overflow-y-auto rounded-t-lg lg:rounded-lg bg-surface-container-lowest border border-outline-variant/80 shadow-2xl p-5 sm:p-6 flex flex-col gap-5">
+          <div className="relative w-full lg:max-w-[400px] max-h-[90dvh] overflow-y-auto rounded-t-2xl lg:rounded-xl bg-surface-container-lowest border border-outline-variant shadow-[0_20px_50px_rgba(0,0,0,0.22)] p-5 flex flex-col gap-4">
             {/* Mobile drag handle */}
             <div
-              className="lg:hidden w-9 h-1 rounded-full bg-outline-variant/80 mx-auto -mt-2"
+              className="lg:hidden w-9 h-1 rounded-full bg-outline-variant/80 mx-auto -mt-1.5"
               aria-hidden="true"
             />
 
             {/* Minimal Header */}
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-headline text-title-lg text-on-surface tracking-tight">
+              <h2 className="font-headline text-[17px] font-semibold tracking-tight text-on-surface">
                 Voice
               </h2>
               <button
                 type="button"
                 onClick={closeHub}
-                aria-label="Close voice agent"
+                aria-label="Close"
                 className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -921,7 +924,7 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
 
             {/* Confirm Transaction */}
             {result.kind === 'confirm_entry' && (
-              <form onSubmit={handleSaveEntry} className="flex flex-col gap-3.5">
+              <form onSubmit={handleSaveEntry} noValidate className="flex flex-col gap-3.5">
                 {lastSpoken && (
                   <p className="font-body text-[12px] text-on-surface-variant truncate">
                     “{lastSpoken}”
@@ -1003,16 +1006,35 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
                   <label className="flex flex-col gap-1">
                     <span className={FIELD_LABEL_CLS}>Amount ({symbol})</span>
                     <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      maxLength={12}
                       value={result.draft.amount}
-                      onChange={(e) =>
+                      onKeyDown={(e) => {
+                        if (
+                          !isAllowedNumericKey(e.key, result.draft.amount, {
+                            allowDecimal: true,
+                            ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                          })
+                        ) {
+                          e.preventDefault();
+                          setActionError('Amount accepts numbers only.');
+                        }
+                      }}
+                      onChange={(e) => {
+                        const filtered = filterNumericDraft(e.target.value, {
+                          allowDecimal: true,
+                          maxDecimals: 2,
+                          maxIntegerDigits: 9,
+                          label: 'Amount',
+                        });
+                        setActionError(filtered.error ?? null);
                         setResult({
                           kind: 'confirm_entry',
-                          draft: { ...result.draft, amount: e.target.value },
-                        })
-                      }
+                          draft: { ...result.draft, amount: filtered.value },
+                        });
+                      }}
                       className={`${INPUT_CLS} tabular-nums font-medium`}
                     />
                   </label>
@@ -1020,6 +1042,8 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
                     <span className={FIELD_LABEL_CLS}>Date</span>
                     <input
                       type="date"
+                      min="2000-01-01"
+                      max="2100-12-31"
                       value={result.draft.date}
                       onChange={(e) =>
                         setResult({
@@ -1148,7 +1172,7 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
 
             {/* Confirm New Category */}
             {result.kind === 'confirm_category' && (
-              <form onSubmit={handleSaveCategory} className="flex flex-col gap-3.5">
+              <form onSubmit={handleSaveCategory} noValidate className="flex flex-col gap-3.5">
                 <div className="flex items-center gap-2 text-primary">
                   <FolderPlus className="w-4 h-4" aria-hidden="true" />
                   <span className="font-body text-label-lg">New category</span>
@@ -1173,16 +1197,35 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
                 <label className="flex flex-col gap-1">
                   <span className={FIELD_LABEL_CLS}>Monthly limit ({symbol})</span>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={12}
                     value={result.draft.limit}
-                    onChange={(e) =>
+                    onKeyDown={(e) => {
+                      if (
+                        !isAllowedNumericKey(e.key, result.draft.limit, {
+                          allowDecimal: true,
+                          ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                        })
+                      ) {
+                        e.preventDefault();
+                        setActionError('Monthly limit accepts numbers only.');
+                      }
+                    }}
+                    onChange={(e) => {
+                      const filtered = filterNumericDraft(e.target.value, {
+                        allowDecimal: true,
+                        maxDecimals: 2,
+                        maxIntegerDigits: 9,
+                        label: 'Monthly limit',
+                      });
+                      setActionError(filtered.error ?? null);
                       setResult({
                         kind: 'confirm_category',
-                        draft: { ...result.draft, limit: e.target.value },
-                      })
-                    }
+                        draft: { ...result.draft, limit: filtered.value },
+                      });
+                    }}
                     className={`${INPUT_CLS} tabular-nums`}
                   />
                 </label>
@@ -1239,7 +1282,7 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
 
             {/* Confirm Budget Limit Update */}
             {result.kind === 'confirm_budget_update' && (
-              <form onSubmit={handleSaveBudgetUpdate} className="flex flex-col gap-3.5">
+              <form onSubmit={handleSaveBudgetUpdate} noValidate className="flex flex-col gap-3.5">
                 <div className="flex items-center gap-2 text-primary">
                   <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                   <span className="font-body text-label-lg">
@@ -1254,16 +1297,35 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
                 <label className="flex flex-col gap-1">
                   <span className={FIELD_LABEL_CLS}>New limit ({symbol})</span>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={12}
                     value={result.draft.newLimit}
-                    onChange={(e) =>
+                    onKeyDown={(e) => {
+                      if (
+                        !isAllowedNumericKey(e.key, result.draft.newLimit, {
+                          allowDecimal: true,
+                          ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                        })
+                      ) {
+                        e.preventDefault();
+                        setActionError('Budget limit accepts numbers only.');
+                      }
+                    }}
+                    onChange={(e) => {
+                      const filtered = filterNumericDraft(e.target.value, {
+                        allowDecimal: true,
+                        maxDecimals: 2,
+                        maxIntegerDigits: 9,
+                        label: 'Budget limit',
+                      });
+                      setActionError(filtered.error ?? null);
                       setResult({
                         kind: 'confirm_budget_update',
-                        draft: { ...result.draft, newLimit: e.target.value },
-                      })
-                    }
+                        draft: { ...result.draft, newLimit: filtered.value },
+                      });
+                    }}
                     className={`${INPUT_CLS} tabular-nums font-medium`}
                   />
                 </label>
@@ -1291,7 +1353,7 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
 
             {/* Confirm Recurring Monthly Bill */}
             {result.kind === 'confirm_bill' && (
-              <form onSubmit={handleSaveBill} className="flex flex-col gap-3.5">
+              <form onSubmit={handleSaveBill} noValidate className="flex flex-col gap-3.5">
                 <div className="flex items-center gap-2 text-primary">
                   <CalendarClock className="w-4 h-4" aria-hidden="true" />
                   <span className="font-body text-label-lg">Monthly recurring</span>
@@ -1317,32 +1379,69 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
                   <label className="flex flex-col gap-1">
                     <span className={FIELD_LABEL_CLS}>Amount ({symbol})</span>
                     <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      maxLength={12}
                       value={result.draft.amount}
-                      onChange={(e) =>
+                      onKeyDown={(e) => {
+                        if (
+                          !isAllowedNumericKey(e.key, result.draft.amount, {
+                            allowDecimal: true,
+                            ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                          })
+                        ) {
+                          e.preventDefault();
+                          setActionError('Amount accepts numbers only.');
+                        }
+                      }}
+                      onChange={(e) => {
+                        const filtered = filterNumericDraft(e.target.value, {
+                          allowDecimal: true,
+                          maxDecimals: 2,
+                          maxIntegerDigits: 9,
+                          label: 'Amount',
+                        });
+                        setActionError(filtered.error ?? null);
                         setResult({
                           kind: 'confirm_bill',
-                          draft: { ...result.draft, amount: e.target.value },
-                        })
-                      }
+                          draft: { ...result.draft, amount: filtered.value },
+                        });
+                      }}
                       className={`${INPUT_CLS} tabular-nums`}
                     />
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className={FIELD_LABEL_CLS}>Due day (1–31)</span>
                     <input
-                      type="number"
-                      min="1"
-                      max="31"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={2}
                       value={result.draft.dueDay}
-                      onChange={(e) =>
+                      onKeyDown={(e) => {
+                        if (
+                          !isAllowedNumericKey(e.key, result.draft.dueDay, {
+                            allowDecimal: false,
+                            ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                          })
+                        ) {
+                          e.preventDefault();
+                          setActionError('Due day accepts whole numbers only (1–31).');
+                        }
+                      }}
+                      onChange={(e) => {
+                        const filtered = filterNumericDraft(e.target.value, {
+                          allowDecimal: false,
+                          maxIntegerDigits: 2,
+                          label: 'Due day',
+                        });
+                        setActionError(filtered.error ?? null);
                         setResult({
                           kind: 'confirm_bill',
-                          draft: { ...result.draft, dueDay: e.target.value },
-                        })
-                      }
+                          draft: { ...result.draft, dueDay: filtered.value },
+                        });
+                      }}
                       className={`${INPUT_CLS} tabular-nums`}
                     />
                   </label>
@@ -1444,7 +1543,7 @@ export function OverviewVoiceHub({ onNavigate, hideMobileFab = false }: Overview
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container cursor-pointer"
                   >
-                    <span>Open Ask AI</span>
+                    <span>Open Chat</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>

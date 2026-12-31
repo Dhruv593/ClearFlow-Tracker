@@ -41,7 +41,8 @@ export const userRateBuckets = new Map<string, number[]>();
 export const ipAuthBuckets = new Map<string, number[]>();
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const MODEL_ID_PATTERN = /^[a-zA-Z0-9._-]{1,80}$/;
+const DEFAULT_GEMINI_LIVE_MODEL = 'gemini-3.5-transcribe-live';
+export const MODEL_ID_PATTERN = /^[a-zA-Z0-9._-]{1,80}$/;
 
 export function cleanEnv(value: unknown): string {
   if (typeof value !== 'string') return '';
@@ -54,6 +55,14 @@ export function getGeminiModel(): string {
     return configured;
   }
   return DEFAULT_GEMINI_MODEL;
+}
+
+export function getGeminiLiveModel(): string {
+  const configured = cleanEnv(process.env.GEMINI_LIVE_MODEL);
+  if (configured && MODEL_ID_PATTERN.test(configured)) {
+    return configured;
+  }
+  return DEFAULT_GEMINI_LIVE_MODEL;
 }
 
 export function getAiClient(apiKey: string): GoogleGenAI {
@@ -218,13 +227,23 @@ export async function verifyFirebaseIdToken(
       };
     }
 
-    const data = (await res.json()) as { users?: Array<{ localId?: unknown }> };
-    const uid = data.users?.[0]?.localId;
+    const data = (await res.json()) as {
+      users?: Array<{ localId?: unknown; emailVerified?: unknown }>;
+    };
+    const userRecord = data.users?.[0];
+    const uid = userRecord?.localId;
     if (typeof uid !== 'string' || !uid) {
       return {
         ok: false,
         status: 401,
         error: 'Unable to verify your account. Please sign in again.',
+      };
+    }
+    if (userRecord?.emailVerified !== true) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Please verify your email address before using AI features.',
       };
     }
 
@@ -251,7 +270,10 @@ function sanitizeHistory(raw: unknown): ChatHistoryTurn[] {
     const role = (item as { role?: unknown }).role;
     const text = (item as { text?: unknown }).text;
     if ((role === 'user' || role === 'assistant') && typeof text === 'string') {
-      const cleaned = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+      const cleaned = text
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .replace(/<\/?financial_data\s*>/gi, '')
+        .trim();
       if (cleaned) {
         if (turns.length === 0 && role !== 'user') continue;
         if (turns.length > 0 && turns[turns.length - 1].role === role) continue;
@@ -300,8 +322,10 @@ function safeSerializeContext(context: unknown): { ok: true; value: string } | {
     }
   }
 
-  // Escape literal delimiter tags so merchant names/notes cannot break out of <financial_data>
-  const escaped = serialized.replace(/<\/?financial_data\s*>/gi, '');
+  // Strip ASCII control characters and delimiter tags so merchant names/notes cannot break out of <financial_data>
+  const escaped = serialized
+    .replace(/\\u00(?:0[0-8bcef]|1[0-9a-f])|\\u007f/gi, '')
+    .replace(/<\/?financial_data\s*>/gi, '');
   return { ok: true, value: escaped };
 }
 
@@ -551,6 +575,8 @@ export interface StreamResponseLike {
   write(chunk: string): void;
   end(): void;
   flushHeaders?: () => void;
+  destroyed?: boolean;
+  on?: (event: string, listener: () => void) => unknown;
 }
 
 export async function handleFinanceChatStream(
@@ -563,6 +589,7 @@ export async function handleFinanceChatStream(
 ): Promise<void> {
   const prepared = await prepareChatRequest(params);
   if (!prepared.ok) {
+    res.setHeader('Cache-Control', 'no-store');
     res.status(prepared.result.status).json(prepared.result.body);
     return;
   }
@@ -570,6 +597,10 @@ export async function handleFinanceChatStream(
   const { ai, conversationInput } = prepared.data;
   const model = getGeminiModel();
   let wroteHeaders = false;
+  let clientClosed = Boolean(res.destroyed);
+  res.on?.('close', () => {
+    clientClosed = true;
+  });
 
   try {
     const stream = await ai.interactions.create({
@@ -581,6 +612,8 @@ export async function handleFinanceChatStream(
       store: false,
     });
 
+    if (clientClosed || res.destroyed) return;
+
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -590,11 +623,14 @@ export async function handleFinanceChatStream(
 
     let totalLen = 0;
     for await (const event of stream) {
+      if (clientClosed || res.destroyed) break;
       if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
         totalLen += event.delta.text.length;
         res.write(`${JSON.stringify({ type: 'delta', text: event.delta.text })}\n`);
       }
     }
+
+    if (clientClosed || res.destroyed) return;
 
     if (totalLen === 0) {
       res.write(
@@ -608,6 +644,7 @@ export async function handleFinanceChatStream(
     }
     res.end();
   } catch (err) {
+    if (clientClosed || res.destroyed) return;
     const mapped = mapGeminiError(err);
     const errorMsg =
       typeof mapped.body.error === 'string'

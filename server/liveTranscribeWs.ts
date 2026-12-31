@@ -5,13 +5,13 @@ import {
   checkRateLimit,
   cleanEnv,
   getClientIpHash,
+  getGeminiLiveModel,
   ipAuthBuckets,
   IP_AUTH_MAX_PER_MIN,
   IP_AUTH_WINDOW_MS,
   verifyFirebaseIdToken,
 } from './financeChatHandler.js';
 
-const LIVE_TRANSCRIBE_MODEL = 'gemini-3.5-transcribe-live';
 const ALLOWED_LANGUAGES = new Set(['auto', 'gu-IN', 'hi-IN', 'en-IN', 'en-US']);
 const AUTH_TIMEOUT_MS = 6_000;
 const MAX_SESSION_MS = 60_000;
@@ -49,7 +49,7 @@ function sendJson(ws: WebSocket, payload: Record<string, unknown>): void {
 
 function isSameOriginUpgrade(req: IncomingMessage): boolean {
   const originHeader = req.headers.origin;
-  if (!originHeader) return true;
+  if (!originHeader || typeof originHeader !== 'string') return false;
   const hostHeader = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
   if (!hostHeader) return false;
   try {
@@ -197,9 +197,10 @@ export function attachLiveTranscribeWebSocket(server: HttpServer): WebSocketServ
           const languageCodes = safeLang === 'auto' ? [] : [safeLang];
 
           try {
+            const liveModel = getGeminiLiveModel();
             const liveAi = getLiveAiClient(apiKey);
             const session = await liveAi.live.connect({
-              model: LIVE_TRANSCRIBE_MODEL,
+              model: liveModel,
               config: {
                 responseModalities: [Modality.TEXT],
                 inputAudioTranscription: {
@@ -262,7 +263,7 @@ export function attachLiveTranscribeWebSocket(server: HttpServer): WebSocketServ
               }
             }, MAX_SESSION_MS);
 
-            sendJson(clientWs, { type: 'ready', model: LIVE_TRANSCRIBE_MODEL });
+            sendJson(clientWs, { type: 'ready', model: liveModel });
           } catch {
             sendJson(clientWs, {
               type: 'error',

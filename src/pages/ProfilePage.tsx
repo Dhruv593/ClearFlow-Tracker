@@ -23,9 +23,11 @@ import { useNotchAlert } from '../context/NotificationContext';
 import { ThemeMode, useTheme } from '../context/ThemeContext';
 import {
   ALLOWED_CURRENCIES,
-  assertValidAmount,
   CURRENCY_META,
-  sanitizeSafeText,
+  filterNumericDraft,
+  isAllowedNumericKey,
+  parseStrictAmount,
+  validateDisplayName,
   VALIDATION_LIMITS,
 } from '../domain/validation';
 import { CurrencyCode, DateFormatOption, RoutePath, TransactionType } from '../types/finance';
@@ -110,11 +112,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     let parsedGoal: number | null = null;
 
     try {
-      cleanName = sanitizeSafeText(displayName, 'Full name', {
-        required: true,
-        minLen: VALIDATION_LIMITS.DISPLAY_NAME_MIN,
-        maxLen: VALIDATION_LIMITS.DISPLAY_NAME_MAX,
-      });
+      cleanName = validateDisplayName(displayName);
     } catch (err) {
       errors.displayName = err instanceof Error ? err.message : 'Enter a valid full name.';
     }
@@ -122,7 +120,10 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
     const trimmedGoal = monthlyIncomeGoal.trim();
     if (trimmedGoal) {
       try {
-        parsedGoal = assertValidAmount(Number(trimmedGoal), true, 'Monthly income goal');
+        parsedGoal = parseStrictAmount(trimmedGoal, {
+          allowZero: true,
+          label: 'Monthly income goal',
+        });
       } catch (err) {
         errors.monthlyIncomeGoal =
           err instanceof Error ? err.message : 'Enter a valid income target.';
@@ -209,10 +210,19 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
         onNavigate('home');
       }
     } catch (err) {
-      const raw = err instanceof Error ? err.message : 'Operation failed.';
-      const msg = raw.includes('popup-closed-by-user')
-        ? 'Verification was cancelled. No data was deleted.'
-        : raw;
+      const raw = err instanceof Error ? err.message : '';
+      let msg = 'The operation could not be completed. Please try again.';
+      if (raw.includes('popup-closed-by-user')) {
+        msg = 'Verification was cancelled. No data was deleted.';
+      } else if (raw.includes('popup-blocked')) {
+        msg = 'Popup was blocked by your browser. Please allow popups and try again.';
+      } else if (raw.includes('requires-recent-login')) {
+        msg = 'Please sign in again to verify your identity before deleting your account.';
+      } else if (raw.includes('network-request-failed')) {
+        msg = 'Network error. Check your connection and try again.';
+      } else if (raw && !raw.includes('auth/') && !raw.includes('Firebase:')) {
+        msg = raw;
+      }
       showAlert({
         tone: 'error',
         title: confirmMode === 'data' ? 'Could not delete data' : 'Could not delete account',
@@ -271,7 +281,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
           aria-label="Account summary"
           className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-4"
         >
-          <div className="flex items-center gap-gutter-md">
+          <div className="flex items-center gap-3.5">
             {user?.photoURL ? (
               <img
                 src={user.photoURL}
@@ -301,7 +311,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
             </div>
           </div>
 
-          <div className="border-t border-outline-variant pt-gutter-md flex flex-col gap-2.5">
+          <div className="border-t border-outline-variant pt-3.5 flex flex-col gap-2.5">
             <div className="flex items-center gap-2.5 text-on-surface-variant font-body text-body-sm">
               <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{user?.email}</span>
@@ -316,7 +326,7 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
             </div>
           </div>
 
-          <div className="border-t border-outline-variant pt-gutter-md flex flex-col gap-2">
+          <div className="border-t border-outline-variant pt-3.5 flex flex-col gap-2">
             <button
               type="button"
               onClick={() => onNavigate('statement')}
@@ -506,14 +516,37 @@ export function ProfilePage({ onNavigate }: ProfilePageProps) {
                     {symbol}
                   </span>
                   <input
-                    type="number"
-                    step="100"
-                    min="0"
-                    max={VALIDATION_LIMITS.MAX_INCOME_GOAL}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={12}
                     value={monthlyIncomeGoal}
+                    onKeyDown={(e) => {
+                      if (
+                        !isAllowedNumericKey(e.key, monthlyIncomeGoal, {
+                          allowDecimal: true,
+                          ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                        })
+                      ) {
+                        e.preventDefault();
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          monthlyIncomeGoal: 'Monthly income goal accepts numbers only.',
+                        }));
+                      }
+                    }}
                     onChange={(e) => {
-                      setMonthlyIncomeGoal(e.target.value);
-                      setFieldErrors((prev) => ({ ...prev, monthlyIncomeGoal: undefined }));
+                      const filtered = filterNumericDraft(e.target.value, {
+                        allowDecimal: true,
+                        maxDecimals: 2,
+                        maxIntegerDigits: 9,
+                        label: 'Monthly income goal',
+                      });
+                      setMonthlyIncomeGoal(filtered.value);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        monthlyIncomeGoal: filtered.error,
+                      }));
                     }}
                     placeholder="Optional target"
                     disabled={saving}

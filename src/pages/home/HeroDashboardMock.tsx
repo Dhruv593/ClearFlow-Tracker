@@ -130,7 +130,11 @@ export function HeroDashboardMock() {
       </div>
 
       {/* Chart — compact height on mobile */}
-      <div className="relative px-2 sm:px-5 pt-2.5 sm:pt-3 pb-1.5 border-b border-outline-variant/70">
+      <div className="relative px-2 sm:px-5 pt-2.5 sm:pt-3 pb-1.5 border-b border-outline-variant/70 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/55 to-transparent motion-scan-x"
+        />
         {hovered && (
           <div className="hidden sm:flex items-center gap-3 px-2.5 py-1 rounded-sm bg-surface-container-low border border-outline-variant/80 font-body text-[11px] text-on-surface tabular-nums mb-1 w-fit">
             <span className="font-medium">{hovered.day}</span>
@@ -180,6 +184,7 @@ export function HeroDashboardMock() {
             stroke="var(--color-primary)"
             strokeWidth="2.2"
             strokeLinejoin="round"
+            className="motion-line-draw"
           />
 
           {linePoints.map(({ x, pt }, idx) => {
@@ -207,6 +212,8 @@ export function HeroDashboardMock() {
                   rx="3"
                   fill={isActive ? 'var(--color-primary)' : 'var(--color-success)'}
                   fillOpacity={isActive ? '0.95' : '0.84'}
+                  className="motion-bar"
+                  style={{ animationDelay: `${180 + idx * 32}ms` }}
                 />
                 {isActive && (
                   <circle

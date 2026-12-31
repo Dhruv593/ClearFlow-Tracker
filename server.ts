@@ -24,6 +24,28 @@ async function startServer() {
 
   app.use(express.json({ limit: '128kb' }));
 
+  app.use((err: Error & { status?: number; type?: string }, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) {
+      const status = err.type === 'entity.too.large' ? 413 : 400;
+      const message =
+        err.type === 'entity.too.large'
+          ? 'Request payload is too large.'
+          : 'Invalid JSON request payload.';
+      res.status(status).json({ error: message });
+      return;
+    }
+    if (req.path.startsWith('/api/')) {
+      res.status(500).json({ error: 'Unexpected server error.' });
+      return;
+    }
+    next(err);
+  });
+
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
@@ -133,6 +155,15 @@ async function startServer() {
       });
     }
   }
+
+  // Final safety handler so unexpected errors on /api never leak HTML stack traces
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path.startsWith('/api/') && !res.headersSent) {
+      res.status(500).json({ error: 'Unexpected server error.' });
+      return;
+    }
+    next(err);
+  });
 
   const server = http.createServer(app);
   attachLiveTranscribeWebSocket(server);

@@ -15,9 +15,10 @@ import { AppShell } from '../components/AppShell';
 import { AddCategoryModal } from '../components/BudgetModals';
 import { BudgetProgressRow } from '../components/BudgetProgressRow';
 import { DailySpendingChart } from '../components/DailySpendingChart';
+import { DashboardChartsGrid, DashboardKpiStrip } from '../components/DashboardCharts';
 import { MonthPicker } from '../components/MonthPicker';
 import { MonthlySavingCard } from '../components/MonthlySavingCard';
-import { getBillDueStatus } from '../components/RecurringBillsSection';
+import { getBillDueStatus, isBillLoggedForMonth } from '../components/RecurringBillsSection';
 import { TransactionTable } from '../components/TransactionTable';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
@@ -27,7 +28,6 @@ import {
   getDailySpendingSeries,
   getMonthDailySpendingSeries,
   getMonthMeta,
-  getSafeToSpendToday,
 } from '../utils/format';
 import { buildMonthlyStatement } from '../utils/statement';
 
@@ -84,10 +84,6 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
     [transactions]
   );
 
-  const totalCategoryLimits = useMemo(
-    () => categories.reduce((acc, c) => acc + c.limit, 0),
-    [categories]
-  );
 
   const dailySeries = useMemo(
     () => getDailySpendingSeries(transactions, selectedMonth, dateFormat),
@@ -110,13 +106,9 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
     return map;
   }, [categories]);
 
-  const safeToSpend = useMemo(
-    () => getSafeToSpendToday(categories, transactions, selectedMonth),
-    [categories, transactions, selectedMonth]
-  );
 
   const pendingBills = useMemo(
-    () => recurringBills.filter((b) => b.lastLoggedMonth !== selectedMonth),
+    () => recurringBills.filter((b) => !isBillLoggedForMonth(b, selectedMonth)),
     [recurringBills, selectedMonth]
   );
 
@@ -144,7 +136,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
         currency,
       });
       const { downloadStatementPdf } = await import('../utils/statementPdf');
-      const filename = downloadStatementPdf(statement, 'newest', dateFormat);
+      const filename = await downloadStatementPdf(statement, 'newest', dateFormat);
       showAlert({
         tone: 'success',
         title: 'PDF downloaded',
@@ -354,11 +346,27 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
             loading={loadingTransactions}
           />
 
+          {/* 4-Card KPI Strip (Savings rate, Avg daily spend, Transactions, Bills & EMIs) */}
+          {!loadingTransactions && (
+            <DashboardKpiStrip
+              totalIncome={totalIncome}
+              totalExpenses={totalExpenses}
+              transactions={transactions}
+              recurringBills={recurringBills}
+              selectedMonth={selectedMonth}
+              currency={currency}
+              onOpenBills={() => {
+                setBudgetsTab('bills');
+                onNavigate('budgets');
+              }}
+            />
+          )}
+
           {/* Pending Recurring Bills Strip */}
           {pendingBills.length > 0 && (
             <section
               aria-label="Pending recurring bills"
-              className="bg-surface-container-lowest border border-outline-variant rounded-md px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+              className="bg-surface-container-lowest border border-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-95 text-primary shrink-0">
@@ -367,8 +375,12 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
                 <div className="flex flex-col min-w-0">
                   <span className="font-body text-label-lg text-on-surface truncate">
                     {pendingBills.length}{' '}
-                    {pendingBills.length === 1 ? 'recurring bill' : 'recurring bills'} pending for{' '}
-                    {monthMeta.shortLabel}
+                    {pendingBills.length === 1
+                      ? pendingBills[0].isEmi
+                        ? 'EMI due'
+                        : 'recurring bill pending'
+                      : 'bills & EMIs pending'}{' '}
+                    for {monthMeta.shortLabel}
                   </span>
                   <span className="font-body text-[12px] text-on-surface-variant truncate">
                     {(() => {
@@ -433,11 +445,20 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
             />
           </section>
 
+          {/* Category Donut + Top Merchants & Payment Methods Charts */}
+          {!loadingTransactions && (
+            <DashboardChartsGrid
+              transactions={transactions}
+              currency={currency}
+              onSelectCategory={handleOpenCategory}
+            />
+          )}
+
           {/* Main Workspace Grid */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             {/* Category Limits Preview */}
-            <div className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-gutter-sm lg:gap-gutter-md">
-              <div className="flex items-center justify-between gap-gutter-sm">
+            <div className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="font-body text-title-md lg:text-title-lg text-on-surface">
                   Category limits
                 </h2>
@@ -494,35 +515,14 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
                         onClick={() => handleOpenCategory(cat.id)}
                       />
                     ))}
-                    {safeToSpend && (
-                      <div className="pt-gutter-sm border-t border-outline-variant flex items-start justify-between gap-2">
-                        <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-body text-label-sm text-on-surface-variant">
-                            Safe to spend today
-                          </span>
-                          <span className="font-body text-[11px] text-outline tabular-nums">
-                            vs {formatCurrency(totalCategoryLimits, false, currency)} category limits
-                          </span>
-                        </div>
-                        <span
-                          className={`font-mono text-mono-sm tabular-nums shrink-0 ${
-                            safeToSpend.isOverBudget ? 'text-error' : 'text-success'
-                          }`}
-                        >
-                          {safeToSpend.isOverBudget
-                            ? 'Over budget'
-                            : formatCurrency(safeToSpend.perDay, false, currency)}
-                        </span>
-                      </div>
-                    )}
                   </>
                 )}
               </article>
             </div>
 
             {/* Recent Transactions (Strictly Last 5 Entries) */}
-            <div className="order-2 lg:order-1 lg:col-span-8 flex flex-col gap-gutter-sm lg:gap-gutter-md">
-              <div className="flex items-center justify-between gap-gutter-sm">
+            <div className="order-2 lg:order-1 lg:col-span-8 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="font-body text-title-md lg:text-title-lg text-on-surface">
                   Recent transactions
                 </h2>
@@ -574,7 +574,7 @@ export function SpendingOverviewPage({ onNavigate }: SpendingOverviewPageProps) 
           {/* Monthly Statement Quick Card */}
           <section
             aria-label="Monthly statement"
-            className="bg-surface-container-lowest border border-outline-variant rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            className="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary-95 text-primary shrink-0">

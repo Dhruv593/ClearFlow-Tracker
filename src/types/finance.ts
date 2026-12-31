@@ -114,6 +114,9 @@ export interface RecurringBill {
   dueDay: number; // 1..31
   paymentMethod?: PaymentMethod;
   lastLoggedMonth?: MonthKey;
+  isEmi?: boolean;
+  totalInstallments?: number; // 1..600 optional tenure
+  paidInstallments?: number; // 0..totalInstallments
 }
 
 export interface NewRecurringBillInput {
@@ -124,6 +127,10 @@ export interface NewRecurringBillInput {
   amount: number;
   dueDay: number; // 1..31
   paymentMethod?: PaymentMethod;
+  lastLoggedMonth?: MonthKey | null;
+  isEmi?: boolean;
+  totalInstallments?: number;
+  paidInstallments?: number;
 }
 
 export interface BudgetCategory {

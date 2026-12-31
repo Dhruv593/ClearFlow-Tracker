@@ -76,12 +76,20 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
   }, [statement.transactions, ledgerFilter, sortOrder]);
 
   const handleExportCsv = () => {
-    const filename = downloadStatementCsv(statement);
-    showAlert({
-      tone: 'success',
-      title: 'Statement exported',
-      description: `Downloaded ${filename}`,
-    });
+    try {
+      const filename = downloadStatementCsv(statement);
+      showAlert({
+        tone: 'success',
+        title: 'Statement exported',
+        description: `Downloaded ${filename}`,
+      });
+    } catch {
+      showAlert({
+        tone: 'error',
+        title: 'Export failed',
+        description: 'Could not generate the CSV file. Please try again.',
+      });
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -89,7 +97,7 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
     setDownloadingPdf(true);
     try {
       const { downloadStatementPdf } = await import('../utils/statementPdf');
-      const filename = downloadStatementPdf(statement, sortOrder, dateFormat);
+      const filename = await downloadStatementPdf(statement, sortOrder, dateFormat);
       showAlert({
         tone: 'success',
         title: 'PDF downloaded',
@@ -130,7 +138,7 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {/* Month Switcher */}
           <MonthPicker
             value={selectedMonth}
@@ -142,7 +150,7 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
             type="button"
             disabled={loading}
             onClick={handleExportCsv}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg hover:bg-primary-95 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-sm hover:bg-primary-95 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Export CSV</span>
@@ -152,7 +160,7 @@ export function StatementPage({ onNavigate }: StatementPageProps) {
             type="button"
             disabled={loading || downloadingPdf}
             onClick={handleDownloadPdf}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
           >
             {downloadingPdf ? (
               <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />

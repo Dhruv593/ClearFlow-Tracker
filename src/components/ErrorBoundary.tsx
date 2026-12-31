@@ -16,24 +16,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     message: '',
   };
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let displayMessage = error.message || 'An unexpected error occurred.';
-    try {
-      const parsed = JSON.parse(displayMessage) as { error?: string };
-      if (parsed && typeof parsed.error === 'string') {
-        displayMessage = parsed.error;
-      }
-    } catch {
-      // Plain error message
-    }
+  static getDerivedStateFromError(): ErrorBoundaryState {
     return {
       hasError: true,
-      message: displayMessage,
+      message:
+        'An unexpected error occurred while displaying this page. Reload the app to continue safely.',
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Clearflow ErrorBoundary caught error:', error, info);
+    if (import.meta.env.DEV) {
+      console.error('Clearflow ErrorBoundary caught error:', error, info);
+    }
   }
 
   private handleReload = () => {

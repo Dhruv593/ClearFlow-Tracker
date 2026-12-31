@@ -3,12 +3,12 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  MessageSquareText,
   Moon,
   PieChart,
   Plus,
   ReceiptText,
   Search,
-  Sparkles,
   Sun,
   TrendingUp,
   User,
@@ -108,13 +108,18 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
     { route: 'transactions', label: 'Transactions', icon: ReceiptText },
     { route: 'budgets', label: 'Budgets & bills', icon: PieChart },
     { route: 'statement', label: 'Statement', icon: FileText },
-    { route: 'assistant', label: 'Ask AI', icon: Sparkles },
+    { route: 'assistant', label: 'Chat', icon: MessageSquareText },
   ];
 
   const showMobileMonthSwitcher = MONTH_SWITCHER_ROUTES.has(activeRoute);
+  const isChatRoute = activeRoute === 'assistant';
 
   return (
-    <div className="min-h-screen overflow-x-clip flex flex-col lg:flex-row bg-surface text-on-surface">
+    <div
+      className={`overflow-x-clip flex flex-col lg:flex-row bg-surface text-on-surface ${
+        isChatRoute ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       {/* Desktop Persistent Left Navigation Rail */}
       <aside className="print-hide hidden lg:flex w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-screen sticky top-0 h-screen flex-col justify-between p-gutter-lg">
         <div className="flex flex-col gap-gutter-lg">
@@ -235,7 +240,11 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
       </aside>
 
       {/* Mobile Top App Bar */}
-      <header className="print-hide lg:hidden sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-3 sm:px-gutter-md py-2.5 flex items-center justify-between gap-2 w-full min-w-0">
+      <header
+        className={`print-hide lg:hidden z-30 bg-surface-container-lowest border-b border-outline-variant px-3 sm:px-gutter-md py-2 flex items-center justify-between gap-2 w-full min-w-0 shrink-0 ${
+          isChatRoute ? '' : 'sticky top-0'
+        }`}
+      >
         <BrandMark onClick={() => handleNavigate('overview')} compact />
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
@@ -290,16 +299,32 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-gutter-md pb-24 lg:pb-page-margin lg:p-page-margin">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-gutter-lg lg:gap-gutter-xl">
-          {children}
-        </div>
+      <main
+        className={`flex-1 min-w-0 ${
+          isChatRoute
+            ? 'min-h-0 flex flex-col overflow-hidden p-0'
+            : activeRoute === 'profile'
+            ? 'p-4 lg:p-7 pb-24 lg:pb-7'
+            : activeRoute === 'transactions'
+            ? 'p-4 lg:p-7 pb-24 lg:pb-24'
+            : 'p-4 lg:p-7 pb-36 lg:pb-24'
+        }`}
+      >
+        {isChatRoute ? (
+          children
+        ) : (
+          <div className="max-w-[1200px] mx-auto flex flex-col gap-4 lg:gap-5">
+            {children}
+          </div>
+        )}
       </main>
 
       {/* Mobile Bottom Navigation (5-slot pattern) */}
       <nav
         aria-label="Mobile navigation"
-        className="print-hide lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1 items-center"
+        className={`print-hide lg:hidden z-30 bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1 items-center ${
+          isChatRoute ? 'shrink-0' : 'fixed bottom-0 inset-x-0'
+        }`}
         style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}
       >
         <button
@@ -365,8 +390,8 @@ export function AppShell({ activeRoute, onNavigate, children }: AppShellProps) {
               : 'text-on-surface-variant hover:text-primary'
           }`}
         >
-          <Sparkles className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
-          <span className="font-body text-[11px] font-medium">Ask AI</span>
+          <MessageSquareText className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
+          <span className="font-body text-[11px] font-medium">Chat</span>
         </button>
       </nav>
 

@@ -136,7 +136,7 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
           className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary text-on-primary font-body text-label-lg transition-colors duration-150 hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>{budgetsTab === 'bills' ? 'Add bill' : 'Add category'}</span>
+          <span>{budgetsTab === 'bills' ? 'Add bill / EMI' : 'Add category'}</span>
         </button>
       </header>
 
@@ -151,7 +151,7 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
           className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{budgetsTab === 'bills' ? 'Add bill' : 'Add category'}</span>
+          <span>{budgetsTab === 'bills' ? 'Add EMI / bill' : 'Add category'}</span>
         </button>
       </div>
 
@@ -185,7 +185,7 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
               : 'text-on-surface-variant hover:text-on-surface border border-transparent'
           }`}
         >
-          Recurring bills ({recurringBills.length})
+          Bills &amp; EMIs ({recurringBills.length})
         </button>
       </div>
 
@@ -475,6 +475,7 @@ export function CategoryBudgetsPage({ onNavigate }: CategoryBudgetsPageProps) {
           }}
           onDelete={deleteRecurringBill}
           onLogForMonth={logRecurringBill}
+          onAddCategory={addCategory}
         />
       )}
 

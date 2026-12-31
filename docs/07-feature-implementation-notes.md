@@ -70,7 +70,7 @@ This document provides an engineering deep-dive for **every major feature** in C
 
 ---
 
-## 7.6 Ask AI Assistant (Streaming RAG)
+## 7.6 Chat Assistant (Streaming RAG)
 - **Files:** `src/pages/AssistantPage.tsx`, `src/utils/financeRag.ts`, `server/financeChatHandler.ts`, `api/finance-chat.ts`
 - **Technologies:** `@google/genai` (`ai.interactions.create`), `process.env.GEMINI_MODEL` (default `gemini-3.5-flash-lite`, `thinking_level: 'minimal'`, `store: false`), NDJSON streaming over `fetch`.
 - **Step-by-step flow:**
@@ -85,8 +85,8 @@ This document provides an engineering deep-dive for **every major feature** in C
 - **Files:** `src/components/OverviewVoiceHub.tsx`, `src/hooks/useLiveVoice.ts`, `server/liveTranscribeWs.ts`, `server/parseVoiceEntryHandler.ts`, `api/parse-voice-entry.ts`, `src/pages/SpendingOverviewPage.tsx`
 - **Technologies:**
   - `ws` (`^8.23.4`) WebSocket server on Node.js (`server.ts`)
-  - Gemini Live API (`gemini-3.5-transcribe-live`, `apiVersion: 'v1beta'`) for real-time speech transcription
-  - Gemini Interactions API (`gemini-3.5-flash-lite`, strict JSON `response_format` schema) for 6-intent routing
+  - Gemini Live API (`process.env.GEMINI_LIVE_MODEL`, default `gemini-3.5-transcribe-live`, `apiVersion: 'v1beta'`) for real-time speech transcription
+  - Gemini Interactions API (`process.env.GEMINI_MODEL`, default `gemini-3.5-flash-lite`, strict JSON `response_format` schema) for 6-intent routing
   - Web Audio API (`AudioContext`, `ScriptProcessorNode`, linear PCM resampler, RMS level metering)
   - Browser `SpeechRecognition` / `webkitSpeechRecognition` automatic fallback
 - **How live audio streaming works (no file uploads):**

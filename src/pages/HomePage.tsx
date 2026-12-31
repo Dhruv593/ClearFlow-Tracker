@@ -5,10 +5,11 @@ import {
   Check,
   FileSpreadsheet,
   Menu,
+  MessageSquareText,
   Mic,
   Minus,
+  RefreshCw,
   Send,
-  Sparkles,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import { useFinance } from '../context/FinanceContext';
 import { RoutePath } from '../types/finance';
 import { formatCurrency } from '../utils/format';
 import { HeroDashboardMock } from './home/HeroDashboardMock';
+import { MotionReveal } from './home/MotionReveal';
 import {
   AI_PROMPTS_PREVIEW,
   COMPARE_ROWS,
@@ -205,31 +207,62 @@ export function HomePage({ onNavigate }: HomePageProps) {
             />
             <div className="absolute inset-0 bg-gradient-to-b from-surface/92 via-surface/52 via-[36%] to-surface/5 dark:from-surface/92 dark:via-surface/60 dark:to-surface/35" />
             <div className="absolute inset-x-0 bottom-0 h-28 sm:h-36 bg-gradient-to-t from-surface via-surface/65 to-transparent" />
+
+            {/* Subtle architectural flow arcs */}
+            <svg
+              viewBox="0 0 1440 760"
+              className="hidden sm:block absolute inset-x-0 top-6 w-full max-w-[1440px] mx-auto opacity-60 dark:opacity-40"
+              fill="none"
+            >
+              <circle
+                cx="720"
+                cy="340"
+                r="290"
+                stroke="var(--color-primary)"
+                strokeOpacity="0.16"
+                strokeWidth="1"
+                strokeDasharray="6 10"
+                className="motion-spin-slow"
+              />
+              <circle
+                cx="720"
+                cy="340"
+                r="380"
+                stroke="var(--color-success)"
+                strokeOpacity="0.12"
+                strokeWidth="1"
+                strokeDasharray="4 14"
+                className="motion-spin-reverse"
+              />
+              <path
+                d="M -40 420 C 260 280, 480 480, 720 330 C 960 180, 1180 390, 1480 250"
+                stroke="var(--color-primary)"
+                strokeOpacity="0.22"
+                strokeWidth="1.25"
+                className="motion-dash-live"
+              />
+            </svg>
           </div>
 
           <div className="relative z-10 max-w-[1200px] mx-auto flex flex-col items-center text-center">
-            <button
-              type="button"
-              onClick={() => scrollToSection('ask-ai')}
-              className="group inline-flex items-center gap-1.5 font-body text-[12px] sm:text-[13px] font-medium text-primary mb-5 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="group-hover:underline">Ask AI &amp; voice entry in EN · HI · GU</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </button>
-
             <h1
-              className="font-headline font-semibold text-on-surface tracking-[-0.04em] text-balance max-w-[780px]"
-              style={{ fontSize: 'clamp(2.35rem, 5.6vw, 4.5rem)', lineHeight: 1.03 }}
+              className="motion-hero-in font-headline font-semibold text-on-surface tracking-[-0.04em] text-balance max-w-[780px]"
+              style={{ fontSize: 'clamp(2.35rem, 5.6vw, 4.5rem)', lineHeight: 1.03, animationDelay: '70ms' }}
             >
-              See where every rupee goes.
+              See where every rupee goes
             </h1>
 
-            <p className="mt-4 sm:mt-5 font-body text-[15px] sm:text-[18px] text-on-surface-variant max-w-[540px] leading-relaxed">
-              Monthly saving reserves, category budgets, and voice logging. Private and offline ready.
+            <p
+              className="motion-hero-in mt-4 sm:mt-5 font-body text-[15px] sm:text-[18px] text-on-surface-variant max-w-[540px] leading-relaxed"
+              style={{ animationDelay: '140ms' }}
+            >
+              Monthly saving reserves, category budgets, and auto-resetting EMIs — private and offline ready
             </p>
 
-            <div className="mt-7 flex items-center justify-center gap-3">
+            <div
+              className="motion-hero-in mt-7 flex items-center justify-center gap-3"
+              style={{ animationDelay: '210ms' }}
+            >
               <button
                 type="button"
                 onClick={primaryCtaAction}
@@ -247,7 +280,34 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </button>
             </div>
 
-            <div className="w-full mt-10 sm:mt-16">
+            <div className="relative w-full mt-10 sm:mt-16 motion-hero-in" style={{ animationDelay: '280ms' }}>
+              {/* Delicate floating glass callouts on wide desktop */}
+              <div
+                aria-hidden="true"
+                className={`hidden xl:flex flex-col items-start gap-0.5 px-3.5 py-2.5 rounded-md absolute -left-8 top-14 z-20 motion-float ${GLASS_OVER_SCENE}`}
+              >
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-success">
+                  Reserve locked
+                </span>
+                <span className="font-headline text-[15px] font-semibold text-on-surface tabular-nums">
+                  ₹30,000 / mo
+                </span>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className={`hidden xl:flex flex-col items-start gap-0.5 px-3.5 py-2.5 rounded-md absolute -right-8 bottom-20 z-20 motion-float ${GLASS_OVER_SCENE}`}
+                style={{ animationDelay: '1.8s' }}
+              >
+                <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.06em] text-primary">
+                  <RefreshCw className="w-2.5 h-2.5 motion-spin-slow" />
+                  EMI resets monthly
+                </span>
+                <span className="font-headline text-[14px] font-semibold text-on-surface tabular-nums">
+                  15th · 6/24 paid
+                </span>
+              </div>
+
               <HeroDashboardMock />
             </div>
           </div>
@@ -257,9 +317,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <section id="savings" className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-24 overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-[8%] -translate-y-1/2 w-[380px] h-[280px] rounded-full bg-emerald-400/14 dark:bg-emerald-500/12 blur-[90px]"
+            className="pointer-events-none absolute top-1/2 right-[8%] -translate-y-1/2 w-[380px] h-[280px] rounded-full bg-emerald-400/14 dark:bg-emerald-500/12 blur-[90px] motion-ring-breathe"
           />
-          <div className="relative z-10 max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+          <MotionReveal className="relative z-10 max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3.5">
               <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-success">
                 Savings
@@ -268,14 +328,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-balance"
                 style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
               >
-                Save first. Spend what is left.
+                Save first, spend what is left
               </h2>
               <p className="font-body text-[15px] text-on-surface-variant leading-relaxed">
-                Lock aside an initial monthly reserve from your income. Every unspent rupee rolls directly into total saved.
+                Lock aside an initial monthly reserve from your income and every unspent rupee rolls directly into total saved
               </p>
             </div>
 
-            <div className={`lg:col-span-7 rounded-lg p-5 sm:p-7 flex flex-col gap-5 ${GLASS_ON_CANVAS}`}>
+            <div className={`relative overflow-hidden lg:col-span-7 rounded-lg p-5 sm:p-7 flex flex-col gap-5 ${GLASS_ON_CANVAS}`}>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-success/45 to-transparent motion-scan-x"
+              />
               <div className="flex items-center justify-between gap-2">
                 <div className={`inline-flex items-center gap-0.5 p-0.5 rounded ${GLASS_INNER_TILE}`}>
                   {(['overview', 'budget'] as const).map((tab) => (
@@ -325,16 +389,47 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
               <div className="flex flex-col gap-2">
                 <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-surface-container/80">
-                  <div className="h-full bg-success" style={{ width: '30%' }} />
-                  <div className="h-full bg-primary" style={{ width: '25%' }} />
-                  <div className="h-full bg-success/35" style={{ width: '45%' }} />
+                  <div className="h-full bg-success transition-all duration-500" style={{ width: '30%' }} />
+                  <div className="h-full bg-primary transition-all duration-500" style={{ width: '25%' }} />
+                  <div className="h-full bg-success/35 transition-all duration-500" style={{ width: '45%' }} />
                 </div>
+
+                {/* Animated money-flow connectors */}
+                <svg
+                  viewBox="0 0 600 32"
+                  className="w-full h-6 opacity-75"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M 90 2 C 90 22, 180 14, 180 28"
+                    stroke="var(--color-success)"
+                    strokeOpacity="0.65"
+                    strokeWidth="1.4"
+                    className="motion-dash-live"
+                  />
+                  <path
+                    d="M 255 2 C 255 20, 315 16, 315 28"
+                    stroke="var(--color-primary)"
+                    strokeOpacity="0.65"
+                    strokeWidth="1.4"
+                    className="motion-dash-live"
+                  />
+                  <path
+                    d="M 465 2 C 465 22, 390 14, 390 28"
+                    stroke="var(--color-success)"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.4"
+                    className="motion-dash-live"
+                  />
+                </svg>
+
                 <span className="font-body text-[12px] text-on-surface-variant tabular-nums">
                   30% reserved · 25% spent · 45% unspent budget
                 </span>
               </div>
             </div>
-          </div>
+          </MotionReveal>
         </section>
 
         {/* 3. VOICE ENTRY — Scenic Band + True Glassmorphism */}
@@ -351,7 +446,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               className="absolute inset-0 bg-gradient-to-r from-white/55 via-white/25 to-white/10 dark:from-slate-950/65 dark:via-slate-950/40 dark:to-slate-950/35 pointer-events-none"
             />
 
-            <div className="relative z-10 max-w-[1040px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <MotionReveal className="relative z-10 max-w-[1040px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className={`order-2 lg:order-1 lg:col-span-7 rounded-lg p-5 sm:p-7 flex flex-col gap-4 ${GLASS_OVER_SCENE}`}>
                 <div className={`inline-flex self-start items-center gap-0.5 p-0.5 rounded ${GLASS_INNER_TILE}`}>
                   {VOICE_DEMO_ITEMS.map((item) => (
@@ -374,9 +469,25 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-4px_rgba(37,99,235,0.5)] shrink-0">
                     <Mic className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <span className="font-headline text-[15px] sm:text-[17px] font-medium text-on-surface tracking-tight">
-                    “{activeVoice.spoken}”
-                  </span>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className="font-headline text-[15px] sm:text-[17px] font-medium text-on-surface tracking-tight truncate">
+                      “{activeVoice.spoken}”
+                    </span>
+                  </div>
+                  {/* Live waveform equalizer bars */}
+                  <div className="hidden sm:flex items-end gap-0.5 h-5 shrink-0" aria-hidden="true">
+                    {[12, 18, 10, 20, 14].map((h, idx) => (
+                      <span
+                        key={idx}
+                        className="w-1 rounded-full bg-primary/70 motion-bar-live"
+                        style={{
+                          height: `${h}px`,
+                          animationDelay: `${idx * 180}ms`,
+                          animationDuration: `${1.4 + (idx % 3) * 0.35}s`,
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-white/50 dark:divide-white/10 rounded-md border border-white/60 dark:border-white/12 overflow-hidden bg-white/40 dark:bg-white/[0.04]">
@@ -401,13 +512,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-balance"
                   style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
                 >
-                  Speak naturally. Confirm and save.
+                  Speak naturally, confirm and save
                 </h2>
                 <p className="font-body text-[15px] text-on-surface/90 leading-relaxed">
-                  Log expenses in English, Hindi, or Gujarati directly from Overview with an editable draft preview.
+                  Log expenses in English, Hindi, or Gujarati directly from Overview with an editable draft preview
                 </p>
               </div>
-            </div>
+            </MotionReveal>
           </div>
         </section>
 
@@ -415,29 +526,29 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <section id="ask-ai" className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-24 overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-[10%] -translate-y-1/2 w-[380px] h-[280px] rounded-full bg-blue-400/14 dark:bg-blue-500/14 blur-[90px]"
+            className="pointer-events-none absolute top-1/2 left-[10%] -translate-y-1/2 w-[380px] h-[280px] rounded-full bg-blue-400/14 dark:bg-blue-500/14 blur-[90px] motion-ring-breathe"
           />
-          <div className="relative z-10 max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+          <MotionReveal className="relative z-10 max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3.5">
               <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-primary inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Ask AI</span>
+                <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Chat</span>
               </span>
               <h2
                 className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-balance"
                 style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
               >
-                Ask anything about your money.
+                Ask anything about your money
               </h2>
               <p className="font-body text-[15px] text-on-surface-variant leading-relaxed">
-                Get instant answers on your monthly savings, category limits, and spending trends by typing or voice.
+                Get instant answers on your monthly savings, category limits, and spending trends by typing or voice
               </p>
               <button
                 type="button"
                 onClick={openAssistantAction}
                 className="group self-start mt-1 inline-flex items-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary font-body text-[14px] font-medium hover:bg-primary-container shadow-[0_8px_22px_-6px_rgba(37,99,235,0.45)] transition-all cursor-pointer"
               >
-                <span>{user ? 'Open Ask AI' : 'Try Ask AI'}</span>
+                <span>{user ? 'Open Chat' : 'Try Chat'}</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
             </div>
@@ -472,7 +583,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
                 <div className={`self-start max-w-[92%] rounded-lg px-4 py-3 flex items-start gap-2.5 ${GLASS_INNER_TILE}`}>
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded bg-primary-95 text-primary shrink-0 mt-0.5">
-                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
                   </span>
                   <div className="flex flex-col gap-1 min-w-0">
                     <p className="font-body text-[13px] sm:text-[14px] text-on-surface leading-snug">
@@ -480,7 +591,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       <strong className="font-semibold text-primary tabular-nums">
                         {activeAiPrompt.metric}
                       </strong>
-                      .
                     </p>
                     <p className="font-body text-[12px] text-on-surface-variant">
                       {activeAiPrompt.detail}
@@ -501,12 +611,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </span>
               </button>
             </div>
-          </div>
+          </MotionReveal>
         </section>
 
         {/* 5. BUDGETS & BILLS — Clean Canvas + Glass Bento */}
         <section id="budgets" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-outline-variant/50">
-          <div className="max-w-[1120px] mx-auto flex flex-col items-center gap-10">
+          <MotionReveal className="max-w-[1120px] mx-auto flex flex-col items-center gap-10">
             <div className="text-center flex flex-col items-center gap-2.5">
               <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-primary">
                 Budgets &amp; bills
@@ -515,7 +625,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-balance"
                 style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
               >
-                Clear limits for every category.
+                Clear limits for every category
               </h2>
             </div>
 
@@ -564,14 +674,24 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </div>
               </div>
 
-              <div className="p-5 sm:p-7 bg-white/30 dark:bg-white/[0.02] flex flex-col divide-y divide-outline-variant/50">
+              <div className="relative p-5 sm:p-7 bg-white/30 dark:bg-white/[0.02] flex flex-col divide-y divide-outline-variant/50 overflow-hidden">
                 {RECURRING_BILLS_PREVIEW.map((bill) => (
-                  <div key={bill.name} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <div key={bill.name} className="relative py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-body text-[14px] font-medium text-on-surface">
+                      {bill.isEmi && (
+                        <RefreshCw
+                          className="w-3.5 h-3.5 text-primary shrink-0 motion-spin-slow"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="font-body text-[14px] font-medium text-on-surface truncate">
                         {bill.name}
                       </span>
-                      <span className="font-body text-[12px] text-on-surface-variant">
+                      <span
+                        className={`font-body text-[12px] shrink-0 ${
+                          bill.isEmi ? 'text-primary font-medium' : 'text-on-surface-variant'
+                        }`}
+                      >
                         · {bill.due} · {bill.status}
                       </span>
                     </div>
@@ -585,7 +705,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
             {/* Compact 2-card Export & Offline Glass Row */}
             <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-              <article className={`rounded-lg p-5 flex flex-col justify-between gap-3 ${GLASS_ON_CANVAS}`}>
+              <article className={`relative overflow-hidden rounded-lg p-5 flex flex-col justify-between gap-3 ${GLASS_ON_CANVAS}`}>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent motion-scan-x"
+                />
                 <div className="flex flex-col gap-1.5 font-mono text-[12px] text-on-surface-variant">
                   <div className={`flex items-center justify-between rounded-sm px-3 py-1.5 ${GLASS_INNER_TILE}`}>
                     <span>statement-2026-12.pdf</span>
@@ -606,12 +730,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   {MONTHLY_HISTORY_BARS.map((bar, idx) => (
                     <div
                       key={bar.month}
-                      className={`flex-1 rounded-t-xs ${
+                      className={`flex-1 rounded-t-xs motion-bar-live ${
                         idx === MONTHLY_HISTORY_BARS.length - 1
                           ? 'bg-primary'
                           : 'bg-primary-90 dark:bg-primary/45'
                       }`}
-                      style={{ height: `${bar.savedPct}%` }}
+                      style={{
+                        height: `${bar.savedPct}%`,
+                        animationDelay: `${idx * 140}ms`,
+                        animationDuration: `${3.2 + (idx % 4) * 0.45}s`,
+                      }}
                     />
                   ))}
                 </div>
@@ -621,7 +749,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </div>
               </article>
             </div>
-          </div>
+          </MotionReveal>
         </section>
 
         {/* 6. SAVINGS PLANNER — Scenic Band + True Glassmorphism */}
@@ -637,8 +765,22 @@ export function HomePage({ onNavigate }: HomePageProps) {
               aria-hidden="true"
               className="absolute inset-0 bg-white/8 dark:bg-slate-950/35 pointer-events-none"
             />
+            <svg
+              viewBox="0 0 1160 360"
+              className="pointer-events-none hidden sm:block absolute inset-0 w-full h-full opacity-45"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M -20 260 C 260 120, 480 340, 760 160 C 980 20, 1080 180, 1180 90"
+                stroke="#ffffff"
+                strokeOpacity="0.65"
+                strokeWidth="1.5"
+                className="motion-dash-live"
+              />
+            </svg>
 
-            <div className={`relative z-10 max-w-[880px] mx-auto rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/55 dark:divide-white/12 ${GLASS_OVER_SCENE}`}>
+            <MotionReveal className={`relative z-10 max-w-[880px] mx-auto rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/55 dark:divide-white/12 ${GLASS_OVER_SCENE}`}>
               <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
                 <div>
                   <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-primary">
@@ -720,18 +862,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </MotionReveal>
           </div>
         </section>
 
         {/* 7. COMPARISON — Clean Canvas + Frosted Glass Table */}
         <section id="compare" className="px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div className="max-w-[1000px] mx-auto flex flex-col items-center gap-9">
+          <MotionReveal className="max-w-[1000px] mx-auto flex flex-col items-center gap-9">
             <h2
               className="font-headline font-semibold text-on-surface tracking-[-0.03em] text-center text-balance"
               style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)', lineHeight: 1.08 }}
             >
-              How Clearflow compares.
+              How Clearflow compares
             </h2>
 
             <div className={`w-full rounded-lg overflow-x-auto ${GLASS_ON_CANVAS}`}>
@@ -789,7 +931,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </tbody>
               </table>
             </div>
-          </div>
+          </MotionReveal>
         </section>
 
         {/* 8. FINAL CTA — Scenic Band + True Glassmorphism */}
@@ -805,16 +947,33 @@ export function HomePage({ onNavigate }: HomePageProps) {
               aria-hidden="true"
               className="absolute inset-0 bg-white/8 dark:bg-slate-950/35 pointer-events-none"
             />
+            <svg
+              viewBox="0 0 1160 320"
+              className="pointer-events-none hidden sm:block absolute inset-0 w-full h-full opacity-55"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                cx="580"
+                cy="160"
+                r="240"
+                stroke="#ffffff"
+                strokeOpacity="0.45"
+                strokeWidth="1"
+                strokeDasharray="6 12"
+                className="motion-spin-slow"
+              />
+            </svg>
 
-            <div className={`relative z-10 max-w-[460px] mx-auto rounded-lg p-7 sm:p-9 text-center flex flex-col items-center gap-4 ${GLASS_OVER_SCENE}`}>
+            <MotionReveal className={`relative z-10 max-w-[460px] mx-auto rounded-lg p-7 sm:p-9 text-center flex flex-col items-center gap-4 ${GLASS_OVER_SCENE}`}>
               <h2
                 className="font-headline font-semibold text-on-surface tracking-[-0.035em] text-balance"
                 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.35rem)', lineHeight: 1.1 }}
               >
-                Start clear today.
+                Start clear today
               </h2>
               <p className="font-body text-[15px] text-on-surface/85">
-                Sign in with Google and track your first month in seconds.
+                Sign in with Google and track your first month in seconds
               </p>
               <button
                 type="button"
@@ -824,7 +983,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <span>{user ? 'Open app' : 'Start free'}</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
-            </div>
+            </MotionReveal>
           </div>
         </section>
       </main>
@@ -836,7 +995,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="md:col-span-4 flex flex-col gap-2.5">
               <BrandMark onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
               <p className="font-body text-[13px] text-on-surface-variant max-w-[240px]">
-                Personal budgets, saving reserves, and voice tracking.
+                Personal budgets, saving reserves, and voice tracking
               </p>
             </div>
 
@@ -845,7 +1004,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3 className="font-headline font-semibold text-on-surface">Product</h3>
                 <button type="button" onClick={() => scrollToSection('savings')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Savings</button>
                 <button type="button" onClick={() => scrollToSection('voice')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Voice</button>
-                <button type="button" onClick={() => scrollToSection('ask-ai')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Ask AI</button>
+                <button type="button" onClick={() => scrollToSection('ask-ai')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Chat</button>
                 <button type="button" onClick={() => scrollToSection('budgets')} className="text-left text-on-surface-variant hover:text-on-surface cursor-pointer">Budgets</button>
               </div>
 

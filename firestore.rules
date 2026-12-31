@@ -230,6 +230,23 @@ service cloud.firestore {
           data.lastLoggedMonth.size() == 7 &&
           data.lastLoggedMonth.matches('^(20\\d{2}|2100)-(0[1-9]|1[0-2])$')
         )) &&
+        (!('isEmi' in data) || (
+          data.isEmi is bool &&
+          (data.isEmi == false || data.type == 'expense')
+        )) &&
+        (!('totalInstallments' in data) || (
+          data.totalInstallments is int &&
+          data.totalInstallments >= 1 &&
+          data.totalInstallments <= 600 &&
+          ('isEmi' in data && data.isEmi == true)
+        )) &&
+        (!('paidInstallments' in data) || (
+          data.paidInstallments is int &&
+          data.paidInstallments >= 0 &&
+          data.paidInstallments <= 600 &&
+          ('isEmi' in data && data.isEmi == true)
+        )) &&
+        (!('totalInstallments' in data) || !('paidInstallments' in data) || data.paidInstallments <= data.totalInstallments) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp
       );
@@ -381,7 +398,7 @@ service cloud.firestore {
           isValidId(userId) &&
           isValidId(billId) &&
           incoming().keys().hasAll(['id', 'ownerId', 'type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['id', 'ownerId', 'type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'paymentMethod', 'lastLoggedMonth', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'ownerId', 'type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'paymentMethod', 'lastLoggedMonth', 'isEmi', 'totalInstallments', 'paidInstallments', 'createdAt', 'updatedAt']) &&
           isValidRecurringBill(incoming(), userId, billId) &&
           isValidTimestamp(incoming().createdAt) &&
           isValidTimestamp(incoming().updatedAt) &&
@@ -399,7 +416,7 @@ service cloud.firestore {
           isValidTimestamp(incoming().updatedAt) &&
           parentUserExists(userId) &&
           (
-            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'paymentMethod', 'lastLoggedMonth', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'name', 'categoryId', 'categoryLabel', 'amount', 'dueDay', 'paymentMethod', 'lastLoggedMonth', 'isEmi', 'totalInstallments', 'paidInstallments', 'updatedAt'])
           )
         );
 

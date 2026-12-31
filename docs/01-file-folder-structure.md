@@ -131,9 +131,9 @@ clearflow/
 | Path | Responsibility | Notes |
 | --- | --- | --- |
 | `server.ts` | Boots Express + `http.createServer(app)`, sets security headers, mounts Vite middleware in dev (or static `dist/` in prod), exposes `/api/health`, `/api/finance-chat`, `/api/parse-voice-entry`, and attaches the WebSocket bridge `/api/live-transcribe`. | Used on Node.js / Cloud Run environments. |
-| `server/financeChatHandler.ts` | Exports shared helpers (`cleanEnv`, `getGeminiModel`, `getAiClient`, `getHeaderValue`, `getClientIpHash`, `checkRateLimit`, `verifyFirebaseIdToken`, `mapGeminiError`, `isRetryableError`, rate buckets) and streams NDJSON responses for Ask AI. | Reused by both Express and Vercel. |
+| `server/financeChatHandler.ts` | Exports shared helpers (`cleanEnv`, `getGeminiModel`, `getGeminiLiveModel`, `getAiClient`, `getHeaderValue`, `getClientIpHash`, `checkRateLimit`, `verifyFirebaseIdToken`, `mapGeminiError`, `isRetryableError`, rate buckets) and streams NDJSON responses for Chat. | Reused by both Express and Vercel. |
 | `server/parseVoiceEntryHandler.ts` | Validates live transcripts, calls Gemini Interactions API with strict JSON schema to classify into 6 intents, enforces deterministic anti-mismatch category guard (`isObviousCategoryMismatch`), and returns safe fallback category suggestions. | Reused by both Express and Vercel. |
-| `server/liveTranscribeWs.ts` | Attaches `ws` WebSocketServer at `/api/live-transcribe`, verifies same-origin upgrade, authenticates via WS body frame (within 6s, never query string), streams 16kHz Int16 PCM to `gemini-3.5-transcribe-live` (`v1beta`), and relays interim/final text back. | Express/Node runtime only (stateless Vercel falls back to browser `SpeechRecognition`). |
+| `server/liveTranscribeWs.ts` | Attaches `ws` WebSocketServer at `/api/live-transcribe`, verifies same-origin upgrade, authenticates via WS body frame (within 6s, never query string), streams 16kHz Int16 PCM to `GEMINI_LIVE_MODEL` (default `gemini-3.5-transcribe-live`, `v1beta`), and relays interim/final text back. | Express/Node runtime only (stateless Vercel falls back to browser `SpeechRecognition`). |
 | `api/finance-chat.ts` & `api/parse-voice-entry.ts` | Thin Vercel serverless adapters forwarding `req`/`res` into the shared handlers in `server/`. | Ensures identical behavior and security on Vercel. |
 
 ### 2. Core Configuration & Schema Files
@@ -166,7 +166,7 @@ clearflow/
 2. **Backend logic lives in `server/`:** `api/*.ts` and `server.ts` stay thin wrappers so fixes and security hardening apply to both runtimes automatically.
 3. **Validation stays synchronized:** Any schema change must update `firebase-blueprint.json`, `firestore.rules`, `src/domain/validation.ts`, and `src/types/finance.ts` together.
 4. **Live voice stays consolidated:** `OverviewVoiceHub.tsx` is intentionally mounted solely on `SpendingOverviewPage.tsx`; avoid duplicating separate mic controls on other pages.
-5. **Secrets stay server-side:** Never place `GEMINI_API_KEY` or `GEMINI_MODEL` behind a `VITE_` prefix.
+5. **Secrets stay server-side:** Never place `GEMINI_API_KEY`, `GEMINI_MODEL`, or `GEMINI_LIVE_MODEL` behind a `VITE_` prefix.
 
 ---
 

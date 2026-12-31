@@ -299,6 +299,18 @@
           "pattern": "^\\d{4}-\\d{2}$",
           "description": "Optional latest YYYY-MM month when this bill was logged as a transaction."
         },
+        "isEmi": {
+          "type": "boolean",
+          "description": "Optional flag marking an expense recurring bill as a loan EMI or installment."
+        },
+        "totalInstallments": {
+          "type": "number",
+          "description": "Optional total number of monthly EMI installments (1 to 600)."
+        },
+        "paidInstallments": {
+          "type": "number",
+          "description": "Optional count of completed EMI installments (0 to totalInstallments)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

@@ -14,7 +14,7 @@ Exact dependencies (sourced from `package.json`), environment variables (sourced
 | **UI Library** | `react`, `react-dom` | `^19.0.1` | Fast, modern component UI with hooks & concurrent rendering. |
 | **Icons** | `lucide-react` | `^0.546.0` | Crisp, lightweight stroke icons matching Clearflow's clean aesthetic. |
 | **Auth & Database** | `firebase` | `^13.5.1` | Google Sign-In, Cloud Firestore real-time sync, IndexedDB offline caching. |
-| **AI SDK** | `@google/genai` | `^2.4.0` | Interactions API (`gemini-3.5-flash-lite`) for Ask AI & Voice routing + Live API (`gemini-3.5-transcribe-live`) for real-time audio transcription. |
+| **AI SDK** | `@google/genai` | `^2.4.0` | Interactions API (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) for Chat & Voice routing + Live API (`GEMINI_LIVE_MODEL`, default `gemini-3.5-transcribe-live`) for real-time audio transcription. |
 | **Web Server** | `express` | `^4.21.2` | Dev/prod HTTP server hosting API routes, security headers, Vite middleware, and SPA fallback. |
 | **WebSockets** | `ws` (+ `@types/ws`) | `^8.23.4` (`^8.18.2`) | Low-overhead bidirectional WebSocket bridge for `/api/live-transcribe`. |
 | **PDF Export** | `jspdf`, `jspdf-autotable` | `^4.2.1`, `^5.0.9` | Client-side vector PDF monthly statement generation with zero file uploads. |
@@ -53,8 +53,9 @@ Never commit real secrets. Set server-only keys only in your hosting platform's 
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Client | On Vercel / external hosts | `""` | Firebase sender ID. |
 | `VITE_FIREBASE_APP_ID` | Client | On Vercel / external hosts | `""` | Firebase web app ID. |
 | `VITE_FIREBASE_DATABASE_ID` | Client | Optional | `""` | Named Firestore DB ID (omit for `(default)`). |
-| `GEMINI_API_KEY` | **Server only** | Required for Ask AI & Voice | `MY_GEMINI_API_KEY` | Never expose to the client bundle. |
+| `GEMINI_API_KEY` | **Server only** | Required for Chat & Voice | `MY_GEMINI_API_KEY` | Never expose to the client bundle. |
 | `GEMINI_MODEL` | **Server only** | Optional | `gemini-3.5-flash-lite` | Text/routing model override for `/api/finance-chat` and `/api/parse-voice-entry`. |
+| `GEMINI_LIVE_MODEL` | **Server only** | Optional | `gemini-3.5-transcribe-live` | Live transcription model override for WebSocket `/api/live-transcribe`. |
 | `APP_URL` | Server / Platform | Optional | `MY_APP_URL` | Canonical deployed app URL. |
 
 ---
@@ -75,7 +76,7 @@ npm run clean     # Deletes dist/ and server.js build outputs
 ## 4. Deployment Checklists
 
 ### Option A: Node.js / Cloud Run (Full Live Voice WebSocket)
-1. Configure `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) plus Firebase config (`firebase-applet-config.json` or `VITE_FIREBASE_*`).
+1. Configure `GEMINI_API_KEY` (and optional `GEMINI_MODEL`, `GEMINI_LIVE_MODEL`) plus Firebase config (`firebase-applet-config.json` or `VITE_FIREBASE_*`).
 2. Run `npm run build`.
 3. Start with `NODE_ENV=production npm run start` (listens on `0.0.0.0:$PORT`, defaults to `3000`).
 4. Verify `GET /api/health` returns `{ "ok": true }`, and ensure WebSocket upgrades are enabled at `/api/live-transcribe`.

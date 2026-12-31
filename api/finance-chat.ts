@@ -7,6 +7,8 @@ interface VercelRequest {
 }
 
 export default async function handler(req: VercelRequest, res: StreamResponseLike): Promise<void> {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
   await handleFinanceChatStream(
     {
       method: req.method,

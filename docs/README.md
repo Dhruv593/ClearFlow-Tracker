@@ -1,6 +1,6 @@
 # Clearflow — Project Documentation
 
-> **Clearflow** is a full-stack, offline-capable personal finance tracker and budgeting app built with React 19, TypeScript, Tailwind CSS v4, Firebase (Google Sign-In + Firestore), Express/Vercel serverless routes, and Gemini AI (Ask AI chat + unified live Voice Agent).
+> **Clearflow** is a full-stack, offline-capable personal finance tracker and budgeting app built with React 19, TypeScript, Tailwind CSS v4, Firebase (Google Sign-In + Firestore), Express/Vercel serverless routes, and Gemini AI (Chat assistant + unified live Voice Agent).
 
 ---
 
@@ -28,7 +28,8 @@ Each topic has its own detailed guide inside `docs/`:
 npm install
 
 # 2. Configure environment variables (copy .env.example → .env and add keys)
-#    Required for AI & Voice: GEMINI_API_KEY
+#    Required for Chat & Voice: GEMINI_API_KEY
+#    Optional model overrides: GEMINI_MODEL, GEMINI_LIVE_MODEL
 #    Required on external hosts: VITE_FIREBASE_*
 
 # 3. Start full-stack dev server on port 3000 (Express + Vite + Live Voice WS)

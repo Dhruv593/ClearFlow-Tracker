@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileText,
   LayoutDashboard,
+  MessageSquareText,
   PieChart,
   PlusCircle,
   ReceiptText,
   Search,
-  Sparkles,
   TrendingUp,
   User,
   X,
@@ -82,10 +82,10 @@ const ITEMS: QuickJumpItem[] = [
   },
   {
     id: 'assistant',
-    label: 'Ask AI',
+    label: 'Chat',
     hint: 'Page',
     route: 'assistant',
-    icon: Sparkles,
+    icon: MessageSquareText,
     keywords: 'ai chat assistant insights questions',
   },
   {
@@ -155,21 +155,22 @@ export function QuickJumpModal({ open, onClose, onNavigate }: QuickJumpModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/45 dark:bg-black/65"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/50 dark:bg-black/70 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Quick jump"
     >
       <div
-        className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-md shadow-[0_16px_40px_rgba(16,24,40,0.14)] overflow-hidden"
+        className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.22)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-outline-variant">
+        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-outline-variant/80">
           <Search className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            maxLength={64}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to page or action…"
@@ -178,8 +179,8 @@ export function QuickJumpModal({ open, onClose, onNavigate }: QuickJumpModalProp
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close quick jump"
-            className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+            aria-label="Close"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

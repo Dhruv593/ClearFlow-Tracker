@@ -469,7 +469,11 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       const created = await financeBackend.recurringBills.create(uid, input);
       showAlert({
         tone: 'success',
-        title: created.type === 'income' ? 'Recurring income saved' : 'Recurring bill saved',
+        title: created.isEmi
+          ? 'EMI schedule saved'
+          : created.type === 'income'
+          ? 'Recurring income saved'
+          : 'Recurring bill saved',
         description: `${created.name} · ${formatCurrency(created.amount, true, currency)}`,
       });
       return created;
@@ -529,6 +533,12 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         const clampedDay = Math.min(Math.max(1, bill.dueDay), lastDay);
         const date = `${selectedMonth}-${String(clampedDay).padStart(2, '0')}`;
 
+        const nextPaidCount = bill.isEmi
+          ? bill.totalInstallments !== undefined
+            ? Math.min(bill.totalInstallments, (bill.paidInstallments ?? 0) + 1)
+            : Math.min(600, (bill.paidInstallments ?? 0) + 1)
+          : undefined;
+
         await financeBackend.transactions.create(uid, {
           type: bill.type,
           merchant: bill.name,
@@ -536,15 +546,44 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           categoryLabel: bill.categoryLabel,
           amount: bill.amount,
           date,
-          note: 'Recurring monthly entry',
+          note:
+            bill.isEmi && nextPaidCount !== undefined && bill.totalInstallments !== undefined
+              ? `EMI installment ${nextPaidCount}/${bill.totalInstallments}`
+              : bill.isEmi && nextPaidCount !== undefined
+              ? `EMI installment #${nextPaidCount}`
+              : bill.isEmi
+              ? 'Monthly EMI installment'
+              : 'Recurring monthly entry',
           paymentMethod: bill.paymentMethod,
         });
-        await financeBackend.recurringBills.markLoggedForMonth(uid, bill.id, selectedMonth);
+        await financeBackend.recurringBills.markLoggedForMonth(
+          uid,
+          bill.id,
+          selectedMonth,
+          nextPaidCount
+        );
+
+        const isCompletedEmi =
+          bill.isEmi &&
+          bill.totalInstallments !== undefined &&
+          nextPaidCount !== undefined &&
+          nextPaidCount >= bill.totalInstallments;
 
         showAlert({
           tone: 'success',
-          title: bill.type === 'income' ? 'Income logged' : 'Bill marked paid',
-          description: `${bill.name} · ${formatCurrency(bill.amount, true, currency)}`,
+          title: isCompletedEmi
+            ? 'Final EMI paid'
+            : bill.isEmi
+            ? 'EMI marked paid'
+            : bill.type === 'income'
+            ? 'Income logged'
+            : 'Bill marked paid',
+          description:
+            bill.isEmi && nextPaidCount !== undefined && bill.totalInstallments !== undefined
+              ? `${bill.name} · ${nextPaidCount}/${bill.totalInstallments} paid`
+              : bill.isEmi && nextPaidCount !== undefined
+              ? `${bill.name} · ${nextPaidCount} paid`
+              : `${bill.name} · ${formatCurrency(bill.amount, true, currency)}`,
         });
       } catch (err) {
         const message = extractErrorMessage(err);
@@ -654,6 +693,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setCategories([]);
     setRecurringBills([]);
     setEditingTransaction(null);
+    setTransactionsCategoryFilter('all');
     try {
       window.localStorage.removeItem(`clearflow_ai_chat_${uid}`);
     } catch {

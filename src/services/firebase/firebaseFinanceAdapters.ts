@@ -32,6 +32,8 @@ import {
   assertValidAmount,
   assertValidDate,
   assertValidDueDay,
+  assertValidInstallments,
+  generateSafeId,
   normalizeBudgetIcon,
   normalizeCurrency,
   normalizePaymentMethod,
@@ -156,6 +158,21 @@ function mapRecurringBillDoc(data: Record<string, unknown>, fallbackId: string):
     lastLoggedMonth:
       typeof data.lastLoggedMonth === 'string' && VALIDATION_LIMITS.MONTH_PATTERN.test(data.lastLoggedMonth)
         ? data.lastLoggedMonth
+        : undefined,
+    isEmi: data.isEmi === true && data.type !== 'income' ? true : undefined,
+    totalInstallments:
+      data.isEmi === true &&
+      typeof data.totalInstallments === 'number' &&
+      Number.isInteger(data.totalInstallments) &&
+      data.totalInstallments >= 1
+        ? data.totalInstallments
+        : undefined,
+    paidInstallments:
+      data.isEmi === true &&
+      typeof data.paidInstallments === 'number' &&
+      Number.isInteger(data.paidInstallments) &&
+      data.paidInstallments >= 0
+        ? data.paidInstallments
         : undefined,
   };
 }
@@ -519,10 +536,7 @@ export class FirebaseTransactionRepository implements TransactionRepository {
       sanitizeSafeText(input.categoryLabel, 'Category label', {
         maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
       }) || 'Other';
-    const id = `tx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.slice(
-      0,
-      VALIDATION_LIMITS.ID_MAX
-    );
+    const id = generateSafeId('tx');
 
     const payload: Record<string, unknown> = {
       id,
@@ -699,10 +713,30 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
         maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
       }) || 'Other';
     const paymentMethod = normalizePaymentMethod(input.paymentMethod);
-    const id = `bill-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.slice(
-      0,
-      VALIDATION_LIMITS.ID_MAX
-    );
+    const isEmi = input.type === 'expense' && input.isEmi === true;
+    const totalInstallments =
+      isEmi && input.totalInstallments !== undefined
+        ? assertValidInstallments(input.totalInstallments, { allowZero: false, label: 'Total EMIs' })
+        : undefined;
+    const paidInstallments =
+      isEmi && input.paidInstallments !== undefined
+        ? assertValidInstallments(input.paidInstallments, { allowZero: true, label: 'Already paid' })
+        : isEmi && totalInstallments !== undefined
+        ? 0
+        : undefined;
+    if (
+      totalInstallments !== undefined &&
+      paidInstallments !== undefined &&
+      paidInstallments > totalInstallments
+    ) {
+      throw new Error('Already paid EMIs cannot exceed total EMIs.');
+    }
+    const lastLoggedMonth =
+      typeof input.lastLoggedMonth === 'string' &&
+      VALIDATION_LIMITS.MONTH_PATTERN.test(input.lastLoggedMonth)
+        ? input.lastLoggedMonth
+        : undefined;
+    const id = generateSafeId('bill');
 
     const payload: Record<string, unknown> = {
       id,
@@ -719,6 +753,18 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
     if (paymentMethod) {
       payload.paymentMethod = paymentMethod;
     }
+    if (lastLoggedMonth) {
+      payload.lastLoggedMonth = lastLoggedMonth;
+    }
+    if (isEmi) {
+      payload.isEmi = true;
+      if (totalInstallments !== undefined) {
+        payload.totalInstallments = totalInstallments;
+      }
+      if (paidInstallments !== undefined) {
+        payload.paidInstallments = paidInstallments;
+      }
+    }
 
     const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${id}`;
     try {
@@ -733,6 +779,10 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
         amount,
         dueDay,
         paymentMethod,
+        lastLoggedMonth,
+        isEmi: isEmi ? true : undefined,
+        totalInstallments,
+        paidInstallments,
       };
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
@@ -756,6 +806,24 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
         maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
       }) || 'Other';
     const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+    const isEmi = input.type === 'expense' && input.isEmi === true;
+    const totalInstallments =
+      isEmi && input.totalInstallments !== undefined
+        ? assertValidInstallments(input.totalInstallments, { allowZero: false, label: 'Total EMIs' })
+        : undefined;
+    const paidInstallments =
+      isEmi && input.paidInstallments !== undefined
+        ? assertValidInstallments(input.paidInstallments, { allowZero: true, label: 'Already paid' })
+        : isEmi && totalInstallments !== undefined
+        ? 0
+        : undefined;
+    if (
+      totalInstallments !== undefined &&
+      paidInstallments !== undefined &&
+      paidInstallments > totalInstallments
+    ) {
+      throw new Error('Already paid EMIs cannot exceed total EMIs.');
+    }
 
     const payload: Record<string, unknown> = {
       type: input.type,
@@ -765,8 +833,25 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
       amount,
       dueDay,
       paymentMethod: paymentMethod ? paymentMethod : deleteField(),
+      isEmi: isEmi ? true : deleteField(),
+      totalInstallments:
+        isEmi && totalInstallments !== undefined ? totalInstallments : deleteField(),
+      paidInstallments:
+        isEmi && paidInstallments !== undefined ? paidInstallments : deleteField(),
       updatedAt: serverTimestamp(),
     };
+
+    let resolvedLastLoggedMonth: MonthKey | undefined;
+    if (input.lastLoggedMonth === null) {
+      payload.lastLoggedMonth = deleteField();
+      resolvedLastLoggedMonth = undefined;
+    } else if (typeof input.lastLoggedMonth === 'string') {
+      if (!VALIDATION_LIMITS.MONTH_PATTERN.test(input.lastLoggedMonth)) {
+        throw new Error('Invalid month format.');
+      }
+      payload.lastLoggedMonth = input.lastLoggedMonth;
+      resolvedLastLoggedMonth = input.lastLoggedMonth;
+    }
 
     const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${billId}`;
     try {
@@ -781,22 +866,38 @@ export class FirebaseRecurringBillRepository implements RecurringBillRepository 
         amount,
         dueDay,
         paymentMethod,
+        lastLoggedMonth: resolvedLastLoggedMonth,
+        isEmi: isEmi ? true : undefined,
+        totalInstallments,
+        paidInstallments,
       };
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, path);
     }
   }
 
-  async markLoggedForMonth(userId: string, billId: string, month: MonthKey): Promise<void> {
+  async markLoggedForMonth(
+    userId: string,
+    billId: string,
+    month: MonthKey,
+    paidInstallments?: number
+  ): Promise<void> {
     if (!VALIDATION_LIMITS.MONTH_PATTERN.test(month)) {
       throw new Error('Invalid month format.');
     }
+    const payload: Record<string, unknown> = {
+      lastLoggedMonth: month,
+      updatedAt: serverTimestamp(),
+    };
+    if (paidInstallments !== undefined) {
+      payload.paidInstallments = assertValidInstallments(paidInstallments, {
+        allowZero: true,
+        label: 'Paid EMIs',
+      });
+    }
     const path = `${USERS_COL}/${userId}/${RECURRING_BILLS_SUBCOL}/${billId}`;
     try {
-      await updateDoc(doc(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL, billId), {
-        lastLoggedMonth: month,
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(doc(db, USERS_COL, userId, RECURRING_BILLS_SUBCOL, billId), payload);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, path);
     }

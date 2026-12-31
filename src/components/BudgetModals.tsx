@@ -1,13 +1,18 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import { CUSTOM_CATEGORY_ICONS } from '../data/seedData';
 import {
-  assertValidAmount,
+  filterNumericDraft,
+  isAllowedNumericKey,
+  parseStrictAmount,
   sanitizeSafeText,
   VALIDATION_LIMITS,
 } from '../domain/validation';
 import { BudgetCategory, BudgetIconName, CurrencyCode } from '../types/finance';
 import { CategoryIcon } from './CategoryIcon';
+import { ModalShell } from './ModalShell';
+
+const INPUT_CLASS =
+  'w-full px-3 py-2 rounded-lg bg-surface-container-low/50 border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60';
 
 interface EditLimitModalProps {
   category: BudgetCategory | null;
@@ -34,30 +39,20 @@ export function EditLimitModal({
     }
   }, [category]);
 
-  useEffect(() => {
-    if (!category) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [category, saving, onClose]);
-
-  if (!category) return null;
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!category) return;
     const raw = limitValue.trim();
     if (!raw) {
-      setError('Enter a monthly budget limit.');
+      setError('Enter a limit.');
       return;
     }
 
     let validLimit = 0;
     try {
-      validLimit = assertValidAmount(Number(raw), true, 'Monthly limit');
+      validLimit = parseStrictAmount(raw, { allowZero: true, label: 'Limit' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Enter a valid non-negative limit.');
+      setError(err instanceof Error ? err.message : 'Enter a valid amount.');
       return;
     }
 
@@ -74,88 +69,85 @@ export function EditLimitModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 dark:bg-black/65 p-gutter-md"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-limit-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
+    <ModalShell
+      open={Boolean(category)}
+      title={category ? `${category.name} limit` : 'Edit limit'}
+      onClose={onClose}
+      disabled={saving}
+      maxWidth="xs"
     >
       <form
         onSubmit={(e) => {
           void handleSubmit(e);
         }}
         noValidate
-        className="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-sm p-gutter-lg flex flex-col gap-gutter-lg"
+        className="flex flex-col gap-3.5"
       >
-        <header className="flex items-center justify-between gap-2">
-          <h2 id="edit-limit-title" className="font-body text-title-lg text-on-surface">
-            Edit {category.name} limit
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            aria-label="Close dialog"
-            className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </header>
-
-        <label className="flex flex-col gap-gutter-xs">
+        <label className="flex flex-col gap-1">
           <span className="font-body text-label-sm text-on-surface-variant">
             Monthly limit ({currency})
           </span>
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
-            step="10"
-            min="0"
-            max={VALIDATION_LIMITS.MAX_AMOUNT}
+            autoComplete="off"
+            maxLength={12}
             value={limitValue}
+            onKeyDown={(e) => {
+              if (
+                !isAllowedNumericKey(e.key, limitValue, {
+                  allowDecimal: true,
+                  ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                })
+              ) {
+                e.preventDefault();
+                setError('Numbers only.');
+              }
+            }}
             onChange={(e) => {
-              setLimitValue(e.target.value);
-              setError(null);
+              const filtered = filterNumericDraft(e.target.value, {
+                allowDecimal: true,
+                maxDecimals: 2,
+                maxIntegerDigits: 9,
+                label: 'Limit',
+              });
+              setLimitValue(filtered.value);
+              setError(filtered.error ?? null);
             }}
             autoFocus
             disabled={saving}
             aria-invalid={Boolean(error)}
-            className={`w-full px-3 py-2.5 rounded bg-surface-container-lowest border text-body-md text-on-surface tabular-nums focus:ring-2 focus:outline-none disabled:opacity-60 ${
-              error
-                ? 'border-error focus:border-error focus:ring-error-container'
-                : 'border-outline-variant focus:border-primary focus:ring-primary-90'
+            className={`${INPUT_CLASS} tabular-nums ${
+              error ? 'border-error focus:border-error focus:ring-error-container' : ''
             }`}
           />
         </label>
 
         {error && (
-          <p role="alert" className="font-body text-body-sm text-error">
+          <p role="alert" className="font-body text-[12px] text-error">
             {error}
           </p>
         )}
 
-        <div className="flex items-center justify-end gap-gutter-sm">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/70">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-gutter-md py-2 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg hover:bg-primary-95 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-gutter-md py-2 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
+            className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Save limit'}
+            {saving ? 'Saving…' : 'Save'}
           </button>
         </div>
       </form>
-    </div>
+    </ModalShell>
   );
 }
 
@@ -188,40 +180,29 @@ export function AddCategoryModal({
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [open, saving, onClose]);
-
-  if (!open) return null;
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     let cleanName = '';
     let validLimit = 0;
 
     try {
-      cleanName = sanitizeSafeText(name, 'Category name', {
+      cleanName = sanitizeSafeText(name, 'Name', {
         required: true,
         minLen: 2,
         maxLen: VALIDATION_LIMITS.CATEGORY_NAME_MAX,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Enter a valid category name.');
+      setError(err instanceof Error ? err.message : 'Enter a valid name.');
       return;
     }
 
     const rawLimit = limit.trim();
     try {
       validLimit = rawLimit
-        ? assertValidAmount(Number(rawLimit), true, 'Monthly limit')
+        ? parseStrictAmount(rawLimit, { allowZero: true, label: 'Limit' })
         : 0;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Enter a valid non-negative limit.');
+      setError(err instanceof Error ? err.message : 'Enter a valid amount.');
       return;
     }
 
@@ -238,127 +219,128 @@ export function AddCategoryModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 dark:bg-black/65 p-gutter-md"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="add-category-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
+    <ModalShell
+      open={open}
+      title="New category"
+      onClose={onClose}
+      disabled={saving}
+      maxWidth="sm"
     >
       <form
         onSubmit={(e) => {
           void handleSubmit(e);
         }}
         noValidate
-        className="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-sm p-gutter-lg flex flex-col gap-gutter-lg"
+        className="flex flex-col gap-3.5"
       >
-        <header className="flex items-center justify-between gap-2">
-          <h2 id="add-category-title" className="font-body text-title-lg text-on-surface">
-            Add category
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            aria-label="Close dialog"
-            className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-primary-95 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="flex flex-col gap-gutter-md">
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-body text-label-sm text-on-surface-variant">Category name</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-body text-label-sm text-on-surface-variant">Name</span>
             <input
               type="text"
               maxLength={VALIDATION_LIMITS.CATEGORY_NAME_MAX}
               autoFocus
               disabled={saving}
-              placeholder="e.g. Travel"
+              placeholder="Travel"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 setError(null);
               }}
-              className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60"
+              aria-invalid={Boolean(error)}
+              className={INPUT_CLASS}
             />
           </label>
 
-          <label className="flex flex-col gap-gutter-xs">
+          <label className="flex flex-col gap-1">
             <span className="font-body text-label-sm text-on-surface-variant">
-              Monthly limit ({currency})
+              Limit ({currency})
             </span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
+              autoComplete="off"
+              maxLength={12}
               disabled={saving}
-              step="10"
-              min="0"
-              max={VALIDATION_LIMITS.MAX_AMOUNT}
-              placeholder="0 (optional)"
+              placeholder="Optional"
               value={limit}
-              onChange={(e) => {
-                setLimit(e.target.value);
-                setError(null);
+              onKeyDown={(e) => {
+                if (
+                  !isAllowedNumericKey(e.key, limit, {
+                    allowDecimal: true,
+                    ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                  })
+                ) {
+                  e.preventDefault();
+                  setError('Numbers only.');
+                }
               }}
-              className="w-full px-3 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface tabular-nums placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary-90 focus:outline-none disabled:opacity-60"
+              onChange={(e) => {
+                const filtered = filterNumericDraft(e.target.value, {
+                  allowDecimal: true,
+                  maxDecimals: 2,
+                  maxIntegerDigits: 9,
+                  label: 'Limit',
+                });
+                setLimit(filtered.value);
+                setError(filtered.error ?? null);
+              }}
+              aria-invalid={Boolean(error)}
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </label>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="font-body text-label-sm text-on-surface-variant">Icon</span>
-            <div className="grid grid-cols-6 gap-gutter-xs">
-              {CUSTOM_CATEGORY_ICONS.map((opt) => {
-                const selected = icon === opt.name;
-                return (
-                  <button
-                    key={opt.name}
-                    type="button"
-                    disabled={saving}
-                    aria-label={opt.label}
-                    aria-pressed={selected}
-                    onClick={() => setIcon(opt.name)}
-                    className={`h-10 rounded border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
-                      selected
-                        ? 'border-primary bg-primary-95 text-primary'
-                        : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-primary-95 hover:text-primary'
-                    }`}
-                  >
-                    <CategoryIcon name={opt.name} className="w-5 h-5" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {error && (
-            <p role="alert" className="font-body text-body-sm text-error">
-              {error}
-            </p>
-          )}
         </div>
 
-        <div className="flex items-center justify-end gap-gutter-sm">
+        <div className="flex flex-col gap-1.5">
+          <span className="font-body text-label-sm text-on-surface-variant">Icon</span>
+          <div className="grid grid-cols-6 gap-1.5">
+            {CUSTOM_CATEGORY_ICONS.map((opt) => {
+              const selected = icon === opt.name;
+              return (
+                <button
+                  key={opt.name}
+                  type="button"
+                  disabled={saving}
+                  aria-label={opt.label}
+                  aria-pressed={selected}
+                  onClick={() => setIcon(opt.name)}
+                  className={`h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
+                    selected
+                      ? 'border-primary bg-primary-95 text-primary'
+                      : 'border-outline-variant bg-surface-container-low/40 text-on-surface-variant hover:bg-primary-95 hover:text-primary'
+                  }`}
+                >
+                  <CategoryIcon name={opt.name} className="w-4 h-4" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {error && (
+          <p role="alert" className="font-body text-[12px] text-error">
+            {error}
+          </p>
+        )}
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/70">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-gutter-md py-2 rounded bg-surface-container-lowest text-primary border border-outline-variant font-body text-label-lg hover:bg-primary-95 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-gutter-md py-2 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
+            className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
           >
-            {saving ? 'Adding…' : 'Add category'}
+            {saving ? 'Adding…' : 'Add'}
           </button>
         </div>
       </form>
-    </div>
+    </ModalShell>
   );
 }

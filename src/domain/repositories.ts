@@ -81,7 +81,12 @@ export interface RecurringBillRepository {
   listAll(userId: string): Promise<RecurringBill[]>;
   create(userId: string, input: NewRecurringBillInput): Promise<RecurringBill>;
   update(userId: string, billId: string, input: NewRecurringBillInput): Promise<RecurringBill>;
-  markLoggedForMonth(userId: string, billId: string, month: MonthKey): Promise<void>;
+  markLoggedForMonth(
+    userId: string,
+    billId: string,
+    month: MonthKey,
+    paidInstallments?: number
+  ): Promise<void>;
   remove(userId: string, billId: string): Promise<void>;
 }
 

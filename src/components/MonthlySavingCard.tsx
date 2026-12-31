@@ -1,13 +1,18 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, PencilLine, PiggyBank, X } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
+import { AlertTriangle, PencilLine, PiggyBank } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { assertValidAmount } from '../domain/validation';
+import {
+  filterNumericDraft,
+  isAllowedNumericKey,
+  parseStrictAmount,
+} from '../domain/validation';
 import { CurrencyCode } from '../types/finance';
 import {
   formatCurrency,
   getCurrencySymbol,
   getMonthlySavingPlan,
 } from '../utils/format';
+import { ModalShell } from './ModalShell';
 
 interface MonthlySavingCardProps {
   totalIncome: number;
@@ -49,15 +54,6 @@ export function MonthlySavingCard({
     setModalOpen(true);
   };
 
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setModalOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen]);
-
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -66,7 +62,7 @@ export function MonthlySavingCard({
     let parsed: number | null = null;
     if (trimmed) {
       try {
-        parsed = assertValidAmount(Number(trimmed), true, 'Saving amount');
+        parsed = parseStrictAmount(trimmed, { allowZero: true, label: 'Saving amount' });
         if (parsed === 0) parsed = null;
       } catch (err) {
         setFormError(err instanceof Error ? err.message : 'Enter a valid saving amount.');
@@ -99,7 +95,8 @@ export function MonthlySavingCard({
   };
 
   const draftPreview = useMemo(() => {
-    const num = Number(draftAmount.trim());
+    const trimmed = draftAmount.trim();
+    const num = /^\d+(?:\.\d{1,2})?$/.test(trimmed) ? Number(trimmed) : NaN;
     if (!Number.isFinite(num) || num <= 0 || totalIncome <= 0) return null;
     return {
       reserve: num,
@@ -360,56 +357,48 @@ export function MonthlySavingCard({
       </section>
 
       {/* Edit Initial Saving Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Set monthly saving amount"
-        >
-          <div
-            className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-[2px]"
-            onClick={() => setModalOpen(false)}
-            aria-hidden="true"
-          />
-
-          <form
-            onSubmit={handleSave}
-            className="relative w-full sm:max-w-[400px] rounded-t-2xl sm:rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-2xl p-5 sm:p-6 flex flex-col gap-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="font-headline text-title-lg text-on-surface">
-                  Keep aside first
-                </h3>
-                <p className="font-body text-[12px] text-on-surface-variant">
-                  Choose how much income you save before spending. Any unspent budget is added automatically.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="font-body text-[12px] text-on-surface-variant">
-                Amount to keep aside ({symbol})
-              </span>
+      <ModalShell
+        open={modalOpen}
+        title="Monthly saving"
+        onClose={() => setModalOpen(false)}
+        disabled={saving}
+        maxWidth="xs"
+        ariaLabel="Set monthly saving amount"
+      >
+        <form onSubmit={handleSave} noValidate className="flex flex-col gap-3.5">
+          <label className="flex flex-col gap-1">
+            <span className="font-body text-label-sm text-on-surface-variant">
+              Keep aside ({symbol})
+            </span>
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={12}
                 autoFocus
                 value={draftAmount}
-                onChange={(e) => {
-                  setDraftAmount(e.target.value);
-                  setFormError(null);
+                onKeyDown={(e) => {
+                  if (
+                    !isAllowedNumericKey(e.key, draftAmount, {
+                      allowDecimal: true,
+                      ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                    })
+                  ) {
+                    e.preventDefault();
+                    setFormError('Saving amount accepts numbers only.');
+                  }
                 }}
+                onChange={(e) => {
+                  const filtered = filterNumericDraft(e.target.value, {
+                    allowDecimal: true,
+                    maxDecimals: 2,
+                    maxIntegerDigits: 9,
+                    label: 'Saving amount',
+                  });
+                  setDraftAmount(filtered.value);
+                  setFormError(filtered.error ?? null);
+                }}
+                aria-invalid={Boolean(formError)}
                 placeholder={totalIncome > 0 ? String(Math.round(totalIncome * 0.3)) : '30000'}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low/60 border border-outline-variant text-body-md text-on-surface tabular-nums font-medium focus:bg-surface-container-lowest focus:border-primary focus:outline-none"
               />
@@ -474,43 +463,42 @@ export function MonthlySavingCard({
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
-              {initialSaving > 0 ? (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    void handleClear();
-                  }}
-                  className="px-3 py-2 rounded-lg text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  Remove
-                </button>
-              ) : (
-                <span />
-              )}
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant/70">
+            {initialSaving > 0 ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  void handleClear();
+                }}
+                className="px-3 py-2 rounded-lg text-error hover:bg-error-container/50 font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Remove
+              </button>
+            ) : (
+              <span />
+            )}
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setModalOpen(false)}
-                  className="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-body text-label-sm cursor-pointer disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  {saving ? 'Saving…' : 'Save'}
-                </button>
-              </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setModalOpen(false)}
+                className="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low font-body text-label-sm cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 rounded-lg bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {saving ? 'Saving…' : 'Save'}
+              </button>
             </div>
-          </form>
-        </div>
-      )}
+          </div>
+        </form>
+      </ModalShell>
     </>
   );
 }

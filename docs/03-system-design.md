@@ -36,12 +36,12 @@ This document explains Clearflow's end-to-end architecture, client/server data f
                                          │                         │
                                          ▼                         ▼
                             ┌─────────────────────────┐  ┌───────────────────┐
-                            │ Gemini Interactions API │  │ Gemini Live API   │
-                            │ process.env.GEMINI_MODEL│  │ apiVersion:v1beta │
-                            │ (default:               │  │ gemini-3.5-       │
-                            │  gemini-3.5-flash-lite) │  │ transcribe-live   │
-                            │ thinking_level: minimal │  │ Bidi streaming    │
-                            │ store: false            │  │ PCM 16kHz mono    │
+                            │ Gemini Interactions API │  │ Gemini Live API      │
+                            │ process.env.GEMINI_MODEL│  │ apiVersion:v1beta    │
+                            │ (default:               │  │ GEMINI_LIVE_MODEL    │
+                            │  gemini-3.5-flash-lite) │  │ (default: gemini-3.5 │
+                            │ thinking_level: minimal │  │  -transcribe-live)   │
+                            │ store: false            │  │ Bidi PCM 16kHz mono  │
                             └─────────────────────────┘  └───────────────────┘
 ```
 
@@ -216,7 +216,7 @@ All entities are synchronized verbatim across `firebase-blueprint.json`, `firest
   - `{ "type": "audio", "data": "<base64 Int16 PCM 16kHz mono>" }` (chunk ~128ms / 2048 samples)
   - `{ "type": "stop" }`
 - **Server → Client messages:**
-  - `{ "type": "ready", "model": "gemini-3.5-transcribe-live" }`
+  - `{ "type": "ready", "model": "<GEMINI_LIVE_MODEL or gemini-3.5-transcribe-live>" }`
   - `{ "type": "interim", "text": "..." }`
   - `{ "type": "final", "text": "..." }`
   - `{ "type": "timeout", "error": "Maximum live session length reached." }`
@@ -231,7 +231,7 @@ All entities are synchronized verbatim across `firebase-blueprint.json`, `firest
 | --- | --- | --- |
 | **Static Assets** | Express serves `dist/` in prod (Vite middleware in dev) | Vercel CDN serves `dist/` |
 | **HTTP API Routes** | Handled inside Express using `server/*` | Handled by serverless functions in `api/*` reusing `server/*` |
-| **Live Voice Engine** | WebSocket `/api/live-transcribe` → `gemini-3.5-transcribe-live` | Stateless functions do not hold WebSockets → `useLiveVoice` auto-falls back to live browser `SpeechRecognition` |
+| **Live Voice Engine** | WebSocket `/api/live-transcribe` → `GEMINI_LIVE_MODEL` (default `gemini-3.5-transcribe-live`) | Stateless functions do not hold WebSockets → `useLiveVoice` auto-falls back to live browser `SpeechRecognition` |
 | **Firebase Config** | Local `firebase-applet-config.json` or `VITE_FIREBASE_*` env vars | `VITE_FIREBASE_*` env vars set in Vercel project settings |
 | **SPA Routing** | Express fallback sends `dist/index.html` for non-`/api/` GETs | `vercel.json` rewrite excludes `/api/`, `/assets/`, `sw.js`, `manifest.webmanifest`, icons |
 
@@ -247,4 +247,4 @@ All entities are synchronized verbatim across `firebase-blueprint.json`, `firest
 | `clearflow_theme` | `'light' \| 'dark' \| 'system'` theme preference | Preserved |
 | `clearflow_date_format` | `'DD/MM/YYYY' \| 'MM/DD/YYYY' \| 'DD MMM YYYY'` | Preserved |
 | `clearflow_voice_lang` | `'auto' \| 'gu-IN' \| 'hi-IN' \| 'en-IN'` | Preserved |
-| `clearflow_ai_chat_${uid}` | Up to 30 saved Ask AI messages per user | Cleared on data wipe & account delete |
+| `clearflow_ai_chat_${uid}` | Up to 30 saved Chat messages per user | Cleared on data wipe & account delete |

@@ -6,12 +6,13 @@ export type LandingSectionId =
   | 'budgets'
   | 'planner'
   | 'compare'
-  | 'start';
+  | 'start'
+  | 'tutorial';
 
 export const LANDING_NAV: ReadonlyArray<{ id: LandingSectionId; label: string }> = [
   { id: 'savings', label: 'Savings' },
   { id: 'voice', label: 'Voice' },
-  { id: 'ask-ai', label: 'Ask AI' },
+  { id: 'ask-ai', label: 'Chat' },
   { id: 'budgets', label: 'Budgets' },
   { id: 'compare', label: 'Compare' },
 ];
@@ -115,11 +116,12 @@ export const RECURRING_BILLS_PREVIEW: ReadonlyArray<{
   name: string;
   due: string;
   amount: number;
-  status: 'Logged' | 'Due soon' | 'Upcoming';
+  status: 'Logged' | 'Due soon' | 'Upcoming' | '6/24 EMIs';
+  isEmi?: boolean;
 }> = [
   { name: 'Rent', due: '1st', amount: 12000, status: 'Logged' },
   { name: 'Internet', due: '5th', amount: 999, status: 'Logged' },
-  { name: 'Gym', due: '15th', amount: 1500, status: 'Due soon' },
+  { name: 'Car Loan EMI', due: '15th', amount: 8500, status: '6/24 EMIs', isEmi: true },
   { name: 'Electricity', due: '22nd', amount: 1850, status: 'Upcoming' },
 ];
 
@@ -137,7 +139,7 @@ export const AI_PROMPTS_PREVIEW: ReadonlyArray<{
     question: 'How much have I saved this month?',
     answer: 'Total saved with your reserve is ',
     metric: '₹75,195 (75%)',
-    detail: '₹30,000 kept aside plus ₹45,195 left in your spendable budget.',
+    detail: '₹30,000 kept aside plus ₹45,195 left in your spendable budget',
   },
   {
     id: 'dining',
@@ -145,7 +147,7 @@ export const AI_PROMPTS_PREVIEW: ReadonlyArray<{
     question: 'Am I close to my dining limit?',
     answer: 'You have used 89% of Dining with ',
     metric: '₹320 left',
-    detail: '₹2,680 spent out of your ₹3,000 limit for December.',
+    detail: '₹2,680 spent out of your ₹3,000 limit for December',
   },
   {
     id: 'compare',
@@ -153,7 +155,7 @@ export const AI_PROMPTS_PREVIEW: ReadonlyArray<{
     question: 'How does spending compare to November?',
     answer: 'Your total spending dropped by ',
     metric: '8.4% this month',
-    detail: 'Lower grocery and transport trips kept your pace ahead of target.',
+    detail: 'Lower grocery and transport trips kept your pace ahead of target',
   },
 ];
 

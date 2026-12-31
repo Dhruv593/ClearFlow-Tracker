@@ -2,19 +2,23 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { InlineQuickCategory } from '../components/InlineQuickCategory';
 import { useFinance } from '../context/FinanceContext';
 import { useNotchAlert } from '../context/NotificationContext';
 import { INCOME_SOURCES } from '../data/seedData';
 import {
   ALLOWED_PAYMENT_METHODS,
-  assertValidAmount,
   assertValidDate,
+  filterNumericDraft,
+  isAllowedNumericKey,
+  parseStrictAmount,
   PAYMENT_METHOD_META,
   sanitizeSafeText,
   VALIDATION_LIMITS,
 } from '../domain/validation';
 import { financeBackend } from '../services/backend';
 import {
+  BudgetCategory,
   CategoryIconName,
   PaymentMethod,
   RoutePath,
@@ -55,11 +59,13 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     addTransaction,
     updateTransaction,
     deleteTransaction,
+    addCategory,
   } = useFinance();
   const { showAlert } = useNotchAlert();
 
   const isEditing = Boolean(editingTransaction);
   const amountInputRef = useRef<HTMLInputElement>(null);
+  const pendingCategoryIdRef = useRef<string | null>(null);
 
   const [type, setType] = useState<TransactionType>(() =>
     editingTransaction ? editingTransaction.type : initialType
@@ -87,9 +93,25 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
   );
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [localCategories, setLocalCategories] = useState<BudgetCategory[]>([]);
   const [priorMonthTx, setPriorMonthTx] = useState<Transaction[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+
+  const mergedCategories = useMemo(() => {
+    if (localCategories.length === 0) return categories;
+    const seen = new Set(categories.map((c) => c.id));
+    const extras = localCategories.filter((c) => !seen.has(c.id));
+    return extras.length > 0 ? [...categories, ...extras] : categories;
+  }, [categories, localCategories]);
+
+  useEffect(() => {
+    if (localCategories.length === 0) return;
+    const ids = new Set(categories.map((c) => c.id));
+    if (localCategories.some((c) => ids.has(c.id))) {
+      setLocalCategories((prev) => prev.filter((c) => !ids.has(c.id)));
+    }
+  }, [categories, localCategories]);
 
   useEffect(() => {
     if (editingTransaction) {
@@ -122,11 +144,18 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
 
   // Ensure a valid default expense category if categories arrive after mount in create mode
   useEffect(() => {
-    if (isEditing || type !== 'expense' || categories.length === 0) return;
-    if (!categories.some((c) => c.id === selectedCategoryId)) {
-      setSelectedCategoryId(categories[0].id);
+    if (isEditing || type !== 'expense' || mergedCategories.length === 0) return;
+    if (pendingCategoryIdRef.current) {
+      if (categories.some((c) => c.id === pendingCategoryIdRef.current)) {
+        pendingCategoryIdRef.current = null;
+      } else {
+        return;
+      }
     }
-  }, [categories, isEditing, type, selectedCategoryId]);
+    if (!mergedCategories.some((c) => c.id === selectedCategoryId)) {
+      setSelectedCategoryId(mergedCategories[0].id);
+    }
+  }, [categories, mergedCategories, isEditing, type, selectedCategoryId]);
 
   const switchType = (nextType: TransactionType) => {
     if (nextType === type) return;
@@ -134,15 +163,15 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
     setFieldErrors({});
     setFormError(null);
     if (nextType === 'expense') {
-      setSelectedCategoryId(categories[0]?.id ?? FALLBACK_EXPENSE_OPTION.id);
+      setSelectedCategoryId(mergedCategories[0]?.id ?? FALLBACK_EXPENSE_OPTION.id);
     } else {
       setSelectedCategoryId(INCOME_SOURCES[0].id);
     }
   };
 
   const expenseOptions =
-    categories.length > 0
-      ? categories.map((c) => ({ id: c.id, label: c.name, icon: c.icon as CategoryIconName }))
+    mergedCategories.length > 0
+      ? mergedCategories.map((c) => ({ id: c.id, label: c.name, icon: c.icon as CategoryIconName }))
       : [FALLBACK_EXPENSE_OPTION];
 
   const options =
@@ -227,8 +256,9 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
       )
       .reduce((acc, t) => acc + t.amount, 0);
 
-    const numeric = Number(amount.trim());
-    const pending = amount.trim().length > 0 && Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
+    const rawPending = amount.trim();
+    const numeric = /^\d+(?:\.\d{1,2})?$/.test(rawPending) ? Number(rawPending) : NaN;
+    const pending = Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
     const projectedSpent = alreadySpent + pending;
     const remaining = cat.limit - projectedSpent;
     const ratio = projectedSpent / cat.limit;
@@ -271,7 +301,7 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
       errors.amount = 'Enter an amount greater than zero.';
     } else {
       try {
-        parsedAmount = assertValidAmount(Number(rawAmount), false, 'Amount');
+        parsedAmount = parseStrictAmount(rawAmount, { allowZero: false, label: 'Amount' });
       } catch (err) {
         errors.amount = err instanceof Error ? err.message : 'Enter a valid amount.';
       }
@@ -483,16 +513,32 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
               </span>
               <input
                 ref={amountInputRef}
-                type="number"
+                type="text"
                 inputMode="decimal"
-                step="0.01"
-                min="0.01"
-                max={VALIDATION_LIMITS.MAX_AMOUNT}
+                autoComplete="off"
+                maxLength={12}
                 placeholder="0.00"
                 value={amount}
+                onKeyDown={(e) => {
+                  if (
+                    !isAllowedNumericKey(e.key, amount, {
+                      allowDecimal: true,
+                      ctrlOrMeta: e.ctrlKey || e.metaKey || e.altKey,
+                    })
+                  ) {
+                    e.preventDefault();
+                    setFieldErrors((prev) => ({ ...prev, amount: 'Amount accepts numbers only.' }));
+                  }
+                }}
                 onChange={(e) => {
-                  setAmount(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, amount: undefined }));
+                  const filtered = filterNumericDraft(e.target.value, {
+                    allowDecimal: true,
+                    maxDecimals: 2,
+                    maxIntegerDigits: 9,
+                    label: 'Amount',
+                  });
+                  setAmount(filtered.value);
+                  setFieldErrors((prev) => ({ ...prev, amount: filtered.error }));
                   setFormError(null);
                 }}
                 autoFocus
@@ -536,18 +582,28 @@ export function QuickAddPage({ initialType, onNavigate }: QuickAddPageProps) {
 
           {/* Category / Income Source Selector */}
           <div className="flex flex-col gap-gutter-xs sm:gap-gutter-sm">
-            <div className="flex items-center justify-between">
-              <span className="font-body text-label-sm text-on-surface-variant">
+            <div className="flex items-center justify-between gap-2 min-h-[24px]">
+              <span className="font-body text-label-sm text-on-surface-variant shrink-0">
                 {isIncome ? 'Income source' : 'Category'}
               </span>
-              {!isIncome && categories.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('budgets')}
-                  className="font-body text-label-sm text-primary hover:underline cursor-pointer"
-                >
-                  Manage categories
-                </button>
+              {!isIncome && (
+                <div className="flex items-center justify-end min-w-0">
+                  <InlineQuickCategory
+                    categories={mergedCategories}
+                    disabled={saving}
+                    compact
+                    buttonLabel="New category"
+                    onAddCategory={async (name, limit, icon) => {
+                      const created = await addCategory(name, limit, icon);
+                      pendingCategoryIdRef.current = created.id;
+                      setLocalCategories((prev) =>
+                        prev.some((c) => c.id === created.id) ? prev : [...prev, created]
+                      );
+                      return created;
+                    }}
+                    onSelectCategory={(id) => setSelectedCategoryId(id)}
+                  />
+                </div>
               )}
             </div>
             <div

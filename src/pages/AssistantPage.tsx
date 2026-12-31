@@ -15,16 +15,18 @@ import {
   Check,
   Copy,
   Loader2,
+  MessageSquareText,
   Mic,
   RefreshCw,
-  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { ConfirmActionModal } from '../components/ConfirmActionModal';
 import { MonthPicker } from '../components/MonthPicker';
 import { auth } from '../config/firebase';
 import { useFinance } from '../context/FinanceContext';
+import { useNotchAlert } from '../context/NotificationContext';
 import { useLiveVoice } from '../hooks/useLiveVoice';
 import { financeBackend } from '../services/backend';
 import { RoutePath, Transaction, TransactionType } from '../types/finance';
@@ -354,9 +356,11 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
     categories,
     currency,
   } = useFinance();
+  const { showAlert } = useNotchAlert();
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadSavedChat(user?.uid));
   const [input, setInput] = useState('');
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const liveVoice = useLiveVoice({
     silenceTimeoutMs: 4000,
@@ -374,7 +378,22 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const endRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const hydratedUidRef = useRef<string | undefined>(user?.uid);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (!input) {
+      el.style.height = '';
+      el.style.overflowY = 'hidden';
+      return;
+    }
+    el.style.height = 'auto';
+    const next = Math.min(el.scrollHeight, 140);
+    el.style.height = `${Math.max(next, 32)}px`;
+    el.style.overflowY = el.scrollHeight > 140 ? 'auto' : 'hidden';
+  }, [input]);
 
   useEffect(() => {
     if (hydratedUidRef.current === user?.uid) return;
@@ -400,17 +419,24 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
     }
   }, [messages, user?.uid]);
 
-  const handleCopy = useCallback(async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      window.setTimeout(() => {
-        setCopiedId((prev) => (prev === id ? null : prev));
-      }, 1800);
-    } catch {
-      // Clipboard API unavailable
-    }
-  }, []);
+  const handleCopy = useCallback(
+    async (id: string, text: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopiedId(id);
+        window.setTimeout(() => {
+          setCopiedId((prev) => (prev === id ? null : prev));
+        }, 1800);
+      } catch {
+        showAlert({
+          tone: 'error',
+          title: 'Copy failed',
+          description: 'Clipboard access was blocked. Select the text and copy manually.',
+        });
+      }
+    },
+    [showAlert]
+  );
   const loadedMonths = useMemo(
     () => getLastNMonthKeys(selectedMonth, HISTORY_MONTHS_COUNT),
     [selectedMonth]
@@ -435,16 +461,26 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
       );
 
       const nextMap: Record<string, Transaction[]> = {};
+      let failedCount = 0;
       for (const r of results) {
         if (r.status === 'fulfilled') {
           nextMap[r.value.monthKey] = r.value.rows;
+        } else {
+          failedCount += 1;
         }
       }
       setHistoryMap(nextMap);
+      if (failedCount > 0) {
+        showAlert({
+          tone: 'info',
+          title: 'Partial history loaded',
+          description: `Could not load ${failedCount} earlier ${failedCount === 1 ? 'month' : 'months'}. Answers may be incomplete.`,
+        });
+      }
     } finally {
       setLoadingHistory(false);
     }
-  }, [user?.uid, loadedMonths, selectedMonth]);
+  }, [user?.uid, loadedMonths, selectedMonth, showAlert]);
 
   useEffect(() => {
     void fetchMultiMonthHistory();
@@ -692,13 +728,13 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
 
   return (
     <AppShell activeRoute="assistant" onNavigate={onNavigate}>
-      {/* Full-Height Chat Workspace */}
-      <div className="flex flex-col gap-3 h-[calc(100dvh-176px)] lg:h-[calc(100dvh-64px)] min-h-[460px]">
-        {/* Minimal Header */}
-        <header className="flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
-          <div className="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md min-w-0">
-            <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-surface">
-              Ask AI
+      {/* Full-Height Open ChatGPT-Style Workspace */}
+      <div className="flex-1 min-h-0 flex flex-col bg-surface">
+        {/* Slim Single-Row Header */}
+        <header className="shrink-0 h-12 sm:h-14 px-3 sm:px-6 border-b border-outline-variant/60 flex items-center justify-between gap-2 bg-surface">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <h1 className="font-headline text-[16px] sm:text-[17px] font-semibold text-on-surface truncate">
+              Chat
             </h1>
             <MonthPicker
               value={selectedMonth}
@@ -708,16 +744,16 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               disabled={loadingHistory}
               onClick={() => {
                 void fetchMultiMonthHistory();
               }}
-              aria-label="Refresh"
+              aria-label="Refresh history"
               title="Refresh"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:bg-primary-95 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-4 h-4 ${loadingHistory ? 'animate-spin' : ''}`}
@@ -729,10 +765,10 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
               <button
                 type="button"
                 disabled={sending}
-                onClick={() => setMessages([])}
+                onClick={() => setConfirmClearOpen(true)}
                 aria-label="Clear chat"
                 title="Clear chat"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-error hover:border-error/40 transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -740,196 +776,207 @@ export function AssistantPage({ onNavigate }: AssistantPageProps) {
           </div>
         </header>
 
-        {/* Main Chat Surface */}
-        <section className="flex-1 min-h-0 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col overflow-hidden">
-          {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto px-gutter-md py-gutter-lg sm:px-gutter-xl">
-            <div className="max-w-[860px] w-full mx-auto min-h-full flex flex-col gap-5">
-              {messages.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center gap-5 px-2 py-8">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary-95 text-primary">
-                    <Sparkles className="w-5 h-5" aria-hidden="true" />
-                  </div>
+        {/* Scrollable Messages Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6">
+          <div className="max-w-[740px] w-full mx-auto min-h-full flex flex-col gap-5 sm:gap-6">
+            {messages.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center gap-5 py-6">
+                <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-surface-container text-on-surface">
+                  <MessageSquareText className="w-5 h-5" aria-hidden="true" strokeWidth={1.8} />
+                </span>
 
-                  <h2 className="font-headline text-headline-md sm:text-headline-lg text-on-surface">
-                    {firstName ? `Hi ${firstName}, how can I help?` : 'How can I help?'}
-                  </h2>
+                <h2 className="font-headline text-[20px] sm:text-[24px] font-semibold text-on-surface tracking-tight px-2">
+                  {firstName ? `Hi ${firstName}, how can I help?` : 'How can I help?'}
+                </h2>
 
-                  <div className="flex flex-wrap items-center justify-center gap-2 max-w-lg">
-                    {quickPrompts.map((chip) => (
-                      <button
-                        key={chip.label}
-                        type="button"
-                        disabled={sending}
-                        onClick={() => {
-                          void submitQuestion(chip.query);
-                        }}
-                        className="px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest hover:bg-primary-95 hover:border-primary/30 hover:text-primary text-on-surface font-body text-label-sm transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {chip.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-2 w-full max-w-lg px-1">
+                  {quickPrompts.map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => {
+                        void submitQuestion(chip.query);
+                      }}
+                      className="px-3.5 py-2.5 sm:py-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-body text-[13px] transition-colors cursor-pointer disabled:opacity-50 text-left sm:text-center truncate"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                messages.map((msg) =>
-                  msg.role === 'user' ? (
-                    <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[84%] sm:max-w-[72%] rounded-2xl rounded-br-sm bg-primary text-on-primary px-4 py-2.5 font-body text-body-md whitespace-pre-wrap">
-                        {msg.text}
-                      </div>
+              </div>
+            ) : (
+              messages.map((msg) =>
+                msg.role === 'user' ? (
+                  <div key={msg.id} className="flex justify-end">
+                    <div className="max-w-[88%] sm:max-w-[74%] rounded-2xl bg-surface-container text-on-surface px-4 py-2.5 font-body text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
+                      {msg.text}
                     </div>
-                  ) : (
-                    <div key={msg.id} className="flex items-start gap-3">
-                      <span
-                        className={`mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-full shrink-0 ${
-                          msg.error
-                            ? 'bg-error-container text-on-error-container'
-                            : 'bg-primary-95 text-primary'
-                        }`}
-                      >
-                        {msg.error ? (
-                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                        ) : (
-                          <Sparkles
-                            className={`w-3.5 h-3.5 ${msg.streaming && !msg.text ? 'animate-pulse' : ''}`}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </span>
+                  </div>
+                ) : (
+                  <div key={msg.id} className="flex items-start gap-3">
+                    <span
+                      className={`hidden sm:inline-flex mt-0.5 items-center justify-center w-7 h-7 rounded-full shrink-0 border ${
+                        msg.error
+                          ? 'bg-error-container/60 border-error/25 text-on-error-container'
+                          : 'bg-surface-container-lowest border-outline-variant/70 text-on-surface'
+                      }`}
+                    >
+                      {msg.error ? (
+                        <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <MessageSquareText
+                          className={`w-3.5 h-3.5 ${msg.streaming && !msg.text ? 'animate-pulse' : ''}`}
+                          aria-hidden="true"
+                          strokeWidth={1.8}
+                        />
+                      )}
+                    </span>
 
-                      <div className="min-w-0 max-w-[90%] sm:max-w-[82%] flex flex-col gap-2">
-                        <div
-                          className={`rounded-2xl rounded-tl-sm px-4 py-3 ${
-                            msg.error
-                              ? 'bg-error-container/50 text-on-error-container'
-                              : 'bg-surface-container-low/75 text-on-surface'
-                          }`}
-                        >
-                          {msg.error ? (
-                            <p className="font-body text-body-sm">{msg.text}</p>
-                          ) : msg.streaming && !msg.text ? (
-                            <div className="py-1 inline-flex items-center gap-1.5" aria-label="Thinking">
-                              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.2s]" />
-                              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.1s]" />
-                              <span className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" />
-                            </div>
-                          ) : (
-                            <FormattedAnswer text={msg.text} />
-                          )}
+                    <div className="min-w-0 flex-1 flex flex-col gap-2">
+                      {msg.error ? (
+                        <div className="rounded-xl bg-error-container/45 border border-error/20 px-3.5 py-2.5 text-on-error-container font-body text-body-sm">
+                          {msg.text}
                         </div>
+                      ) : msg.streaming && !msg.text ? (
+                        <div className="py-2 inline-flex items-center gap-1.5" aria-label="Thinking">
+                          <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce [animation-delay:-0.2s]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce [animation-delay:-0.1s]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60 animate-bounce" />
+                        </div>
+                      ) : (
+                        <FormattedAnswer text={msg.text} />
+                      )}
 
-                        {!msg.error && !msg.streaming && msg.text.trim().length > 0 && (
-                          <div className="flex flex-wrap items-center gap-2 pl-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                void handleCopy(msg.id, msg.text);
-                              }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded font-body text-[12px] text-on-surface-variant hover:text-primary hover:bg-primary-95 transition-colors cursor-pointer"
-                            >
-                              {copiedId === msg.id ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
-                                  <span className="text-success">Copied</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Copy</span>
-                                </>
-                              )}
-                            </button>
+                      {!msg.error && !msg.streaming && msg.text.trim().length > 0 && (
+                        <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto sm:flex-wrap pb-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void handleCopy(msg.id, msg.text);
+                            }}
+                            aria-label="Copy reply"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md font-body text-[12px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer shrink-0"
+                          >
+                            {copiedId === msg.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                                <span className="text-success">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
 
-                            {msg.id === lastAssistantId &&
-                              !sending &&
-                              followUpPrompts.map((chip) => (
-                                <button
-                                  key={chip.label}
-                                  type="button"
-                                  onClick={() => {
-                                    void submitQuestion(chip.query);
-                                  }}
-                                  className="px-2.5 py-1 rounded-full border border-outline-variant bg-surface-container-lowest hover:bg-primary-95 hover:border-primary/30 hover:text-primary text-on-surface-variant font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap"
-                                >
-                                  {chip.label}
-                                </button>
-                              ))}
-                          </div>
-                        )}
-                      </div>
+                          {msg.id === lastAssistantId &&
+                            !sending &&
+                            followUpPrompts.map((chip) => (
+                              <button
+                                key={chip.label}
+                                type="button"
+                                onClick={() => {
+                                  void submitQuestion(chip.query);
+                                }}
+                                className="px-2.5 py-1 rounded-lg border border-outline-variant/75 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface font-body text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                {chip.label}
+                              </button>
+                            ))}
+                        </div>
+                      )}
                     </div>
-                  )
+                  </div>
                 )
-              )}
+              )
+            )}
 
-              <div ref={endRef} />
+            <div ref={endRef} />
+          </div>
+        </div>
+
+        {/* Simple ChatGPT-Style Bottom Composer */}
+        <form
+          onSubmit={handleSubmit}
+          className="shrink-0 px-3 sm:px-6 pt-1.5 pb-3 sm:pb-5 bg-surface"
+        >
+          <div className="max-w-[740px] w-full mx-auto flex flex-col gap-1.5">
+            {liveVoice.error && (
+              <p role="alert" className="font-body text-[12px] text-error px-3">
+                {liveVoice.error}
+              </p>
+            )}
+            <div className="flex items-end gap-1.5 rounded-3xl border border-outline-variant bg-surface-container-lowest shadow-sm pl-4 pr-2 py-2 focus-within:border-outline transition-colors">
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                rows={1}
+                maxLength={600}
+                disabled={sending}
+                placeholder={liveVoice.isListening ? 'Listening…' : 'Message Clearflow…'}
+                aria-label="Message Clearflow"
+                className="flex-1 resize-none min-h-[32px] max-h-[140px] py-1 px-0 bg-transparent font-body text-[15px] leading-6 text-on-surface placeholder:text-outline focus:outline-none overflow-y-hidden disabled:opacity-60"
+              />
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => {
+                  if (liveVoice.isListening || liveVoice.isConnecting) {
+                    liveVoice.stop();
+                  } else {
+                    liveVoice.reset();
+                    void liveVoice.start();
+                  }
+                }}
+                aria-label={liveVoice.isListening ? 'Stop voice input' : 'Voice input'}
+                title={liveVoice.isListening ? 'Stop listening' : 'Voice input'}
+                className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors cursor-pointer shrink-0 disabled:opacity-40 ${
+                  liveVoice.isListening
+                    ? 'bg-error text-on-primary'
+                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                }`}
+              >
+                {liveVoice.isConnecting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : liveVoice.isListening ? (
+                  <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                ) : (
+                  <Mic className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="submit"
+                disabled={sending || input.trim().length === 0}
+                aria-label="Send message"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-on-surface text-surface hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-25 shrink-0"
+              >
+                <ArrowUp className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
+              </button>
             </div>
           </div>
-
-          {/* Pinned Bottom Composer */}
-          <form
-            onSubmit={handleSubmit}
-            className="shrink-0 px-gutter-md py-3 sm:px-gutter-xl sm:py-4 border-t border-outline-variant/60 bg-surface-container-lowest"
-          >
-            <div className="max-w-[860px] w-full mx-auto flex flex-col gap-1.5">
-              {liveVoice.error && (
-                <p role="alert" className="font-body text-[12px] text-error px-1">
-                  {liveVoice.error}
-                </p>
-              )}
-              <div className="flex items-end gap-2 rounded-2xl border border-outline-variant bg-surface-container-low/30 px-3.5 py-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-90 transition-colors">
-                <textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  rows={1}
-                  maxLength={600}
-                  disabled={sending}
-                  placeholder={liveVoice.isListening ? 'Listening…' : 'Ask a question…'}
-                  aria-label="Ask a question"
-                  className="flex-1 resize-none max-h-32 py-1 px-1 bg-transparent font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none disabled:opacity-60"
-                />
-                <button
-                  type="button"
-                  disabled={sending}
-                  onClick={() => {
-                    if (liveVoice.isListening || liveVoice.isConnecting) {
-                      liveVoice.stop();
-                    } else {
-                      liveVoice.reset();
-                      void liveVoice.start();
-                    }
-                  }}
-                  aria-label={liveVoice.isListening ? 'Stop voice input' : 'Speak your question'}
-                  title={liveVoice.isListening ? 'Stop listening' : 'Voice input'}
-                  className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors cursor-pointer shrink-0 disabled:opacity-40 ${
-                    liveVoice.isListening
-                      ? 'bg-error text-on-primary'
-                      : 'bg-surface-container text-on-surface-variant hover:text-primary hover:bg-primary-95'
-                  }`}
-                >
-                  {liveVoice.isConnecting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : liveVoice.isListening ? (
-                    <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                  ) : (
-                    <Mic className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
-                <button
-                  type="submit"
-                  disabled={sending || input.trim().length === 0}
-                  aria-label="Send"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-35 shrink-0"
-                >
-                  <ArrowUp className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </form>
-        </section>
+        </form>
       </div>
+
+      <ConfirmActionModal
+        open={confirmClearOpen}
+        title="Clear chat history?"
+        description="This permanently removes your saved Chat conversation on this device."
+        confirmLabel="Clear chat"
+        onClose={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          setMessages([]);
+          setConfirmClearOpen(false);
+          showAlert({
+            tone: 'info',
+            title: 'Chat cleared',
+            description: 'Your conversation history was removed.',
+          });
+        }}
+      />
     </AppShell>
   );
 }

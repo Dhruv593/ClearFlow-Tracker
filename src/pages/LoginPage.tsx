@@ -23,12 +23,18 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
       await signInWithGoogle();
       onNavigate('overview');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      let friendly = msg;
+      const msg = err instanceof Error ? err.message : '';
+      let friendly = 'Unable to sign in with Google. Please try again.';
       if (msg.includes('popup-closed-by-user')) {
         friendly = 'Sign-in was cancelled. Please try again.';
       } else if (msg.includes('popup-blocked')) {
         friendly = 'Popup was blocked by your browser. Please allow popups and try again.';
+      } else if (msg.includes('network-request-failed')) {
+        friendly = 'Network error while signing in. Check your connection and try again.';
+      } else if (msg.includes('too-many-requests')) {
+        friendly = 'Too many sign-in attempts. Please wait a moment and try again.';
+      } else if (msg.includes('user-disabled')) {
+        friendly = 'This account has been disabled. Contact support if this is unexpected.';
       }
       setError(friendly);
       showAlert({

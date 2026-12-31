@@ -296,6 +296,7 @@ export function TransactionsPage({ onNavigate }: TransactionsPageProps) {
             />
             <input
               type="search"
+              maxLength={120}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search merchant, category, or note"
